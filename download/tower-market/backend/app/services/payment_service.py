@@ -16,8 +16,8 @@ from app.core.config import get_settings
 from app.core.errors import Conflict, Gone
 from app.core.security import now_utc
 from app.models import (IntegrationDirection, IntegrationEvent, IntegrationEventStatus, Order,
-                        OrderStatus, Payment, PaymentStatus, Refund, RefundStatus)
-from app.services import audit_service, notification_service
+                        OrderStatus, Payment, PaymentStatus, Refund, RefundStatus, LedgerAccount)
+from app.services import audit_service, notification_service, governance_service
 
 
 def create_payment(db: Session, order: Order, *, amount_rials: int) -> Payment:
@@ -95,6 +95,12 @@ def verify_payment(db: Session, payment: Payment, *, simulate: str | None = None
                  "amount_rials": payment.amount_rials, "provider_ref": payment.provider_ref},
         status=IntegrationEventStatus.pending, created_at=now_utc(),
     ))
+    # دفتر مالی جدا (v1.7.0): وجوه خریداران → وجه در جریان؛ جدا از درآمد برج
+    governance_service.post_entry(
+        db, order.market_id, group=f"order:{order.order_number}",
+        from_account=LedgerAccount.buyer_funds, to_account=LedgerAccount.escrow,
+        amount=payment.amount_rials, note=f"پرداخت سفارش {order.order_number}",
+        entity_type="order", entity_id=order.id)
     db.flush()
     return {"status": "success", "payment_id": payment.id,
             "payment_status": PaymentStatus.success,

@@ -1,8 +1,8 @@
 """تجمیع همهٔ مسیرهای API نسخهٔ ۱."""
 from fastapi import APIRouter
 
-from app.api.v1 import (admin, agent, auth, cart, integrations, markets, me, misc, orders,
-                        payments, seller, superadmin)
+from app.api.v1 import (admin, agent, auth, cart, disputes, governance, integrations, markets,
+                        me, misc, orders, payments, seller, superadmin, welfare)
 
 api_router = APIRouter()
 api_router.include_router(misc.router)
@@ -16,4 +16,7 @@ api_router.include_router(seller.router)
 api_router.include_router(agent.router)
 api_router.include_router(admin.router)
 api_router.include_router(superadmin.router)
+api_router.include_router(governance.router)
+api_router.include_router(disputes.router)
+api_router.include_router(welfare.router)
 api_router.include_router(integrations.router)

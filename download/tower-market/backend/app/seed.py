@@ -156,6 +156,43 @@ def seed() -> None:
             delivery_methods=[DeliveryMethod.door], delivery_fee_rials=150_000,
         ))
 
+        # ---------- حکمرانی نسخهٔ ۱٫۷: منشور نسخه‌دار + نقش‌های مستقل رسیدگی/مالی/نظارت ----------
+        from app.models.governance import PolicyVersion
+        for scope, title, content in (
+            ("conduct", "منشور رفتار بازار برج نگین (v1.7.0)",
+             "۱) توهین، تهدید و افشای اطلاعات شخصی ممنوع است.\n"
+             "۲) مراجعه به واحد طرف مقابل برای پیگیری اختلاف، بدون رضایت او ممنوع است.\n"
+             "۳) فشار برای اعلام کد تحویل یا تغییر نظر ممنوع است.\n"
+             "۴) انتشار اطلاعات پروندهٔ اختلاف در گروه‌های عمومی برج ممنوع است.\n"
+             "۵) استفاده از جایگاه مدیریتی برای فشار تجاری ممنوع است.\n"
+             "۶) تبلیغات مزاحم و پیام ناخواسته ممنوع است.\n"
+             "۷) نظر جعلی، خرید صوری و تخریب رقبا ممنوع است.\n"
+             "تأیید فروشنده به معنی تضمین کیفیت تمام کالاهای او نیست."),
+            ("financial", "مقررات مالی و بازپرداخت (v1.7.0)",
+             "وجه پرداختی تا ثبت تحویل واقعی در حسابِ جدا از درآمد برج نگه‌داری می‌شود؛ "
+             "بازپرداخت طبق قواعد لغو و نتیجهٔ رسیدگی اختلاف انجام می‌شود. "
+             "درگاه پرداخت فعلی شبیه‌سازی‌شده است و نگهداری واقعی وجه نیازمند ترتیبات بانکی است."),
+            ("welfare", "مقررات مرکز رفاه و خرید تجمیعی (v1.7.0)",
+             "مشارکت غیرالزام‌آور است؛ تا حد نصاب، وجه در حساب کمپین (جدا از درآمد برج) می‌ماند "
+             "و در صورت نرسیدن به حد نصاب طبق شرایط اعلام‌شده برمی‌گردد. "
+             "سهم مصوب برج شفاف اعلام و در دفتر مالی جدا ثبت می‌شود."),
+        ):
+            db.add(PolicyVersion(market_id=market.id, scope=scope, title=title,
+                                 version_label="1.7.0", content=content, is_active=True,
+                                 created_by_id=superadmin.id))
+        db.flush()
+
+        resolver = user("09120000006", "رسیدگی‌کنندهٔ اختلاف برج")
+        auditor_user = user("09120000007", "ناظر و مسئول مالی برج")
+        for _u, _roles in ((resolver, (MarketRole.buyer, "dispute_resolver", "finance_officer")),
+                           (auditor_user, (MarketRole.buyer, "auditor", "welfare_manager"))):
+            for _r in _roles:
+                db.add(RoleAssignment(market_id=market.id, user_id=_u.id, role=_r,
+                                      granted_by_id=superadmin.id, created_at=now_utc()))
+        for _u in (resolver, auditor_user):
+            db.add(Membership(market_id=market.id, user_id=_u.id, full_name=_u.full_name,
+                              status=MembershipStatus.active, requested_at=now_utc()))
+
         db.commit()
         print("دادهٔ دمو ساخته شد ✓  (کد عضویت برج: NGIN100)")
     finally:

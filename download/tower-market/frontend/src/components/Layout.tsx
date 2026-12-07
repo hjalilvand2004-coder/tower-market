@@ -30,6 +30,9 @@ import ShoppingBag from '@mui/icons-material/ShoppingBag'
 import Storefront from '@mui/icons-material/Storefront'
 import VerifiedUser from '@mui/icons-material/VerifiedUser'
 import Workspaces from '@mui/icons-material/Workspaces'
+import Gavel from '@mui/icons-material/Gavel'
+import Balance from '@mui/icons-material/Balance'
+import VolunteerActivism from '@mui/icons-material/VolunteerActivism'
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate, Link as RouterLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -82,6 +85,9 @@ export default function Layout() {
           : []),
         { to: '/orders', label: 'سفارش‌های من', icon: <ShoppingBag /> },
         { to: '/cart', label: 'سبد خرید', icon: <ShoppingCart /> },
+        { to: '/charter', label: 'منشور و مقررات', icon: <Gavel /> },
+        { to: '/disputes', label: 'مرکز اختلاف', icon: <Balance /> },
+        { to: '/welfare', label: 'مرکز رفاه و خرید تجمیعی', icon: <VolunteerActivism /> },
       ],
     },
     {
@@ -106,6 +112,7 @@ export default function Layout() {
         { to: '/admin-approvals', label: 'تأیید فروشندگان و محصولات', icon: <VerifiedUser /> },
         { to: '/admin-orders', label: 'سفارش‌های بازار', icon: <ShoppingBag /> },
         { to: '/admin-disputes', label: 'شکایات', icon: <Dashboard /> },
+        { to: '/admin-governance', label: 'حکمرانی و رسیدگی', icon: <Balance /> },
         { to: '/admin-rules', label: 'قوانین بازار', icon: <Dashboard /> },
       ] as NavItem[],
     }] : []),
@@ -210,7 +217,7 @@ export default function Layout() {
           </ListItemButton>
         </List>
         <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', mt: 1.5, color: 'text.secondary', opacity: 0.75 }}>
-          نسخهٔ ۱٫۵ — بازار برج
+          نسخهٔ ۱٫۷ — بازار برج
         </Typography>
       </Box>
     </Box>
@@ -243,7 +250,7 @@ export default function Layout() {
               display: { xs: 'none', sm: 'inline-flex' }, px: 0.9, py: 0.25, borderRadius: 8,
               fontSize: '0.62rem', fontWeight: 800, color: brand.selectedInk,
               bgcolor: brand.selectedBg, border: `1px solid ${brand.border}`,
-            }}>v1.5</Box>
+            }}>v1.7</Box>
           </Stack>
           {activeMarket && (
             <Chip size="small" sx={{

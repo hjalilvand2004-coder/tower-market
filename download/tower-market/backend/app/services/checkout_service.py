@@ -17,9 +17,9 @@ from app.models import (Cart, CartItem, CartStatus, Delivery, DeliveryMethod, De
                         MarketRules, Membership, MembershipStatus, Offer, OfferStatus, Order,
                         OrderItem, OrderStatus, SellerOrder, SellerOrderStatus, SellerProfile,
                         SellerProfileStatus, SupplyItemStatus, SupplySource)
-from app.services import (audit_service, cart_service, inventory_service,
-                          integration_service, membership_service, notification_service,
-                          payment_service)
+from app.services import (audit_service, cart_service, governance_service,
+                          integration_service, inventory_service, membership_service,
+                          notification_service, payment_service)
 
 
 def _generate_order_number() -> str:
@@ -68,6 +68,14 @@ def checkout(db: Session, market, buyer, *, items: list[dict] | None = None,
 
     if not offers_by_seller:
         raise ValidationError("هیچ قلمی برای ثبت سفارش وجود ندارد")
+
+    # ---------- ۲.۵) گِیت حکمرانی: پذیرش منشور نسخه‌دار + محدودیت تعامل محرمانه (v1.7.0)
+    missing = governance_service.ensure_policy_accepted(db, market.id, buyer, ["conduct", "financial"])
+    if missing:
+        raise Conflict("برای ثبت سفارش، ابتدا مقررات فعال بازار را بپذیرید (منشور رفتار و مقررات مالی)")
+    governance_service.guard_new_order(
+        db, market.id, buyer.id,
+        [db.get(SellerProfile, pid).user_id for pid in offers_by_seller])
 
     # ---------- ۳) اطلاعات تحویل هر فروشنده
     delivery_map = {int(d.get("seller_profile_id") or 0): d for d in (deliveries or [])}

@@ -48,6 +48,11 @@ def find_frontend_dist() -> str | None:
 
 def create_app() -> FastAPI:
     s = get_settings()
+    if s.environment == "production" and (s.auto_seed_demo or s.otp_dev_mode):
+        raise RuntimeError(
+            "پیکربندی ناامن رد شد: در محیط تولید، AUTO_SEED_DEMO و otp_dev_mode "
+            "(ورود آزمایشی و نمایش OTP) باید غیرفعال باشند — سند نیازمندی‌ها بند ۸")
+    s = get_settings()
     app = FastAPI(
         title=s.app_name,
         description="بازار خصوصی ساکنان برج متصل به سامانهٔ مدیریت زنجیرهٔ تأمین",

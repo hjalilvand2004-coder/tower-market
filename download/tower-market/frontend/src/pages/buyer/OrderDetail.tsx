@@ -23,6 +23,7 @@ import type { Order, SellerOrder } from '../../api/types'
 import { ErrorBox, LoadingBox, Money, PageContainer, PageHeader, StatusChip, FaDate } from '../../components/common'
 import { DELIVERY_METHOD_LABELS, SUPPLY_SOURCE_LABELS, statusLabel } from '../../lib/format'
 import { useAuth } from '../../state/auth'
+import OrderSupportSection from '../governance/OrderSupportSection'
 
 function SubOrderCard({ sub, order, onAction }: { sub: SellerOrder; order: Order; onAction: () => void }) {
   const queryClient = useQueryClient()
@@ -91,7 +92,8 @@ function SubOrderCard({ sub, order, onAction }: { sub: SellerOrder; order: Order
 
         {sub.status === 'ready' && sub.delivery?.delivery_code && (
           <Alert severity="info" sx={{ mt: 1 }}>
-            کد تحویل شما: <b dir="ltr">{sub.delivery.delivery_code}</b> — فقط هنگام دریافت کالا به تحویل‌دهنده نشان دهید.
+            کد تحویل شما: <b dir="ltr">{sub.delivery.delivery_code}</b> — کد را فقط هنگام دریافت کالا اعلام کنید.
+            ثبت تحویل، حق اعتراض به کسری، عیب یا عدم تطابق را از بین نمی‌برد.
           </Alert>
         )}
         {sub.delivery?.fail_reason && (
@@ -132,6 +134,8 @@ function SubOrderCard({ sub, order, onAction }: { sub: SellerOrder; order: Order
           <Button variant="text" color="error" onClick={() => setDisputeOpen(true)}>ثبت شکایت</Button>
         </Stack>
         {msg && <Alert severity="error" sx={{ mt: 1.5 }}>{msg}</Alert>}
+
+        <OrderSupportSection sub={sub} order={order} />
 
         <Dialog open={disputeOpen} onClose={() => setDisputeOpen(false)}>
           <DialogTitle>ثبت شکایت برای {sub.sub_number}</DialogTitle>

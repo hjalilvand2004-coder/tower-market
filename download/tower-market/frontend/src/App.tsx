@@ -111,6 +111,10 @@ function Denied({ message }: { message?: string }) {
 
 import IntroPage from './pages/public/IntroPage'
 import CheckoutPage from './pages/buyer/CheckoutPage'
+import CharterPage from './pages/governance/CharterPage'
+import DisputeCenter from './pages/governance/DisputeCenter'
+import WelfarePage from './pages/governance/WelfarePage'
+import AdminGovernancePage from './pages/admin/AdminGovernancePage'
 
 export const router = createBrowserRouter([
   {
@@ -137,6 +141,9 @@ export const router = createBrowserRouter([
       { path: '/checkout', element: <Guard requireMarket><CheckoutPage /></Guard> },
       { path: '/orders', element: <Guard requireMarket><OrdersPage /></Guard> },
       { path: '/orders/:orderId', element: <Guard requireMarket><OrderDetail /></Guard> },
+      { path: '/charter', element: <Guard requireMarket><CharterPage /></Guard> },
+      { path: '/disputes', element: <Guard requireMarket><DisputeCenter /></Guard> },
+      { path: '/welfare', element: <Guard requireMarket><WelfarePage /></Guard> },
 
       // فروشنده
       { path: '/seller', element: <Guard role="seller" requireMarket><SellerPanel /></Guard> },
@@ -153,6 +160,7 @@ export const router = createBrowserRouter([
       { path: '/admin-approvals', element: <Guard role="market_admin" requireMarket><AdminApprovalsPage /></Guard> },
       { path: '/admin-orders', element: <Guard role="market_admin" requireMarket><AdminOrdersPage /></Guard> },
       { path: '/admin-disputes', element: <Guard role="market_admin" requireMarket><AdminDisputesPage /></Guard> },
+      { path: '/admin-governance', element: <Guard requireMarket><AdminGovernancePage /></Guard> },
       { path: '/admin-rules', element: <Guard role="market_admin" requireMarket><AdminRulesPage /></Guard> },
       { path: '/admin-audit', element: <Guard role="market_admin" requireMarket><AdminAuditPage /></Guard> },
 

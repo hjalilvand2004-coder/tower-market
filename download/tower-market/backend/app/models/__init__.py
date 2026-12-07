@@ -6,10 +6,20 @@ from app.models.catalog import Offer, OfferVersion, Product, ProductReview, Prod
 from app.models.comms import Dispute, Notification
 from app.models.delivery import Delivery
 from app.models.enums import (  # noqa: F401 — دسترسی راحت
-    ApprovalStatus, ApprovalType, CartStatus, DeliveryMethod, DeliveryStatus, DisputeStatus,
-    IntegrationDirection, IntegrationEventStatus, MarketRole, MembershipStatus, OfferStatus,
-    OrderStatus, PaymentStatus, ProductSource, RefundStatus, ReservationStatus,
+    ApprovalStatus, ApprovalType, CartStatus, CaseCategory, CasePriority, CaseStatus,
+    DeliveryMethod, DeliveryStatus, DisputeStatus, FeedbackStatus, IntegrationDirection,
+    IntegrationEventStatus, LedgerAccount, MarketRole, MarketRoleExtended, MembershipStatus,
+    MessageTemplate, ModerationActionType, ModerationStatus, OfferStatus, OrderStatus,
+    PaymentStatus, ProductSource, RefundStatus, ReservationStatus, RestrictionStatus,
     SellerOrderStatus, SellerProfileStatus, SettlementStatus, SupplyItemStatus, SupplySource,
+    WelfareCampaignStatus,
+)
+from app.models.governance import (
+    CampaignCommitment, CaseAppeal, CaseAssignment, CaseDecision, CaseEvidence,
+    ConflictDeclaration, DeliveryDiscrepancy, DisputeCase, FundUsageResolution,
+    GoodsReceipt, InteractionRestriction, LedgerEntry, ModerationAction, PolicyAcceptance,
+    PolicyVersion, ProductFeedback, SensitiveAccessLog, StructuredMessage,
+    SupplierQuote, WelfareCampaign,
 )
 from app.models.integration import ExternalMapping, IntegrationConfig, IntegrationEvent
 from app.models.inventory import ExternalCatalogCache, InventoryBalance, InventoryReservation
@@ -27,4 +37,9 @@ __all__ = [
     "Category", "Market", "MarketRules", "Membership", "RoleAssignment", "Unit",
     "Order", "OrderItem", "SellerOrder", "IdempotencyKey", "Payment", "Refund", "Settlement",
     "SellerPermission", "SellerProfile", "OtpRequest", "RefreshTokenRecord", "User",
+    "CampaignCommitment", "CaseAppeal", "CaseAssignment", "CaseDecision", "CaseEvidence",
+    "ConflictDeclaration", "DeliveryDiscrepancy", "DisputeCase", "FundUsageResolution",
+    "GoodsReceipt", "InteractionRestriction", "LedgerEntry", "ModerationAction",
+    "PolicyAcceptance", "PolicyVersion", "ProductFeedback", "SensitiveAccessLog",
+    "StructuredMessage", "SupplierQuote", "WelfareCampaign",
 ]
