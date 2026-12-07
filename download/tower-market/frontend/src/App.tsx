@@ -110,6 +110,7 @@ function Denied({ message }: { message?: string }) {
 }
 
 import IntroPage from './pages/public/IntroPage'
+import CheckoutPage from './pages/buyer/CheckoutPage'
 
 export const router = createBrowserRouter([
   {
@@ -133,6 +134,7 @@ export const router = createBrowserRouter([
       { path: '/offers/:offerId', element: <Guard requireMarket><OfferDetail /></Guard> },
       { path: '/sellers/:sellerId', element: <Guard requireMarket><SellerPage /></Guard> },
       { path: '/cart', element: <Guard requireMarket><CartPage /></Guard> },
+      { path: '/checkout', element: <Guard requireMarket><CheckoutPage /></Guard> },
       { path: '/orders', element: <Guard requireMarket><OrdersPage /></Guard> },
       { path: '/orders/:orderId', element: <Guard requireMarket><OrderDetail /></Guard> },
 
