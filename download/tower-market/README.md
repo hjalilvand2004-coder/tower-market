@@ -48,7 +48,7 @@ python -m venv .venv && source .venv/bin/activate   # ویندوز: .venv\Script
 pip install -r requirements.txt
 cp .env.example .env                                # پیش‌فرض: SQLite + OTP_DEV_MODE=true
 python -m app.seed                                  # دادهٔ دمو
-uvicorn app.main:app --reload --port 8000           # http://localhost:8000/api/docs
+uvicorn app.main:app --reload --port 8000           # http://localhost:8074/api/docs
 
 # ۲) فرانت‌اند
 cd ../frontend
@@ -96,16 +96,16 @@ npm run dev                                         # http://localhost:5173 (پ�
 ```bash
 cp backend/.env.example backend/.env
 docker compose up -d --build
-# مهاجرت + seed به‌طور خودکار در کانتینر api اجرا می‌شود؛ Swagger: http://localhost:8000/api/docs
+# مهاجرت + seed به‌طور خودکار در کانتینر api اجرا می‌شود؛ Swagger: http://localhost:8074/api/docs
 ```
 
 ## نسخهٔ پرتیبل — بدون نیاز به نصب پایتون/PyCharm
 
-دو بستهٔ آماده در کنار مخزن قرار می‌گیرد؛ در هر دو، فرانت‌اند ساخته‌شده از **همان سرویس بک‌اند** داده می‌شود (`http://localhost:8000`) و بار اول با دادهٔ دمو بالا می‌آید (`AUTO_SEED_DEMO=true`):
+دو بستهٔ آماده در کنار مخزن قرار می‌گیرد؛ در هر دو، فرانت‌اند ساخته‌شده از **همان سرویس بک‌اند** داده می‌شود (`http://localhost:8074`) و بار اول با دادهٔ دمو بالا می‌آید (`AUTO_SEED_DEMO=true`):
 
 | بسته | مناسب برای | اجرا |
 | --- | --- | --- |
-| `TowerMarket-Portable-Windows.zip` | ویندوز ۶۴بیتی — شامل Python embeddable رسمی 3.12 + همهٔ کتابخانه‌ها | باز کردن پوشه → دابل‌کلیک `START-WINDOWS.bat` → مرورگر روی `http://localhost:8000` |
+| `TowerMarket-Portable-Windows.zip` | ویندوز ۶۴بیتی — شامل Python embeddable رسمی 3.12 + همهٔ کتابخانه‌ها | باز کردن پوشه → دابل‌کلیک `START-WINDOWS.bat` → مرورگر روی `http://localhost:8074` |
 | `TowerMarket-Portable-Linux.zip` | لینوکس x86_64 — باینری یک‌فایلی PyInstaller | `chmod +x start.sh && ./start.sh` |
 
 - دیتابیس: SQLite در پوشهٔ `data/` کنار بسته؛ هیچ نصب یا تنظیمی لازم نیست.
