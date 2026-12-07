@@ -18,3 +18,9 @@ download/TowerMarket-Portable-Windows.zip
 
 download/TowerMarket-Deploy-*.zip
 relwork/
+
+download/tower-market-src.zip
+download/TowerMarket-Mobile-*.apk.idsig
+download/tower-market/backend/build/
+download/tower-market/backend/dist/
+*.spec
