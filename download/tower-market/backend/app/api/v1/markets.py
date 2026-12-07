@@ -1,15 +1,16 @@
 """مرور بازار (فقط اعضای فعال): اطلاعات بازار، دسته‌ها، فروشندگان و عرضه‌ها."""
 from fastapi import APIRouter, Depends
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.deps import PageParams, require_active_member
 from app.core.errors import NotFound
 from app.models import (Category, InventoryBalance, Market, Membership, Offer, OfferStatus,
-                        Product, SellerProfile, SellerProfileStatus, SupplySource, Unit, User)
+                        Product, ProductReview, SellerProfile, SellerProfileStatus, SupplySource,
+                        Unit, User)
 from app.api.v1.serializers import (serialize_category, serialize_market, serialize_offer,
-                                    serialize_seller_public)
+                                    serialize_reviews, serialize_seller_public)
 from app.services import membership_service
 
 router = APIRouter(prefix="/markets/{market_id}", tags=["market"])
@@ -107,6 +108,31 @@ def list_offers(
     rows = query.order_by(order_by).offset(page.offset).limit(page.page_size).all()
     return {"items": [serialize_offer(db, o) for o in rows],
             "total": total, "page": page.page, "page_size": page.page_size}
+
+
+@router.get("/offers/{offer_id}/reviews")
+def list_offer_reviews(market_id: int, offer_id: int, db: Session = Depends(get_db),
+                       membership: Membership = Depends(require_active_member)):
+    """نظرهای ثبت‌شدهٔ خریداران این عرضه — برای همهٔ اعضای فعال بازار."""
+    offer = db.query(Offer).filter(Offer.id == offer_id, Offer.market_id == market_id).first()
+    if offer is None:
+        raise NotFound("عرضه یافت نشد")
+    reviews = (
+        db.query(ProductReview)
+        .filter(ProductReview.offer_id == offer_id)
+        .order_by(ProductReview.id.desc())
+        .limit(50)
+        .all()
+    )
+    count, rating_avg = (
+        db.query(func.count(ProductReview.id), func.avg(ProductReview.rating))
+        .filter(ProductReview.offer_id == offer_id).first()
+    ) or (0, None)
+    return {
+        "items": serialize_reviews(db, reviews),
+        "count": int(count),
+        "avg_rating": round(float(rating_avg), 1) if rating_avg is not None else None,
+    }
 
 
 @router.get("/offers/{offer_id}")

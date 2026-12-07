@@ -27,7 +27,9 @@ import type { Category, Offer, Paged } from '../../api/types'
 import { EmptyBox, ErrorBox, Money, PageContainer } from '../../components/common'
 import { DELIVERY_METHOD_LABELS } from '../../lib/format'
 import { useAuth } from '../../state/auth'
-import { BRAND, gradientText } from '../../theme'
+import { useThemeMode } from '../../state/themeMode'
+import { BRAND } from '../../theme'
+import StarRounded from '@mui/icons-material/StarRounded'
 
 function ProductCardSkeleton() {
   return (
@@ -43,12 +45,13 @@ function ProductCardSkeleton() {
 }
 
 function ProductCard({ offer }: { offer: Offer }) {
+  const { accent, brand } = useThemeMode()
   const discounted = offer.compare_at_price_rials && offer.compare_at_price_rials > offer.price_rials
   const soldOut = offer.available_qty <= 0
   return (
     <Card sx={{
       height: '100%', overflow: 'hidden', transition: 'transform .25s ease, box-shadow .25s ease',
-      '&:hover': { transform: 'translateY(-5px)', boxShadow: BRAND.cardShadowHover },
+      '&:hover': { transform: 'translateY(-5px)', boxShadow: brand.shadowHover },
       // زوم تصویر با هاور
       '& .offer-img': { transition: 'transform .35s ease' },
       '&:hover .offer-img': { transform: 'scale(1.06)' },
@@ -56,7 +59,7 @@ function ProductCard({ offer }: { offer: Offer }) {
       <CardActionArea component={RouterLink} to={`/offers/${offer.id}`} sx={{ height: '100%' }}>
         <Box sx={{
           height: 152, position: 'relative', overflow: 'hidden',
-          background: BRAND.gradientSoft,
+          background: brand.gradientSoft,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           {offer.images[0] ? (
@@ -70,17 +73,18 @@ function ProductCard({ offer }: { offer: Offer }) {
               {/* بافت نقطه‌ای پشت مونوگرام */}
               <Box className="offer-img" sx={{
                 position: 'absolute', inset: 0, opacity: 0.6,
-                backgroundImage: 'radial-gradient(rgba(13,148,136,0.14) 1.2px, transparent 1.6px)',
+                backgroundImage: `radial-gradient(${brand.dotTexture} 1.2px, transparent 1.6px)`,
                 backgroundSize: '18px 18px',
               }} />
               <Box className="offer-img" sx={{
                 width: 60, height: 60, borderRadius: '19px', display: 'flex', alignItems: 'center',
                 justifyContent: 'center', position: 'relative',
-                background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(6px)',
+                background: brand.mode === 'day' ? 'rgba(255,255,255,0.85)' : brand.paper,
+                backdropFilter: 'blur(6px)',
                 boxShadow: '0 8px 22px rgba(13,148,136,0.18)',
-                border: '1px solid rgba(255,255,255,0.9)',
+                border: `1px solid ${brand.border}`,
               }}>
-                <Typography color={BRAND.tealDark} variant="h5" fontWeight={900} component="span" aria-hidden>
+                <Typography color={brand.mode === 'day' ? BRAND.tealDark : BRAND.mint} variant="h5" fontWeight={900} component="span" aria-hidden>
                   {offer.title.slice(0, 2)}
                 </Typography>
               </Box>
@@ -95,9 +99,10 @@ function ProductCard({ offer }: { offer: Offer }) {
           ) : (
             <Box sx={{
               position: 'absolute', top: 10, left: 10, px: 1.1, py: 0.4, borderRadius: 8,
-              bgcolor: 'rgba(255,255,255,0.88)', color: BRAND.tealDeep, fontSize: '0.66rem',
+              bgcolor: brand.mode === 'day' ? 'rgba(255,255,255,0.88)' : brand.paper,
+              color: brand.mode === 'day' ? BRAND.tealDeep : BRAND.mint, fontSize: '0.66rem',
               fontWeight: 800, backdropFilter: 'blur(4px)',
-              border: '1px solid rgba(13,148,136,0.2)',
+              border: `1px solid ${brand.border}`,
             }}>
               موجودی {offer.available_qty.toLocaleString('fa-IR')}
             </Box>
@@ -105,9 +110,20 @@ function ProductCard({ offer }: { offer: Offer }) {
         </Box>
         <CardContent sx={{ pb: 2 }}>
           <Typography variant="subtitle1" fontWeight={800} noWrap sx={{ fontSize: '0.95rem' }}>{offer.title}</Typography>
-          <Typography variant="body2" color="text.secondary" noWrap sx={{ fontSize: '0.76rem', mt: 0.2 }}>
-            فروشنده: {offer.seller?.display_name} {offer.variant_label ? `— ${offer.variant_label}` : ''}
-          </Typography>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 0.2 }}>
+            <Typography variant="body2" color="text.secondary" noWrap sx={{ fontSize: '0.76rem' }}>
+              فروشنده: {offer.seller?.display_name} {offer.variant_label ? `— ${offer.variant_label}` : ''}
+            </Typography>
+            {offer.seller_rating && (
+              <Stack direction="row" alignItems="center" spacing={0.3} sx={{ flexShrink: 0 }}
+                title={`${offer.seller_rating.count} نظر`}>
+                <StarRounded sx={{ fontSize: 14, color: brand.amberLight }} />
+                <Typography variant="caption" sx={{ fontSize: '0.7rem', fontWeight: 800, color: 'text.secondary' }} dir="ltr">
+                  {offer.seller_rating.avg.toLocaleString('fa-IR')}
+                </Typography>
+              </Stack>
+            )}
+          </Stack>
           <Stack direction="row" spacing={0.8} sx={{ my: 1.3, flexWrap: 'wrap', gap: 0.5 }}>
             <Chip size="small"
               sx={{ bgcolor: 'rgba(13,148,136,0.09)', color: BRAND.tealDeep, fontSize: '0.68rem', height: 23, border: '1px solid rgba(13,148,136,0.14)' }}
@@ -124,7 +140,7 @@ function ProductCard({ offer }: { offer: Offer }) {
                   <Money value={offer.compare_at_price_rials} />
                 </Typography>
               )}
-              <Money value={offer.price_rials} bold sx={{ fontSize: '1.02rem', ...gradientText }} />
+              <Money value={offer.price_rials} bold sx={{ fontSize: '1.02rem', ...accent }} />
             </Stack>
           </Stack>
         </CardContent>
@@ -135,6 +151,7 @@ function ProductCard({ offer }: { offer: Offer }) {
 
 export default function MarketHome() {
   const { activeMarket, rolesForMarket } = useAuth()
+  const { brand } = useThemeMode()
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const [categoryId, setCategoryId] = useState('')
@@ -252,8 +269,8 @@ export default function MarketHome() {
       {/* فیلترها — نوار شیشه‌ای */}
       <Stack direction="row" spacing={1.5} sx={{
         mb: 3.2, flexWrap: 'wrap', gap: 1.2, p: 1.6, borderRadius: '20px',
-        bgcolor: 'rgba(255,255,255,0.55)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
-        border: '1px solid rgba(255,255,255,0.6)', boxShadow: BRAND.cardShadow,
+        bgcolor: brand.paperGlassSoft, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+        border: `1px solid ${brand.border}`, boxShadow: brand.shadow,
       }}>
         <TextField size="small" label="جست‌وجو" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }}
           InputProps={{ startAdornment: <SearchRounded sx={{ fontSize: 18, color: BRAND.teal, ml: 0.5 }} /> }}
@@ -272,7 +289,7 @@ export default function MarketHome() {
         <Button variant={inStock ? 'contained' : 'outlined'} color={inStock ? 'primary' : 'inherit'}
           onClick={() => { setInStock(!inStock); setPage(1) }}
           startIcon={<BoltRounded />}
-          sx={inStock ? {} : { bgcolor: '#fff', borderColor: 'rgba(11,41,34,0.14)' }}>
+          sx={inStock ? {} : { bgcolor: brand.mode === 'day' ? '#fff' : 'transparent', borderColor: brand.border }}>
           فقط موجودها
         </Button>
       </Stack>

@@ -14,6 +14,9 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import Rating from '@mui/material/Rating'
+import StarRounded from '@mui/icons-material/StarRounded'
+import StarOutlineRounded from '@mui/icons-material/StarOutlineRounded'
 import { useParams } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import type { Order, SellerOrder } from '../../api/types'
@@ -28,7 +31,7 @@ function SubOrderCard({ sub, order, onAction }: { sub: SellerOrder; order: Order
   const [disputeOpen, setDisputeOpen] = useState(false)
   const [disputeTitle, setDisputeTitle] = useState('')
   const [reviewOpen, setReviewOpen] = useState(false)
-  const [rating, setRating] = useState(5)
+  const [rating, setRating] = useState(4)
   const [reviewText, setReviewText] = useState('')
 
   const act = useMutation({
@@ -120,8 +123,11 @@ function SubOrderCard({ sub, order, onAction }: { sub: SellerOrder; order: Order
               </Button>
             </Stack>
           )}
-          {sub.status === 'delivered' && (
-            <Button variant="outlined" onClick={() => setReviewOpen(true)}>ثبت نظر</Button>
+          {sub.status === 'delivered' && !sub.has_review && (
+            <Button variant="contained" onClick={() => setReviewOpen(true)}>ثبت نظر و امتیاز</Button>
+          )}
+          {sub.status === 'delivered' && sub.has_review && (
+            <Chip size="small" color="success" label="نظر شما ثبت شد ✓" sx={{ fontWeight: 800 }} />
           )}
           <Button variant="text" color="error" onClick={() => setDisputeOpen(true)}>ثبت شکایت</Button>
         </Stack>
@@ -142,27 +148,43 @@ function SubOrderCard({ sub, order, onAction }: { sub: SellerOrder; order: Order
           </DialogActions>
         </Dialog>
 
-        <Dialog open={reviewOpen} onClose={() => setReviewOpen(false)}>
-          <DialogTitle>ثبت نظر</DialogTitle>
+        <Dialog open={reviewOpen} onClose={() => setReviewOpen(false)} maxWidth="xs" fullWidth>
+          <DialogTitle>تجربهٔ خریدتان چطور بود؟</DialogTitle>
           <DialogContent>
-            <TextField fullWidth select label="امتیاز" SelectProps={{ native: true }}
-              value={rating} onChange={(e) => setRating(Number(e.target.value))} sx={{ mt: 1 }}>
-              {[5, 4, 3, 2, 1].map((r) => <option key={r} value={r}>{'★'.repeat(r)}</option>)}
-            </TextField>
-            <TextField fullWidth multiline rows={2} label="متن نظر" value={reviewText}
-              onChange={(e) => setReviewText(e.target.value)} sx={{ mt: 2 }} />
+            <Stack alignItems="center" sx={{ mt: 1.5, mb: 1 }}>
+              <Rating
+                value={rating}
+                max={4}
+                icon={<StarRounded sx={{ fontSize: 40 }} />}
+                emptyIcon={<StarOutlineRounded sx={{ fontSize: 40 }} />}
+                onChange={(_, v) => v && setRating(v)}
+                size="large"
+              />
+              <Typography variant="caption" sx={{ mt: 1, fontWeight: 800, color: 'secondary.main' }}>
+                {REVIEW_LEVELS[rating] ?? ''}
+              </Typography>
+            </Stack>
+            <TextField fullWidth multiline rows={3} label="متن نظر (اختیاری — برای دیگر ساکنان)"
+              value={reviewText} onChange={(e) => setReviewText(e.target.value)} />
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+              نظر شما همراه نام نمایشی‌تان، در صفحهٔ همین کالا برای ساکنان برج نمایش داده می‌شود.
+            </Typography>
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setReviewOpen(false)}>انصراف</Button>
-            <Button variant="contained" onClick={() => {
+            <Button variant="contained" disabled={act.isPending} onClick={() => {
               act.mutate({ path: `/me/seller-orders/${sub.id}/reviews`, body: { rating, text: reviewText || undefined } })
               setReviewOpen(false)
-            }}>ثبت</Button>
+            }}>ثبت نظر</Button>
           </DialogActions>
         </Dialog>
       </CardContent>
     </Card>
   )
+}
+
+const REVIEW_LEVELS: Record<number, string> = {
+  1: 'ضعیف', 2: 'متوسط', 3: 'خوب', 4: 'عالی',
 }
 
 export default function OrderDetail() {

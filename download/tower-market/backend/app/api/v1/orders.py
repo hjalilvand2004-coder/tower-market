@@ -105,4 +105,4 @@ def create_review(seller_order_id: int, payload: ReviewIn,
     )
     db.add(review)
     db.commit()
-    return serialize_review(review)
+    return serialize_review(db, review)

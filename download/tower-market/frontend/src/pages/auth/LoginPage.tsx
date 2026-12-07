@@ -289,7 +289,7 @@ export default function LoginPage() {
             <Box sx={{
               px: 1.1, py: 0.3, borderRadius: 10, fontSize: '0.68rem', fontWeight: 700,
               color: MINT, bgcolor: 'rgba(94,234,212,0.10)', border: '1px solid rgba(94,234,212,0.25)',
-            }}>v1.3</Box>
+            }}>v1.4</Box>
           </Stack>
         </Stack>
 

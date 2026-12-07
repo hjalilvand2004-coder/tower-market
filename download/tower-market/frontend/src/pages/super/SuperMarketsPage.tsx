@@ -20,6 +20,7 @@ import { api, ApiError } from '../../api/client'
 import type { Market } from '../../api/types'
 import { ErrorBox, LoadingBox, PageContainer, PageHeader, StatCard } from '../../components/common'
 import { BRAND } from '../../theme'
+import { useThemeMode } from '../../state/themeMode'
 
 interface MarketWithAdmins extends Market {
   active_members: number
@@ -34,6 +35,7 @@ interface Message {
 const msg = (kind: Message['kind'], text: string): Message => ({ kind, text })
 
 export default function SuperMarketsPage() {
+  const { mode } = useThemeMode()
   const queryClient = useQueryClient()
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
@@ -175,7 +177,11 @@ export default function SuperMarketsPage() {
             <CardContent sx={{ display: 'flex', gap: 2.2, flexWrap: 'wrap', alignItems: 'center', py: 2.2 }}>
               <Avatar variant="rounded" sx={{
                 width: 48, height: 48, borderRadius: '14px', fontWeight: 800,
-                background: BRAND.gradientSoft, color: BRAND.tealDark, border: '1px solid rgba(15,118,110,0.18)',
+                background: mode === 'day'
+                  ? 'linear-gradient(135deg, rgba(45,212,191,0.13) 0%, rgba(251,191,36,0.10) 100%)'
+                  : 'linear-gradient(135deg, rgba(45,212,191,0.12) 0%, rgba(45,212,191,0.04) 100%)',
+                color: mode === 'day' ? BRAND.tealDark : BRAND.mint,
+                border: '1px solid rgba(13,148,136,0.18)',
               }}>
                 {m.name.slice(0, 2)}
               </Avatar>

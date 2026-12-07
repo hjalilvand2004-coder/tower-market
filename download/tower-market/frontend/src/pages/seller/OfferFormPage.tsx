@@ -1,5 +1,6 @@
 /** ثبت عرضهٔ جدید: محصول محلی یا واردکردن از کاتالوگ زنجیرهٔ تأمین */
 import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
@@ -10,6 +11,9 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import PhotoCameraRounded from '@mui/icons-material/PhotoCameraRounded'
+import CloseRounded from '@mui/icons-material/CloseRounded'
+import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import type { CatalogItem, Category, Offer, Product } from '../../api/types'
@@ -35,7 +39,10 @@ export default function OfferFormPage() {
   const [freeOver, setFreeOver] = useState('')
   const [prepHours, setPrepHours] = useState('24')
   const [methods, setMethods] = useState<string>('door')
+  const [images, setImages] = useState<string[]>([])
+  const [uploading, setUploading] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   const catsQ = useQuery({
     queryKey: ['categories', activeMarket?.market_id],
@@ -53,9 +60,32 @@ export default function OfferFormPage() {
     enabled: source === 'supply',
   })
 
+  /** الصاق تصویر کالا: آپلود فوری به /uploads و افزودن مسیر عمومی به فهرست */
+  const pickImage = async (files: FileList | null) => {
+    if (!files?.length) return
+    setUploading(true)
+    setMsg(null)
+    try {
+      const added: string[] = []
+      for (const f of Array.from(files).slice(0, 3)) {
+        const fd = new FormData()
+        fd.append('file', f)
+        const r = await api<{ url: string }>('/uploads', { body: fd })
+        added.push(r.url)
+      }
+      setImages((prev) => [...prev, ...added].slice(0, 4))
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'آپلود تصویر ناموفق بود')
+    } finally {
+      setUploading(false)
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
   const createProduct = useMutation({
     mutationFn: () => api<{ id: number }>(`/markets/${activeMarket?.market_id}/seller/products`, {
-      body: { title: title.trim(), category_id: Number(categoryId), unit_label: unit.trim() || undefined },
+      body: { title: title.trim(), category_id: Number(categoryId), unit_label: unit.trim() || undefined,
+              images: images.length ? images : undefined },
     }),
   })
 
@@ -136,6 +166,47 @@ export default function OfferFormPage() {
                         </TextField>
                         <TextField label="واحد فروش" value={unit} onChange={(e) => setUnit(e.target.value)} sx={{ width: 140 }} />
                       </Stack>
+
+                      {/* الصاق تصویر کالا */}
+                      <Box>
+                        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden
+                          onChange={(e) => { void pickImage(e.target.files) }} />
+                        <Stack direction="row" spacing={1.2} alignItems="center" flexWrap="wrap" useFlexGap>
+                          {images.map((url) => (
+                            <Box key={url} sx={{
+                              position: 'relative', width: 74, height: 74, borderRadius: '12px', overflow: 'hidden',
+                              border: '1px solid', borderColor: 'divider', boxShadow: '0 3px 10px rgba(0,0,0,0.12)',
+                            }}>
+                              <Box sx={{
+                                position: 'absolute', inset: 0, backgroundImage: `url(${url})`,
+                                backgroundSize: 'cover', backgroundPosition: 'center',
+                              }} />
+                              <Box component="button" type="button" aria-label="حذف تصویر"
+                                onClick={() => setImages((prev) => prev.filter((u) => u !== url))}
+                                sx={{
+                                  position: 'absolute', top: 3, left: 3, width: 20, height: 20, borderRadius: '50%',
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+                                  bgcolor: 'rgba(0,0,0,0.55)', color: '#fff', border: 'none', p: 0,
+                                  '& svg': { fontSize: 13 },
+                                  '&:hover': { bgcolor: 'rgba(0,0,0,0.75)' },
+                                }}>
+                                <CloseRounded />
+                              </Box>
+                            </Box>
+                          ))}
+                          {images.length < 4 && (
+                            <Button variant="outlined" size="small" startIcon={<PhotoCameraRounded />}
+                              disabled={uploading} onClick={() => fileRef.current?.click()}>
+                              {uploading ? 'در حال آپلود…' : images.length ? 'افزودن تصویر دیگر' : 'الصاق تصویر کالا'}
+                            </Button>
+                          )}
+                          {images.length > 0 && (
+                            <Typography variant="caption" color="text.secondary">
+                              تا ۴ تصویر — JPG/PNG/WebP تا ۲ مگابایت
+                            </Typography>
+                          )}
+                        </Stack>
+                      </Box>
                     </>
                   ) : (
                     <Stack direction="row" spacing={2} alignItems="center">

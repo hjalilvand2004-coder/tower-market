@@ -3,10 +3,8 @@ import createCache from '@emotion/cache'
 import rtlPlugin from 'stylis-plugin-rtl'
 import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import CssBaseline from '@mui/material/CssBaseline'
-import { ThemeProvider } from '@mui/material/styles'
 import { RouterProvider } from 'react-router-dom'
-import { theme } from './theme'
+import { ThemeModeProvider } from './state/themeMode'
 import { AuthProvider } from './state/auth'
 import { router } from './App'
 
@@ -24,13 +22,12 @@ const queryClient = new QueryClient({
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <CacheProvider value={rtlCache}>
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
+    <ThemeModeProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <RouterProvider router={router} />
         </AuthProvider>
       </QueryClientProvider>
-    </ThemeProvider>
+    </ThemeModeProvider>
   </CacheProvider>,
 )

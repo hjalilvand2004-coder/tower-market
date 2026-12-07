@@ -11,7 +11,8 @@ import Typography from '@mui/material/Typography'
 import InboxRounded from '@mui/icons-material/InboxRounded'
 import type { ReactNode } from 'react'
 import { statusLabel, toman, faDate } from '../lib/format'
-import { BRAND, gradientText } from '../theme'
+import { BRAND } from '../theme'
+import { useThemeMode } from '../state/themeMode'
 
 export function Money({ value, bold = false, sx }: { value: number | null | undefined; bold?: boolean; sx?: object }) {
   return (
@@ -66,7 +67,7 @@ export function StatusChip({ status, small = false }: { status: string | null | 
     <Chip
       size={small ? 'small' : 'medium'}
       label={statusLabel(status)}
-      sx={{ bgcolor: soft.bg, color: soft.color, fontWeight: 700, border: '1px solid rgba(255,255,255,0.7)' }}
+      sx={{ bgcolor: soft.bg, color: soft.color, fontWeight: 700 }}
     />
   )
 }
@@ -97,13 +98,14 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 export function StatCard({ icon, label, value, tint = 'teal' }: {
   icon: ReactNode; label: string; value: number | string; tint?: 'teal' | 'amber'
 }) {
+  const { accent, brand } = useThemeMode()
   const bg = tint === 'amber'
     ? { background: BRAND.gradientAmber, boxShadow: '0 8px 22px rgba(217,119,6,0.28)' }
     : { background: BRAND.gradientPrimary, boxShadow: '0 8px 22px rgba(13,148,136,0.28)' }
   return (
     <Card sx={{
       flex: 1, minWidth: 168, transition: 'transform .2s ease, box-shadow .2s ease',
-      '&:hover': { transform: 'translateY(-3px)', boxShadow: BRAND.cardShadowHover },
+      '&:hover': { transform: 'translateY(-3px)', boxShadow: brand.shadowHover },
     }}>
       <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 2.4, px: 2.6 }}>
         <Box sx={{
@@ -112,7 +114,7 @@ export function StatCard({ icon, label, value, tint = 'teal' }: {
           '& svg': { fontSize: 24 },
         }}>{icon}</Box>
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h4" sx={{ fontSize: '1.55rem', fontWeight: 900, lineHeight: 1.2, ...gradientText }}>
+          <Typography variant="h4" sx={{ fontSize: '1.55rem', fontWeight: 900, lineHeight: 1.2, ...accent }}>
             {typeof value === 'number' ? value.toLocaleString('fa-IR') : value}
           </Typography>
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>{label}</Typography>
@@ -135,12 +137,13 @@ export function ErrorBox({ message }: { message: string }) {
 }
 
 export function EmptyBox({ title, hint }: { title: string; hint?: string }) {
+  const { brand } = useThemeMode()
   return (
     <Box sx={{ textAlign: 'center', py: 8, color: 'text.secondary', animation: 'popIn .35s ease both' }}>
       <Box sx={{
         width: 84, height: 84, borderRadius: '50%', mx: 'auto', mb: 2.5,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: BRAND.gradientSoft,
+        background: brand.gradientSoft,
         border: '1.5px dashed rgba(13,148,136,0.35)',
         boxShadow: '0 10px 30px rgba(13,148,136,0.12)',
         color: BRAND.tealDark, position: 'relative',

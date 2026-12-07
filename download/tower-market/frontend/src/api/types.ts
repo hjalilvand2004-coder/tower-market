@@ -69,6 +69,7 @@ export interface Offer {
   status: string
   category_id: number | null
   seller: { id: number; display_name: string } | null
+  seller_rating?: { avg: number; count: number } | null
   published_at: string | null
 }
 
@@ -134,6 +135,7 @@ export interface DeliveryInfo {
 export interface SellerOrder {
   id: number
   order_id: number
+  has_review?: boolean
   order_number: string | null
   sub_number: string
   status: string
@@ -265,4 +267,14 @@ export interface CatalogItem {
   base_price_rials: number
   available_qty: number
   lead_time_hours: number
+}
+
+export interface Review {
+  id: number
+  rating: number
+  text: string | null
+  offer_id?: number
+  product_id?: number
+  buyer_name: string
+  created_at: string
 }

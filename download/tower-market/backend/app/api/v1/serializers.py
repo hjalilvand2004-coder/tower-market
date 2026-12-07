@@ -6,6 +6,7 @@
 - کد تحویل فقط برای خریدار و فقط وقتی سفارش آمادهٔ تحویل است نمایش داده می‌شود.
 - اطلاعات تسویهٔ فروشنده هرگز در پاسخ‌های عمومی نیست.
 """
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models import (ApprovalRequest, Category, Delivery, DeliveryStatus, Dispute, Market,
@@ -118,8 +119,43 @@ def serialize_offer(db: Session, offer: Offer) -> dict:
         "status": offer.status,
         "category_id": product.category_id,
         "seller": {"id": profile.id, "display_name": profile.display_name} if profile else None,
+        "seller_rating": seller_rating_stats(db, profile.id if profile else None),
         "published_at": iso(offer.published_at),
     }
+
+
+def seller_rating_stats(db: Session, seller_profile_id: int | None) -> dict | None:
+    """میانگین ستاره و تعداد نظرهای ثبت‌شده برای یک فروشنده (روی همهٔ عرضه‌هایش)."""
+    if seller_profile_id is None:
+        return None
+    rows = (
+        db.query(func.count(ProductReview.id), func.avg(ProductReview.rating))
+        .join(Offer, Offer.id == ProductReview.offer_id)
+        .filter(Offer.seller_profile_id == seller_profile_id)
+        .first()
+    )
+    count, avg = rows or (0, None)
+    if not count:
+        return None
+    return {"avg": round(float(avg), 1), "count": int(count)}
+
+
+def serialize_reviews(db: Session, reviews: list[ProductReview]) -> list[dict]:
+    """فهرست نظرها با نام نمایشی خریدار."""
+    user_ids = {r.buyer_id for r in reviews}
+    users = {}
+    if user_ids:
+        for u in db.query(User).filter(User.id.in_(user_ids)):
+            users[u.id] = u.full_name or f"کاربر {u.phone[-4:]}"
+    return [
+        {
+            "id": r.id, "rating": r.rating, "text": r.text,
+            "offer_id": r.offer_id, "product_id": r.product_id,
+            "buyer_name": users.get(r.buyer_id, "ساکن برج"),
+            "created_at": iso(r.created_at),
+        }
+        for r in reviews
+    ]
 
 
 def serialize_order_item(item: OrderItem) -> dict:
@@ -164,9 +200,11 @@ def serialize_seller_order(db: Session, sub: SellerOrder, *, viewer: str = "sell
     order = db.get(Order, sub.order_id)
     items = db.query(OrderItem).filter(OrderItem.seller_order_id == sub.id).all()
     delivery = db.query(Delivery).filter(Delivery.seller_order_id == sub.id).first()
+    has_review = db.query(ProductReview).filter(ProductReview.seller_order_id == sub.id).first() is not None
     return {
         "id": sub.id,
         "order_id": sub.order_id,
+        "has_review": has_review,
         "order_number": order.order_number if order else None,
         "market_id": sub.market_id,
         "buyer_id": order.buyer_id if order else None,
@@ -271,6 +309,5 @@ def serialize_settlement(s: Settlement) -> dict:
     }
 
 
-def serialize_review(r: ProductReview) -> dict:
-    return {"id": r.id, "rating": r.rating, "text": r.text, "product_id": r.product_id,
-            "created_at": iso(r.created_at)}
+def serialize_review(db: Session, r: ProductReview) -> dict:
+    return serialize_reviews(db, [r])[0]

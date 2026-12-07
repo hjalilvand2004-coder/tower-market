@@ -1,4 +1,4 @@
-/** چیدمان اصلی — هدر شیشه‌ای، برند گرادیانی، منوی بخش‌بندی‌شده بر اساس نقش‌ها */
+/** چیدمان اصلی — هدر شیشه‌ای، کلید تم روز/شب، خروج در دسترس، منوی بخش‌بندی‌شده بر اساس نقش‌ها */
 import AppBar from '@mui/material/AppBar'
 import Badge from '@mui/material/Badge'
 import Box from '@mui/material/Box'
@@ -14,11 +14,14 @@ import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
 import Stack from '@mui/material/Stack'
 import Toolbar from '@mui/material/Toolbar'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme as useMuiTheme } from '@mui/material/styles'
 import AccountCircle from '@mui/icons-material/AccountCircle'
 import Dashboard from '@mui/icons-material/Dashboard'
+import DarkModeRounded from '@mui/icons-material/DarkModeRounded'
+import LightModeRounded from '@mui/icons-material/LightModeRounded'
 import NotificationsIcon from '@mui/icons-material/Notifications'
 import Logout from '@mui/icons-material/Logout'
 import MenuIcon from '@mui/icons-material/Menu'
@@ -33,7 +36,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
 import type { Paged, Notification } from '../api/types'
 import { useAuth } from '../state/auth'
-import { BRAND } from '../theme'
+import { useThemeMode } from '../state/themeMode'
 
 interface NavItem {
   to: string
@@ -54,6 +57,7 @@ export default function Layout() {
   const muiTheme = useMuiTheme()
   const isSmall = useMediaQuery(muiTheme.breakpoints.down('md'))
   const [open, setOpen] = useState(false)
+  const { mode, brand, toggle } = useThemeMode()
 
   const notifQuery = useQuery({
     queryKey: ['notifications', 'unread'],
@@ -66,6 +70,8 @@ export default function Layout() {
   const isAdmin = marketRoles.includes('market_admin')
   const isSeller = marketRoles.includes('seller')
   const isAgent = marketRoles.includes('delivery_agent')
+
+  const doLogout = () => { logout(); navigate('/login') }
 
   const sections: NavSection[] = [
     {
@@ -125,7 +131,7 @@ export default function Layout() {
   const brandMark = (
     <Box sx={{
       width: 38, height: 38, borderRadius: '12px', display: 'flex', alignItems: 'center',
-      justifyContent: 'center', background: BRAND.gradientPrimary, flexShrink: 0,
+      justifyContent: 'center', background: brand.gradientPrimary, flexShrink: 0,
       boxShadow: '0 6px 18px rgba(13,148,136,0.4), inset 0 1px 0 rgba(255,255,255,0.3)',
       position: 'relative', '& svg': { color: '#fff', fontSize: 21 },
       '&::after': {
@@ -138,7 +144,7 @@ export default function Layout() {
   )
 
   const drawerContent = (
-    <Box sx={{ width: 264, pt: 1.5, pb: 3 }}>
+    <Box sx={{ width: 264, pt: 1.5, pb: 3, display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
       <Box sx={{ px: 2.4, py: 1.6, display: 'flex', alignItems: 'center', gap: 1.3 }}>
         {brandMark}
         <Box>
@@ -159,7 +165,6 @@ export default function Layout() {
             value={activeMarketId ?? ''}
             onChange={(e) => selectMarket(Number(e.target.value))}
             displayEmpty
-            sx={{ bgcolor: '#fff' }}
           >
             {memberships.filter((m) => m.status === 'active').map((m) => (
               <MenuItem key={m.market_id} value={m.market_id}>{m.market_name}</MenuItem>
@@ -184,26 +189,49 @@ export default function Layout() {
               </ListItemButton>
             ))}
           </List>
-          <Divider sx={{ mx: 2, mt: 1, borderColor: 'rgba(15,46,40,0.07)' }} />
+          <Divider sx={{ mx: 2, mt: 1 }} />
         </Box>
       ))}
+
+      {/* خروج از حساب — پایین‌ترین گزینهٔ سایدبار، همیشه در دسترس */}
+      <Box sx={{ mt: 'auto', pt: 2 }}>
+        <Divider sx={{ mx: 2, mb: 1 }} />
+        <List disablePadding>
+          <ListItemButton
+            onClick={() => { setOpen(false); doLogout() }}
+            sx={{
+              color: 'error.main',
+              '& .MuiListItemIcon-root': { color: 'error.main', minWidth: 38, '& svg': { fontSize: 20 } },
+              '&:hover': { bgcolor: 'rgba(220,38,38,0.08)', transform: 'none' },
+            }}
+          >
+            <ListItemIcon><Logout /></ListItemIcon>
+            <ListItemText primary="خروج از حساب" primaryTypographyProps={{ fontSize: '0.86rem', fontWeight: 700 }} />
+          </ListItemButton>
+        </List>
+        <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', mt: 1.5, color: 'text.secondary', opacity: 0.75 }}>
+          نسخهٔ ۱٫۴ — بازار برج
+        </Typography>
+      </Box>
     </Box>
   )
+
+  const iconBtnHover = { '&:hover': { bgcolor: brand.rowHover } }
 
   return (
     <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <AppBar position="sticky" color="inherit" elevation={0}
         sx={{
-          bgcolor: 'rgba(255,255,255,0.70)',
-          borderBottom: '1px solid rgba(11,41,34,0.07)',
+          bgcolor: brand.paperGlass,
+          borderBottom: '1px solid ' + brand.divider,
           '&::after': {
             content: '""', position: 'absolute', bottom: -1, left: 0, right: 0, height: 2,
-            background: BRAND.gradientPrimary, opacity: 0.55,
+            background: brand.gradientPrimary, opacity: mode === 'day' ? 0.55 : 0.65,
           },
         }}>
         <Toolbar sx={{ gap: 1.2 }}>
           {isSmall && (
-            <IconButton edge="start" onClick={() => setOpen(true)} aria-label="منو">
+            <IconButton edge="start" onClick={() => setOpen(true)} aria-label="منو" sx={iconBtnHover}>
               <MenuIcon />
             </IconButton>
           )}
@@ -213,35 +241,51 @@ export default function Layout() {
             <Typography variant="h6" noWrap sx={{ fontWeight: 800, fontSize: '1.05rem' }}>بازار برج</Typography>
             <Box sx={{
               display: { xs: 'none', sm: 'inline-flex' }, px: 0.9, py: 0.25, borderRadius: 8,
-              fontSize: '0.62rem', fontWeight: 800, color: BRAND.tealDark,
-              bgcolor: 'rgba(13,148,136,0.10)', border: '1px solid rgba(13,148,136,0.22)',
-            }}>v1.3</Box>
+              fontSize: '0.62rem', fontWeight: 800, color: brand.selectedInk,
+              bgcolor: brand.selectedBg, border: `1px solid ${brand.border}`,
+            }}>v1.4</Box>
           </Stack>
           {activeMarket && (
             <Chip size="small" sx={{
-              display: { xs: 'none', sm: 'inline-flex' }, bgcolor: 'rgba(13,148,136,0.10)',
-              color: BRAND.tealDeep, fontWeight: 800, border: '1px solid rgba(13,148,136,0.2)',
+              display: { xs: 'none', sm: 'inline-flex' }, bgcolor: brand.selectedBg,
+              color: brand.selectedInk, fontWeight: 800, border: `1px solid ${brand.border}`,
             }} label={activeMarket.market_name} />
           )}
           <Box sx={{ flexGrow: 1 }} />
           {marketRoles.length > 0 && !isSmall && (
             <Typography variant="caption" sx={{
               px: 1.5, py: 0.55, borderRadius: 9, fontWeight: 800,
-              bgcolor: 'rgba(217,119,6,0.10)', color: '#92400e', border: '1px solid rgba(217,119,6,0.2)',
+              bgcolor: mode === 'day' ? 'rgba(217,119,6,0.10)' : 'rgba(251,191,36,0.10)',
+              color: mode === 'day' ? '#92400e' : brand.amberLight,
+              border: `1px solid ${mode === 'day' ? 'rgba(217,119,6,0.2)' : 'rgba(251,191,36,0.2)'}`,
             }}>
               نقش فعال: {isAdmin ? 'مدیر برج' : isSeller ? 'فروشندهٔ خرد' : isAgent ? 'پیک برج' : 'ساکن/خریدار'}
             </Typography>
           )}
-          <IconButton onClick={() => navigate('/notifications')} aria-label="اعلان‌ها"
-            sx={{ '&:hover': { bgcolor: 'rgba(13,148,136,0.08)' } }}>
-            <Badge badgeContent={unread} color="error" max={9}>
-              <NotificationsIcon />
-            </Badge>
-          </IconButton>
-          <IconButton onClick={() => navigate('/profile')} aria-label="پروفایل"
-            sx={{ '&:hover': { bgcolor: 'rgba(13,148,136,0.08)' } }}>
-            <AccountCircle />
-          </IconButton>
+          <Tooltip title={mode === 'day' ? 'تم شب' : 'تم روز'}>
+            <IconButton onClick={toggle} aria-label="تغییر تم" sx={iconBtnHover}>
+              {mode === 'day' ? <DarkModeRounded /> : <LightModeRounded />}
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="اعلان‌ها">
+            <IconButton onClick={() => navigate('/notifications')} aria-label="اعلان‌ها" sx={iconBtnHover}>
+              <Badge badgeContent={unread} color="error" max={9}>
+                <NotificationsIcon />
+              </Badge>
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="پروفایل">
+            <IconButton onClick={() => navigate('/profile')} aria-label="پروفایل" sx={iconBtnHover}>
+              <AccountCircle />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="خروج از حساب">
+            <IconButton onClick={doLogout} aria-label="خروج از حساب" sx={{
+              color: 'error.main', '&:hover': { bgcolor: 'rgba(220,38,38,0.10)' },
+            }}>
+              <Logout />
+            </IconButton>
+          </Tooltip>
         </Toolbar>
       </AppBar>
 
@@ -249,8 +293,8 @@ export default function Layout() {
         {!isSmall && (
           <Box component="aside" sx={{
             width: 272, flexShrink: 0, py: 1.5,
-            borderInlineEnd: '1px solid rgba(11,41,34,0.06)',
-            bgcolor: 'rgba(255,255,255,0.42)',
+            borderInlineEnd: '1px solid ' + brand.divider,
+            bgcolor: brand.paperGlassSoft,
             backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
             position: 'sticky', top: 64, alignSelf: 'flex-start',
             maxHeight: 'calc(100dvh - 64px)', overflowY: 'auto',
@@ -258,7 +302,8 @@ export default function Layout() {
             {drawerContent}
           </Box>
         )}
-        <Drawer open={open} onClose={() => setOpen(false)} PaperProps={{ sx: { bgcolor: '#fbfdfc' } }}>
+        <Drawer open={open} onClose={() => setOpen(false)}
+          PaperProps={{ sx: { bgcolor: brand.paper } }}>
           {drawerContent}
         </Drawer>
         <Box component="main" key={location.pathname} sx={{ flexGrow: 1, minWidth: 0 }}>
@@ -268,18 +313,12 @@ export default function Layout() {
 
       <Box component="footer" sx={{
         py: 2, textAlign: 'center', color: 'text.secondary',
-        borderTop: '1px solid rgba(11,41,34,0.05)', bgcolor: 'rgba(255,255,255,0.45)',
+        borderTop: '1px solid ' + brand.divider, bgcolor: brand.paperGlassSoft,
         backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
       }}>
         <Typography variant="caption">
           {user ? `${user.full_name ?? user.phone} — ` : ''}
-          {user && (
-            <Typography component="span" variant="caption" onClick={() => { logout(); navigate('/login') }}
-              sx={{ cursor: 'pointer', color: BRAND.tealDark, fontWeight: 700, '&:hover': { opacity: 0.75 } }}>
-              خروج از حساب
-            </Typography>
-          )}
-          {user && <Logout sx={{ fontSize: 12, verticalAlign: 'middle', mx: 0.5 }} />}
+          بازار خصوصی ساکنان برج
         </Typography>
       </Box>
     </Box>
