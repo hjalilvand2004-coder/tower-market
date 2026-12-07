@@ -1,5 +1,6 @@
-/** پروفایل: مشخصات خودم + نقش‌ها + تنظیم PIN مدیر */
+/** پروفایل: مشخصات خودم + نقش‌ها + تنظیم PIN مدیر + دعوت به فروشندگی */
 import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
@@ -78,6 +79,24 @@ export default function ProfilePage() {
               </Button>
             </Stack>
             {msg && <Alert severity={msg.endsWith('✓') ? 'success' : 'error'} sx={{ mt: 2 }}>{msg}</Alert>}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* دعوت به فروشندگی خرد — فقط برای اعضای فعال بدون نقش فروشنده */}
+      {activeMarket && !roles.includes('seller') && (
+        <Card sx={{
+          mt: 2, background: 'linear-gradient(135deg, rgba(20,184,166,0.10) 0%, rgba(217,119,6,0.07) 100%)',
+          border: '1px solid rgba(15,118,110,0.18)',
+        }}>
+          <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+            <Box sx={{ flexGrow: 1, minWidth: 200 }}>
+              <Typography variant="subtitle1" fontWeight={800}>فروشندهٔ خرد شوید</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.4, lineHeight: 1.85 }}>
+                محصول یا خدمت خود را در فروشگاه برج عرضه کنید؛ درخواست شما پس از تأیید مدیریت برج فعال می‌شود.
+              </Typography>
+            </Box>
+            <Button variant="contained" href="/apply">ثبت درخواست فروشندگی</Button>
           </CardContent>
         </Card>
       )}

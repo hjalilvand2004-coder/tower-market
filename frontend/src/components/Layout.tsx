@@ -1,7 +1,8 @@
-/** چیدمان اصلی: نوار بالا با نام برج و نقش فعال + منوی ناوبری بر اساس نقش */
+/** چیدمان اصلی — هدر شیشه‌ای، برند گرادیانی، منوی بخش‌بندی‌شده بر اساس نقش‌ها */
 import AppBar from '@mui/material/AppBar'
 import Badge from '@mui/material/Badge'
 import Box from '@mui/material/Box'
+import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import Drawer from '@mui/material/Drawer'
 import IconButton from '@mui/material/IconButton'
@@ -15,20 +16,24 @@ import Stack from '@mui/material/Stack'
 import Toolbar from '@mui/material/Toolbar'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { useTheme } from '@mui/material/styles'
+import { useTheme as useMuiTheme } from '@mui/material/styles'
 import AccountCircle from '@mui/icons-material/AccountCircle'
 import Dashboard from '@mui/icons-material/Dashboard'
 import NotificationsIcon from '@mui/icons-material/Notifications'
 import Logout from '@mui/icons-material/Logout'
 import MenuIcon from '@mui/icons-material/Menu'
+import ShoppingCart from '@mui/icons-material/ShoppingCart'
+import ShoppingBag from '@mui/icons-material/ShoppingBag'
 import Storefront from '@mui/icons-material/Storefront'
+import VerifiedUser from '@mui/icons-material/VerifiedUser'
+import Workspaces from '@mui/icons-material/Workspaces'
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate, Link as RouterLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
 import type { Paged, Notification } from '../api/types'
 import { useAuth } from '../state/auth'
-import { statusLabel } from '../lib/format'
+import { BRAND } from '../theme'
 
 interface NavItem {
   to: string
@@ -37,11 +42,16 @@ interface NavItem {
   badge?: number
 }
 
+interface NavSection {
+  title: string
+  items: NavItem[]
+}
+
 export default function Layout() {
   const { user, activeMarket, memberships, rolesForMarket, logout, selectMarket, activeMarketId } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const muiTheme = useTheme()
+  const muiTheme = useMuiTheme()
   const isSmall = useMediaQuery(muiTheme.breakpoints.down('md'))
   const [open, setOpen] = useState(false)
 
@@ -53,55 +63,98 @@ export default function Layout() {
   })
 
   const marketRoles = activeMarket ? rolesForMarket(activeMarket.market_id) : []
-  const nav: NavItem[] = []
-  if (activeMarket) {
-    nav.push({ to: '/market', label: 'فروشگاه برج', icon: <Storefront /> })
-    if (marketRoles.includes('market_admin')) {
-      nav.push({ to: '/admin', label: 'پنل مدیریت برج', icon: <Dashboard /> })
-      nav.push({ to: '/admin-memberships', label: 'بررسی عضویت‌ها', icon: <Dashboard /> })
-      nav.push({ to: '/admin-approvals', label: 'تأیید فروشندگان و محصولات', icon: <Dashboard /> })
-      nav.push({ to: '/admin-orders', label: 'سفارش‌های بازار', icon: <Dashboard /> })
-      nav.push({ to: '/admin-disputes', label: 'شکایات', icon: <Dashboard /> })
-      nav.push({ to: '/admin-rules', label: 'قوانین بازار', icon: <Dashboard /> })
-    }
-    if (marketRoles.includes('seller')) {
-      nav.push({ to: '/seller', label: 'پنل فروشنده', icon: <Storefront /> })
-      nav.push({ to: '/seller-offers', label: 'عرضه‌های من', icon: <Storefront /> })
-      nav.push({ to: '/seller-orders', label: 'سفارش‌های دریافتی', icon: <Storefront /> })
-      nav.push({ to: '/seller-settlements', label: 'گزارش فروش و تسویه', icon: <Storefront /> })
-    }
-    if (marketRoles.includes('delivery_agent')) {
-      nav.push({ to: '/agent', label: 'تحویل‌های من', icon: <Storefront /> })
-    }
-  }
-  nav.push({ to: '/join', label: 'عضویت در برج‌ها', icon: <Dashboard /> })
-  nav.push({ to: '/orders', label: 'سفارش‌های من', icon: <Storefront /> })
-  if (user?.is_super_admin) {
-    nav.push({ to: '/super', label: 'مدیریت سامانه (ابرمدیر)', icon: <Dashboard /> })
-  }
+  const isAdmin = marketRoles.includes('market_admin')
+  const isSeller = marketRoles.includes('seller')
+  const isAgent = marketRoles.includes('delivery_agent')
+
+  const sections: NavSection[] = [
+    {
+      title: 'فروشگاه',
+      items: [
+        ...(activeMarket
+          ? [{ to: '/market', label: 'فروشگاه برج', icon: <Storefront /> }]
+          : []),
+        { to: '/orders', label: 'سفارش‌های من', icon: <ShoppingBag /> },
+        { to: '/cart', label: 'سبد خرید', icon: <ShoppingCart /> },
+      ],
+    },
+    {
+      title: 'خدمات فروشندگی',
+      items: [
+        ...(isSeller ? [
+          { to: '/seller', label: 'پنل فروشنده', icon: <Storefront /> },
+          { to: '/seller-offers', label: 'عرضه‌های من', icon: <Storefront /> },
+          { to: '/seller-orders', label: 'سفارش‌های دریافتی', icon: <ShoppingBag /> },
+          { to: '/seller-settlements', label: 'گزارش فروش و تسویه', icon: <ShoppingBag /> },
+        ] : [
+          { to: '/apply', label: 'فروشندهٔ خرد شوید', icon: <Workspaces /> },
+        ]),
+        ...(isAgent ? [{ to: '/agent', label: 'تحویل‌های من', icon: <ShoppingBag /> }] : []),
+      ],
+    },
+    ...(isAdmin ? [{
+      title: 'مدیریت برج',
+      items: [
+        { to: '/admin', label: 'داشبورد مدیریت', icon: <Dashboard /> },
+        { to: '/admin-memberships', label: 'بررسی عضویت‌ها', icon: <VerifiedUser /> },
+        { to: '/admin-approvals', label: 'تأیید فروشندگان و محصولات', icon: <VerifiedUser /> },
+        { to: '/admin-orders', label: 'سفارش‌های بازار', icon: <ShoppingBag /> },
+        { to: '/admin-disputes', label: 'شکایات', icon: <Dashboard /> },
+        { to: '/admin-rules', label: 'قوانین بازار', icon: <Dashboard /> },
+      ] as NavItem[],
+    }] : []),
+    {
+      title: 'حساب من',
+      items: [
+        { to: '/join', label: 'عضویت در برج‌ها', icon: <VerifiedUser /> },
+        { to: '/notifications', label: 'اعلان‌ها', icon: <NotificationsIcon />, badge: notifQuery.data?.unread ?? 0 },
+        { to: '/profile', label: 'پروفایل', icon: <AccountCircle /> },
+      ],
+    },
+    ...(user?.is_super_admin ? [{
+      title: 'مدیریت سامانه',
+      items: [
+        { to: '/super', label: 'برج‌ها و مدیران', icon: <Workspaces /> },
+        { to: '/super-integrations', label: 'یکپارچه‌سازی', icon: <Dashboard /> },
+      ] as NavItem[],
+    }] : []),
+  ]
 
   const unread = notifQuery.data?.unread ?? 0
 
+  const brandMark = (
+    <Box sx={{
+      width: 36, height: 36, borderRadius: '11px', display: 'flex', alignItems: 'center',
+      justifyContent: 'center', background: BRAND.gradientPrimary, flexShrink: 0,
+      boxShadow: '0 4px 14px rgba(15,118,110,0.35)', '& svg': { color: '#fff', fontSize: 20 },
+    }}>
+      <VerifiedUser />
+    </Box>
+  )
+
   const drawerContent = (
-    <Box sx={{ width: 260 }}>
-      <Box sx={{ p: 2 }}>
-        <Typography variant="subtitle1" fontWeight={700}>بازار خصوصی ساکنان برج</Typography>
-        {activeMarket && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {activeMarket.market_name} — کد {activeMarket.market_code}
-          </Typography>
-        )}
+    <Box sx={{ width: 264, pt: 1.5, pb: 3 }}>
+      <Box sx={{ px: 2.4, py: 1.6, display: 'flex', alignItems: 'center', gap: 1.3 }}>
+        {brandMark}
+        <Box>
+          <Typography variant="subtitle1" fontWeight={800}>بازار برج</Typography>
+          {activeMarket && (
+            <Typography variant="caption" color="text.secondary">
+              {activeMarket.market_name}
+            </Typography>
+          )}
+        </Box>
       </Box>
-      <Divider />
       {memberships.filter((m) => m.status === 'active').length > 1 && (
-        <Box sx={{ p: 2 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>برج فعال</Typography>
+        <Box sx={{ px: 2, py: 1.4 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ mb: 0.6, display: 'block' }}>برج فعال</Typography>
           <Select
             fullWidth
             size="small"
             value={activeMarketId ?? ''}
             onChange={(e) => selectMarket(Number(e.target.value))}
             displayEmpty
+            sx={{ bgcolor: '#fff' }}
           >
             {memberships.filter((m) => m.status === 'active').map((m) => (
               <MenuItem key={m.market_id} value={m.market_id}>{m.market_name}</MenuItem>
@@ -109,40 +162,56 @@ export default function Layout() {
           </Select>
         </Box>
       )}
-      <List>
-        {nav.map((item) => (
-          <ListItemButton key={item.to} selected={location.pathname === item.to}
-            onClick={() => { navigate(item.to); setOpen(false) }}>
-            <ListItemIcon>{item.icon}</ListItemIcon>
-            <ListItemText primary={item.label} />
-          </ListItemButton>
-        ))}
-      </List>
+      {sections.map((sec) => (
+        <Box key={sec.title} sx={{ mt: 1.2 }}>
+          <Typography variant="overline" sx={{ px: 2.4, color: 'text.secondary', fontSize: '0.62rem' }}>
+            {sec.title}
+          </Typography>
+          <List disablePadding>
+            {sec.items.map((item) => (
+              <ListItemButton key={item.to + item.label} selected={location.pathname === item.to}
+                onClick={() => { navigate(item.to); setOpen(false) }}>
+                <ListItemIcon sx={{ minWidth: 38, '& svg': { fontSize: 20 } }}>{item.icon}</ListItemIcon>
+                <ListItemText primary={item.label} primaryTypographyProps={{ fontSize: '0.86rem', fontWeight: 600 }} />
+                {item.badge ? (
+                  <Chip size="small" color="error" label={item.badge > 9 ? '۹+' : item.badge.toLocaleString('fa-IR')} sx={{ height: 20 }} />
+                ) : null}
+              </ListItemButton>
+            ))}
+          </List>
+          <Divider sx={{ mx: 2, mt: 1, borderColor: 'rgba(15,46,40,0.07)' }} />
+        </Box>
+      ))}
     </Box>
   )
 
   return (
-    <Box sx={{ minHeight: '100dvh', bgcolor: 'background.default' }}>
-      <AppBar position="sticky" color="inherit" elevation={1}>
-        <Toolbar sx={{ gap: 1 }}>
+    <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
+      <AppBar position="sticky" color="inherit" elevation={0}
+        sx={{ bgcolor: 'rgba(255,255,255,0.72)', borderBottom: '1px solid rgba(15,46,40,0.08)' }}>
+        <Toolbar sx={{ gap: 1.2 }}>
           {isSmall && (
             <IconButton edge="start" onClick={() => setOpen(true)} aria-label="منو">
               <MenuIcon />
             </IconButton>
           )}
-          <Typography variant="h6" noWrap component={RouterLink} to="/market"
-            sx={{ color: 'inherit', textDecoration: 'none', fontWeight: 700, flexShrink: 0 }}>
-            بازار برج
-          </Typography>
+          <Stack component={RouterLink} to="/market" direction="row" alignItems="center" spacing={1.2}
+            sx={{ color: 'inherit', textDecoration: 'none', flexShrink: 0 }}>
+            {brandMark}
+            <Typography variant="h6" noWrap sx={{ fontWeight: 800, fontSize: '1.05rem' }}>بازار برج</Typography>
+          </Stack>
           {activeMarket && (
-            <Typography variant="body2" color="text.secondary" noWrap sx={{ mr: 1, display: { xs: 'none', sm: 'block' } }}>
-              {activeMarket.market_name}
-            </Typography>
+            <Chip size="small" sx={{
+              display: { xs: 'none', sm: 'inline-flex' }, bgcolor: 'rgba(15,118,110,0.08)',
+              color: BRAND.tealDark, fontWeight: 700,
+            }} label={activeMarket.market_name} />
           )}
           <Box sx={{ flexGrow: 1 }} />
           {marketRoles.length > 0 && !isSmall && (
-            <Typography variant="body2" color="text.secondary">
-              نقش فعال: {marketRoles.includes('market_admin') ? 'مدیر برج' : marketRoles.includes('seller') ? 'فروشنده' : 'خریدار'}
+            <Typography variant="caption" color="text.secondary" sx={{
+              px: 1.4, py: 0.5, borderRadius: 8, bgcolor: 'rgba(217,119,6,0.08)', color: '#92400e',
+            }}>
+              نقش فعال: {isAdmin ? 'مدیر برج' : isSeller ? 'فروشندهٔ خرد' : isAgent ? 'پیک برج' : 'ساکن/خریدار'}
             </Typography>
           )}
           <IconButton onClick={() => navigate('/notifications')} aria-label="اعلان‌ها">
@@ -156,28 +225,40 @@ export default function Layout() {
         </Toolbar>
       </AppBar>
 
-      <Stack direction="row">
+      <Box sx={{ display: 'flex', flexGrow: 1, alignItems: 'stretch' }}>
         {!isSmall && (
-          <Box component="aside" sx={{ width: 260, flexShrink: 0, borderInlineEnd: 1, borderColor: 'divider', bgcolor: 'background.paper', minHeight: 'calc(100dvh - 64px)' }}>
+          <Box component="aside" sx={{
+            width: 268, flexShrink: 0, py: 1.5,
+            borderInlineEnd: '1px solid rgba(15,46,40,0.07)',
+            bgcolor: 'rgba(255,255,255,0.55)',
+            backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+            position: 'sticky', top: 64, alignSelf: 'flex-start',
+            maxHeight: 'calc(100dvh - 64px)', overflowY: 'auto',
+          }}>
             {drawerContent}
           </Box>
         )}
-        <Drawer open={open} onClose={() => setOpen(false)}>{drawerContent}</Drawer>
+        <Drawer open={open} onClose={() => setOpen(false)} PaperProps={{ sx: { bgcolor: '#fbfdfc' } }}>
+          {drawerContent}
+        </Drawer>
         <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
           <Outlet />
         </Box>
-      </Stack>
+      </Box>
 
-      <Box component="footer" sx={{ py: 2, textAlign: 'center', color: 'text.secondary' }}>
+      <Box component="footer" sx={{
+        py: 2, textAlign: 'center', color: 'text.secondary',
+        borderTop: '1px solid rgba(15,46,40,0.06)', bgcolor: 'rgba(255,255,255,0.5)',
+      }}>
         <Typography variant="caption">
           {user ? `${user.full_name ?? user.phone} — ` : ''}
           {user && (
             <Typography component="span" variant="caption" onClick={() => { logout(); navigate('/login') }}
-              sx={{ cursor: 'pointer', color: 'primary.main' }}>
+              sx={{ cursor: 'pointer', color: BRAND.teal, fontWeight: 700, '&:hover': { opacity: 0.8 } }}>
               خروج از حساب
             </Typography>
           )}
-          <Logout sx={{ fontSize: 12, verticalAlign: 'middle', mx: 0.5 }} />
+          {user && <Logout sx={{ fontSize: 12, verticalAlign: 'middle', mx: 0.5 }} />}
         </Typography>
       </Box>
     </Box>

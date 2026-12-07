@@ -33,7 +33,14 @@ def list_markets(db: Session = Depends(get_db), user: User = Depends(require_sup
     for m in markets:
         members = db.query(Membership).filter(Membership.market_id == m.id,
                                               Membership.status == MembershipStatus.active).count()
-        out.append({**serialize_market(m), "active_members": members})
+        admins = db.query(RoleAssignment, User).join(User, RoleAssignment.user_id == User.id).filter(
+            RoleAssignment.market_id == m.id,
+            RoleAssignment.role == MarketRole.market_admin,
+            RoleAssignment.is_active == True,  # noqa: E712
+        ).all()
+        out.append({**serialize_market(m), "active_members": members, "admins": [
+            {"id": u.id, "phone": u.phone, "full_name": u.full_name} for _, u in admins
+        ]})
     return {"items": out}
 
 

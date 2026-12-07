@@ -132,7 +132,7 @@ export const router = createBrowserRouter([
 
       // فروشنده
       { path: '/seller', element: <Guard role="seller" requireMarket><SellerPanel /></Guard> },
-      { path: '/apply', element: <ApplyPage /> },
+      { path: '/apply', element: <Guard requireMarket><ApplyPage /></Guard> },
       { path: '/seller-offers', element: <Guard role="seller" requireMarket><SellerOffersPage /></Guard> },
       { path: '/seller-offers/new', element: <Guard role="seller" requireMarket><OfferFormPage /></Guard> },
       { path: '/seller-orders', element: <Guard role="seller" requireMarket><SellerOrdersPage /></Guard> },
