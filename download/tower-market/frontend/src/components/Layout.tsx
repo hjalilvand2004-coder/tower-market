@@ -210,7 +210,7 @@ export default function Layout() {
           </ListItemButton>
         </List>
         <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', mt: 1.5, color: 'text.secondary', opacity: 0.75 }}>
-          نسخهٔ ۱٫۴ — بازار برج
+          نسخهٔ ۱٫۵ — بازار برج
         </Typography>
       </Box>
     </Box>
@@ -243,7 +243,7 @@ export default function Layout() {
               display: { xs: 'none', sm: 'inline-flex' }, px: 0.9, py: 0.25, borderRadius: 8,
               fontSize: '0.62rem', fontWeight: 800, color: brand.selectedInk,
               bgcolor: brand.selectedBg, border: `1px solid ${brand.border}`,
-            }}>v1.4</Box>
+            }}>v1.5</Box>
           </Stack>
           {activeMarket && (
             <Chip size="small" sx={{

@@ -7,6 +7,7 @@ import { RouterProvider } from 'react-router-dom'
 import { ThemeModeProvider } from './state/themeMode'
 import { AuthProvider } from './state/auth'
 import { router } from './App'
+import AssistantWidget from './components/AssistantWidget'
 
 // کش RTL برای MUI/emotion
 const rtlCache = createCache({
@@ -26,6 +27,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <RouterProvider router={router} />
+          <AssistantWidget />
         </AuthProvider>
       </QueryClientProvider>
     </ThemeModeProvider>

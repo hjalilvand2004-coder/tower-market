@@ -36,7 +36,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
       try { localStorage.setItem(MODE_KEY, next) } catch { /* ignore */ }
       return next
     }),
-    accent: mode === 'day' ? gradientText : { color: '#7ff0d6' },
+    accent: gradientText,
   }), [mode])
 
   return (

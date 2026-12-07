@@ -109,10 +109,16 @@ function Denied({ message }: { message?: string }) {
   )
 }
 
+import IntroPage from './pages/public/IntroPage'
+
 export const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    path: '/intro',
+    element: <IntroPage />,
   },
   {
     element: <Guard><Layout /></Guard>,
