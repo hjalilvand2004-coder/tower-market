@@ -1,0 +1,166 @@
+"""دادهٔ دمو — اجرا:  python -m app.seed   (idempotent است)
+
+حساب‌های نمونه (ورود با OTP؛ در حالت توسعه کد در پاسخ API برمی‌گردد):
+  09120000000  ابرمدیر سامانه (PIN مدیر: 123456)
+  09120000001  مدیر برج «نگین»
+  09120000002  ساکن فروشنده (تأییدشده)
+  09120000003  ساکن خریدار
+  09120000004  ساکن خریدار دوم
+  09120000005  نمایندهٔ تحویل
+
+کد عضویت برج برای ثبت‌نام ساکنان جدید: NGIN100
+"""
+from datetime import datetime, timezone
+
+from app.core.db import SessionLocal, init_db
+from app.core.security import hash_secret, now_utc
+from app.models import (Category, DeliveryMethod, ExternalCatalogCache, InventoryBalance,
+                        Market, MarketRole, MarketRules, Membership, MembershipStatus,
+                        Offer, OfferStatus, Product, ProductSource, RoleAssignment,
+                        SellerPermission, SellerProfile, SellerProfileStatus, SupplySource, User)
+
+
+def seed() -> None:
+    init_db()
+    db = SessionLocal()
+    try:
+        market = db.query(Market).filter(Market.code == "NGIN100").first()
+        if market is not None:
+            print("دادهٔ دمو از قبل وجود دارد؛ کاری انجام نشد.")
+            return
+
+        # ---------- کاربران ----------
+        def user(phone: str, name: str, *, super_admin: bool = False) -> User:
+            u = db.query(User).filter(User.phone == phone).first()
+            if u is None:
+                u = User(phone=phone, full_name=name, is_super_admin=super_admin)
+                db.add(u)
+                db.flush()
+            return u
+
+        superadmin = user("09120000000", "ابرمدیر سامانه", super_admin=True)
+        superadmin.admin_pin_hash = hash_secret("123456")
+        tower_admin = user("09120000001", "مدیر برج نگین")
+        seller_user = user("09120000002", "سارا محمدی")
+        buyer1 = user("09120000003", "علی رضایی")
+        buyer2 = user("09120000004", "مریم کریمی")
+        agent_user = user("09120000005", "نمایندهٔ تحویل")
+
+        # ---------- بازار ----------
+        market = Market(name="برج نگین", code="NGIN100", address="تهران، خیابان نگین، پلاک ۱۲",
+                        created_by_id=superadmin.id)
+        db.add(market)
+        db.flush()
+        db.add(MarketRules(market_id=market.id, commission_percent=5,
+                           payment_deadline_minutes=30, allow_reviews=True,
+                           allow_supply_chain=True, offer_edit_requires_reapproval=False,
+                           delivery_methods=[DeliveryMethod.door, DeliveryMethod.lobby,
+                                             DeliveryMethod.pickup, DeliveryMethod.agent]))
+
+        for u, role in ((tower_admin, MarketRole.market_admin), (seller_user, MarketRole.buyer),
+                        (buyer1, MarketRole.buyer), (buyer2, MarketRole.buyer),
+                        (agent_user, MarketRole.delivery_agent)):
+            db.add(RoleAssignment(market_id=market.id, user_id=u.id, role=role,
+                                  granted_by_id=superadmin.id, created_at=now_utc()))
+        for u in (seller_user, buyer1, buyer2):
+            db.add(Membership(market_id=market.id, user_id=u.id, full_name=u.full_name,
+                              status=MembershipStatus.active, requested_at=now_utc()))
+        for u in (tower_admin, agent_user):
+            db.add(Membership(market_id=market.id, user_id=u.id, full_name=u.full_name,
+                              status=MembershipStatus.active, requested_at=now_utc()))
+
+        # ---------- دسته‌ها ----------
+        cat_grocery = Category(market_id=market.id, name="خواربار", is_allowed=True, sort=1)
+        cat_fruit = Category(market_id=market.id, name="میوه و سبزیجات", is_allowed=True, sort=2)
+        cat_tobacco = Category(market_id=market.id, name="سیگار و دخانیات", is_allowed=False, sort=9)
+        db.add_all([cat_grocery, cat_fruit, cat_tobacco])
+        db.flush()
+
+        # ---------- فروشندهٔ تأییدشده ----------
+        profile = SellerProfile(
+            market_id=market.id, user_id=seller_user.id,
+            display_name="فروشگاه ساکنان - واحد ۱۲",
+            description="عرضهٔ خواربار و میوهٔ تازه برای همسایه‌ها",
+            proposed_categories=["خواربار", "میوه و سبزیجات"],
+            supply_methods=["موجودی شخصی", "زنجیرهٔ تأمین"],
+            delivery_methods=["door", "lobby"],
+            working_hours={"start": "08:00", "end": "22:00"},
+            settlement_info={"card": "6037-****-****-1234"},
+            status=SellerProfileStatus.approved,
+            approved_at=now_utc(),
+        )
+        db.add(profile)
+        db.flush()
+        db.add(RoleAssignment(market_id=market.id, user_id=seller_user.id,
+                              role=MarketRole.seller, granted_by_id=tower_admin.id,
+                              created_at=now_utc()))
+        for cat in (cat_grocery, cat_fruit):
+            db.add(SellerPermission(seller_profile_id=profile.id, category_id=cat.id,
+                                    allowed_by_id=tower_admin.id, created_at=now_utc()))
+
+        # ---------- کاتالوگ زنجیرهٔ تأمین (mock) ----------
+        supply_items = [
+            ("SUP-RICE-10K", "برنج ایرانی ۱۰ کیلوگرمی", "خواربار", "بسته", 28_500_000, 40, 24),
+            ("SUP-OIL-3L", "روغن سرخ‌کردنی ۳ لیتری", "خواربار", "بطری", 4_200_000, 120, 12),
+            ("SUP-SUGAR-5K", "شکر سفید ۵ کیلوگرمی", "خواربار", "کیسه", 1_800_000, 200, 24),
+            ("UNREACHABLE-DEMO", "کالای نمایش قطعی تأمین", "خواربار", "عدد", 1_000_000, 10, 48),
+        ]
+        for ext_id, title, cat, unit, price, qty, lead in supply_items:
+            db.add(ExternalCatalogCache(
+                provider="mock", external_product_id=ext_id, title=title,
+                category_name=cat, unit_label=unit, base_price_rials=price,
+                available_qty=qty, lead_time_hours=lead, fetched_at=now_utc(),
+                payload={"description": f"{title} — تأمین از انبار مرکزی زنجیرهٔ تأمین"}))
+
+        # ---------- محصول و عرضهٔ فعال (موجودی شخصی) ----------
+        product_rice = Product(
+            market_id=market.id, category_id=cat_grocery.id,
+            title="برنج طارم هاشمی ۵ کیلوگرمی", brand="زارع",
+            description="برنج طارم محصول این‌فصل، بسته‌بندی خلأ",
+            unit_label="کیلوگرم", images=[], specs={},
+            source=ProductSource.local, created_by_id=seller_user.id,
+        )
+        db.add(product_rice)
+        db.flush()
+
+        offer = Offer(
+            market_id=market.id, seller_profile_id=profile.id, product_id=product_rice.id,
+            status=OfferStatus.active,
+            price_rials=8_500_000, compare_at_price_rials=9_200_000,
+            min_order_qty=1, max_order_qty=5, supply_source=SupplySource.seller_own,
+            prep_hours=4, delivery_methods=[DeliveryMethod.door, DeliveryMethod.lobby],
+            delivery_fee_rials=150_000, free_delivery_over_rials=20_000_000,
+            storage_conditions="خشک و خنک", expiry_note="حداکثر ۱۲ ماه",
+            published_at=now_utc(),
+        )
+        db.add(offer)
+        db.flush()
+        db.add(InventoryBalance(offer_id=offer.id, market_id=market.id, on_hand=20, reserved=0))
+
+        # ---------- محصول وارد‌شده از کاتالوگ (عرضهٔ پیش‌نویس برای دمو) ----------
+        product_oil = Product(
+            market_id=market.id, category_id=cat_grocery.id,
+            title="روغن سرخ‌کردنی ۳ لیتری", brand="بهار",
+            unit_label="بطری", images=[], specs={"lead_time_hours": 12},
+            source=ProductSource.supply_chain, external_product_id="SUP-OIL-3L",
+            created_by_id=seller_user.id,
+        )
+        db.add(product_oil)
+        db.flush()
+
+        db.add(Offer(
+            market_id=market.id, seller_profile_id=profile.id, product_id=product_oil.id,
+            status=OfferStatus.draft,
+            price_rials=4_650_000, min_order_qty=1, max_order_qty=10,
+            supply_source=SupplySource.supply_chain, prep_hours=12,
+            delivery_methods=[DeliveryMethod.door], delivery_fee_rials=150_000,
+        ))
+
+        db.commit()
+        print("دادهٔ دمو ساخته شد ✓  (کد عضویت برج: NGIN100)")
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    seed()

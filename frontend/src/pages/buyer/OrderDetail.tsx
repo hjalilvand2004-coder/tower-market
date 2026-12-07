@@ -1,0 +1,236 @@
+/** جزئیات سفارش: پرداخت، پیگیری زیرسفارش‌ها، کد تحویل، لغو، شکایت، نظر */
+import Alert from '@mui/material/Alert'
+import Button from '@mui/material/Button'
+import Card from '@mui/material/Card'
+import CardContent from '@mui/material/CardContent'
+import Chip from '@mui/material/Chip'
+import Dialog from '@mui/material/Dialog'
+import DialogActions from '@mui/material/DialogActions'
+import DialogContent from '@mui/material/DialogContent'
+import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { api, ApiError } from '../../api/client'
+import type { Order, SellerOrder } from '../../api/types'
+import { ErrorBox, LoadingBox, Money, PageContainer, PageHeader, StatusChip, FaDate } from '../../components/common'
+import { DELIVERY_METHOD_LABELS, SUPPLY_SOURCE_LABELS, statusLabel } from '../../lib/format'
+import { useAuth } from '../../state/auth'
+
+function SubOrderCard({ sub, order, onAction }: { sub: SellerOrder; order: Order; onAction: () => void }) {
+  const queryClient = useQueryClient()
+  const [code, setCode] = useState('')
+  const [msg, setMsg] = useState<string | null>(null)
+  const [disputeOpen, setDisputeOpen] = useState(false)
+  const [disputeTitle, setDisputeTitle] = useState('')
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [rating, setRating] = useState(5)
+  const [reviewText, setReviewText] = useState('')
+
+  const act = useMutation({
+    mutationFn: ({ path, body }: { path: string; body?: object }) =>
+      api(path, { body: body ?? {} }),
+    onSuccess: () => { setMsg(null); queryClient.invalidateQueries({ queryKey: ['order'] }); onAction() },
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : 'خطای شبکه'),
+  })
+
+  const pay = useMutation({
+    mutationFn: () => api<{ status: string }>(`/payments/${order.payment?.id}/verify`, { body: {} }),
+    onSuccess: (r) => {
+      queryClient.invalidateQueries({ queryKey: ['order'] })
+      setMsg(r.status === 'success' ? 'پرداخت با موفقیت انجام شد ✓' : 'پرداخت قبلاً انجام شده است')
+      onAction()
+    },
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : 'خطای شبکه'),
+  })
+
+  const refundable = ['pending_accept', 'accepted', 'preparing'].includes(sub.status)
+
+  return (
+    <Card sx={{ mb: 2 }}>
+      <CardContent>
+        <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1} sx={{ mb: 1 }}>
+          <Typography fontWeight={700} dir="ltr">{sub.sub_number}</Typography>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <StatusChip status={sub.status} />
+            <Typography><Money value={sub.total_rials} bold /></Typography>
+          </Stack>
+        </Stack>
+
+        {sub.seller && (
+          <Typography variant="body2" color="text.secondary">فروشنده: {sub.seller.display_name}</Typography>
+        )}
+
+        {sub.items.map((it) => (
+          <Stack key={it.id} direction="row" justifyContent="space-between" sx={{ py: 0.75, flexWrap: 'wrap', gap: 0.5 }}>
+            <Typography variant="body2">
+              {it.title} {it.variant_label ? `(${it.variant_label})` : ''} × {it.qty.toLocaleString('fa-IR')}
+              <Chip size="small" variant="outlined" sx={{ mx: 1 }} label={SUPPLY_SOURCE_LABELS[it.supply_source]} />
+              {it.supply_status !== 'auto_reserve' && (
+                <Chip size="small" label={statusLabel(it.supply_status)}
+                  color={it.supply_status === 'failed' ? 'error' : 'default'} />
+              )}
+            </Typography>
+            <Typography variant="body2"><Money value={it.total_price_rials} /></Typography>
+          </Stack>
+        ))}
+
+        <Divider sx={{ my: 1 }} />
+        <Typography variant="body2" color="text.secondary">
+          تحویل: {DELIVERY_METHOD_LABELS[sub.delivery?.method ?? ''] ?? '—'}
+          {sub.delivery?.unit_number ? ` — واحد ${sub.delivery.unit_number}` : ''}
+          {sub.delivery?.slot ? ` — ${sub.delivery.slot}` : ''}
+        </Typography>
+
+        {sub.status === 'ready' && sub.delivery?.delivery_code && (
+          <Alert severity="info" sx={{ mt: 1 }}>
+            کد تحویل شما: <b dir="ltr">{sub.delivery.delivery_code}</b> — فقط هنگام دریافت کالا به تحویل‌دهنده نشان دهید.
+          </Alert>
+        )}
+        {sub.delivery?.fail_reason && (
+          <Alert severity="warning" sx={{ mt: 1 }}>آخرین تلاش تحویل ناموفق بود: {sub.delivery.fail_reason}</Alert>
+        )}
+        {sub.close_reason && (
+          <Alert severity="warning" sx={{ mt: 1 }}>{sub.close_reason}</Alert>
+        )}
+
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 2 }}>
+          {order.status === 'pending_payment' && order.payment && order.payment.status === 'pending' && (
+            <Button variant="contained" onClick={() => pay.mutate()} disabled={pay.isPending}>
+              پرداخت سفارش
+            </Button>
+          )}
+          {refundable && order.payment && ['success', 'partially_refunded'].includes(order.payment.status) && (
+            <Button variant="outlined" color="error"
+              onClick={() => act.mutate({ path: `/me/orders/${order.id}/seller-orders/${sub.id}/cancel` })}>
+              لغو این زیرسفارش
+            </Button>
+          )}
+          {sub.status === 'ready' && (
+            <Stack direction="row" spacing={1}>
+              <TextField size="small" label="کد تحویل (برای فروشنده/نماینده)" dir="ltr"
+                value={code} onChange={(e) => setCode(e.target.value)} sx={{ width: 220 }} />
+              <Button variant="outlined"
+                onClick={() => act.mutate({ path: `/seller/orders/${sub.id}/deliver`, body: { code } })}>
+                تأیید تحویل با کد
+              </Button>
+            </Stack>
+          )}
+          {sub.status === 'delivered' && (
+            <Button variant="outlined" onClick={() => setReviewOpen(true)}>ثبت نظر</Button>
+          )}
+          <Button variant="text" color="error" onClick={() => setDisputeOpen(true)}>ثبت شکایت</Button>
+        </Stack>
+        {msg && <Alert severity="error" sx={{ mt: 1.5 }}>{msg}</Alert>}
+
+        <Dialog open={disputeOpen} onClose={() => setDisputeOpen(false)}>
+          <DialogTitle>ثبت شکایت برای {sub.sub_number}</DialogTitle>
+          <DialogContent>
+            <TextField fullWidth label="عنوان" value={disputeTitle}
+              onChange={(e) => setDisputeTitle(e.target.value)} sx={{ mt: 1 }} />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setDisputeOpen(false)}>انصراف</Button>
+            <Button variant="contained" onClick={() => {
+              act.mutate({ path: `/me/orders/${order.id}/disputes`, body: { title: disputeTitle, seller_order_id: sub.id } })
+              setDisputeOpen(false)
+            }}>ثبت</Button>
+          </DialogActions>
+        </Dialog>
+
+        <Dialog open={reviewOpen} onClose={() => setReviewOpen(false)}>
+          <DialogTitle>ثبت نظر</DialogTitle>
+          <DialogContent>
+            <TextField fullWidth select label="امتیاز" SelectProps={{ native: true }}
+              value={rating} onChange={(e) => setRating(Number(e.target.value))} sx={{ mt: 1 }}>
+              {[5, 4, 3, 2, 1].map((r) => <option key={r} value={r}>{'★'.repeat(r)}</option>)}
+            </TextField>
+            <TextField fullWidth multiline rows={2} label="متن نظر" value={reviewText}
+              onChange={(e) => setReviewText(e.target.value)} sx={{ mt: 2 }} />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setReviewOpen(false)}>انصراف</Button>
+            <Button variant="contained" onClick={() => {
+              act.mutate({ path: `/me/seller-orders/${sub.id}/reviews`, body: { rating, text: reviewText || undefined } })
+              setReviewOpen(false)
+            }}>ثبت</Button>
+          </DialogActions>
+        </Dialog>
+      </CardContent>
+    </Card>
+  )
+}
+
+export default function OrderDetail() {
+  const { orderId } = useParams()
+  const { activeMarket } = useAuth()
+  const queryClient = useQueryClient()
+  const [msg, setMsg] = useState<string | null>(null)
+
+  const q = useQuery({
+    queryKey: ['order', orderId],
+    queryFn: () => api<Order>(`/me/orders/${orderId}`),
+  })
+
+  const cancelAll = useMutation({
+    mutationFn: () => api(`/me/orders/${orderId}/cancel`, { body: {} }),
+    onSuccess: () => { setMsg(null); queryClient.invalidateQueries({ queryKey: ['order'] }) },
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : 'خطای شبکه'),
+  })
+
+  if (q.isLoading) return <LoadingBox />
+  if (q.isError) return <PageContainer><ErrorBox message={String(q.error)} /></PageContainer>
+  const order = q.data!
+
+  return (
+    <PageContainer maxWidth="md">
+      <PageHeader
+        title={`سفارش ${order.order_number}`}
+        subtitle={<><FaDate value={order.created_at} /> — وضعیت کلی: {statusLabel(order.status)}</>}
+        action={<StatusChip status={order.status} />}
+      />
+      {msg && <Alert severity="error" sx={{ mb: 2 }}>{msg}</Alert>}
+
+      {order.status === 'pending_payment' && order.payment && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          مهلت پرداخت تا <FaDate value={order.payment.expires_at} /> — پس از آن سفارش منقضی و رزرو موجودی آزاد می‌شود.
+        </Alert>
+      )}
+
+      {order.seller_orders.map((sub) => (
+        <SubOrderCard key={sub.id} sub={sub} order={order} onAction={() => queryClient.invalidateQueries({ queryKey: ['order'] })} />
+      ))}
+
+      <Card>
+        <CardContent>
+          <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1}>
+            <Typography variant="body2">جمع اقلام: <Money value={order.subtotal_rials} /></Typography>
+            <Typography variant="body2">هزینهٔ تحویل: <Money value={order.delivery_total_rials} /></Typography>
+            <Typography variant="subtitle1">مبلغ کل: <Money value={order.total_rials} bold /></Typography>
+          </Stack>
+          <Divider sx={{ my: 1.5 }} />
+          {order.payment && (
+            <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1} alignItems="center">
+              <Typography variant="body2">وضعیت پرداخت:</Typography>
+              <Stack direction="row" spacing={1} alignItems="center">
+                <StatusChip status={order.payment.status} small />
+                <Money value={order.payment.amount_rials} />
+                {['pending_payment', 'paid'].includes(order.status) && order.payment.status === 'success' && (
+                  <Button size="small" variant="outlined" color="error"
+                    onClick={() => cancelAll.mutate()} disabled={cancelAll.isPending}>
+                    لغو کل سفارش
+                  </Button>
+                )}
+              </Stack>
+            </Stack>
+          )}
+        </CardContent>
+      </Card>
+      {activeMarket === null && null}
+    </PageContainer>
+  )
+}

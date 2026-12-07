@@ -1,0 +1,49 @@
+"""اتصال دیتابیس (SQLAlchemy 2.0، هم‌زمانsync) و نشست‌ها."""
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
+
+from app.core.config import get_settings
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def make_engine(database_url: str | None = None):
+    url = database_url or get_settings().database_url
+    kwargs: dict = {}
+    if url.startswith("sqlite"):
+        kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
+        kwargs["poolclass"] = NullPool
+    return create_engine(url, **kwargs)
+
+
+engine = make_engine()
+
+if engine.dialect.name == "sqlite":
+    @event.listens_for(engine, "connect")
+    def _sqlite_pragmas(dbapi_conn, _):  # noqa: ANN001
+        cur = dbapi_conn.cursor()
+        cur.execute("PRAGMA journal_mode=WAL")
+        cur.execute("PRAGMA busy_timeout=30000")
+        cur.execute("PRAGMA foreign_keys=ON")
+        cur.close()
+
+SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False, class_=Session)
+
+
+def get_db():
+    """FastAPI dependency: یک نشست در هر درخواست."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def init_db() -> None:
+    """فقط برای توسعه/تست: ساخت جداول بدون مهاجرت. در تولید از Alembic استفاده شود."""
+    if get_settings().auto_create_tables:
+        import app.models  # noqa: F401  (ثبت همهٔ مدل‌ها)
+        Base.metadata.create_all(engine)
