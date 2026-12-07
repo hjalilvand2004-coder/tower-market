@@ -142,6 +142,15 @@ const TRUST = [
   { icon: <StorefrontRounded />, label: 'تحویل با کد یک‌بارمصرف' },
 ]
 
+/** حساب‌های نمایشی برای تست سریع همهٔ نقش‌ها (بازسازی‌شده با AUTO_SEED=1) */
+const DEMO_ACCOUNTS = [
+  { phone: '09120000000', name: 'ابرمدیر سامانه', pin: '123456', tint: 'rgba(91,33,182,0.14)', color: '#6d28d9' },
+  { phone: '09120000001', name: 'مدیر برج', pin: '123456', tint: 'rgba(217,119,6,0.14)', color: '#b45309' },
+  { phone: '09120000002', name: 'فروشندهٔ خرد', pin: undefined, tint: 'rgba(13,148,136,0.14)', color: '#0f766e' },
+  { phone: '09120000003', name: 'ساکن خریدار', pin: undefined, tint: 'rgba(2,132,199,0.14)', color: '#0369a1' },
+  { phone: '09120000005', name: 'نمایندهٔ تحویل', pin: undefined, tint: 'rgba(5,150,105,0.14)', color: '#047857' },
+]
+
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
@@ -198,6 +207,26 @@ export default function LoginPage() {
     }
   }
 
+  /** ورود آزمایشی با نقش‌ها: OTP خودکار با dev_code و ورود مستقیم */
+  const demoLogin = async (acc: typeof DEMO_ACCOUNTS[number]) => {
+    setError(null)
+    setBusy(true)
+    try {
+      const r = await api<{ ok: boolean; dev_code?: string }>('/auth/otp/request',
+        { body: { phone: acc.phone, purpose: 'login' } })
+      if (!r.dev_code) {
+        setError('ورود آزمایشی فقط در حالت توسعه (کد دمو) کار می‌کند؛ به‌جای آن با شماره و کد پیامک‌شده وارد شوید.')
+        return
+      }
+      await login(acc.phone, r.dev_code, acc.pin)
+      navigate('/', { replace: true })
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'ورود آزمایشی ناموفق بود؛ شاید حساب دمو وجود ندارد (AUTO_SEED=1 لازم است).')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   // ورود خودکار وقتی هر ۶ رقم کامل شد
   useEffect(() => {
     if (step === 'code' && code.length === 6 && !needsPin) void verify()
@@ -207,6 +236,8 @@ export default function LoginPage() {
   const fieldSx = {
     '& .MuiOutlinedInput-root': {
       borderRadius: '16px', bgcolor: 'rgba(255,255,255,0.055)',
+      '&:hover': { bgcolor: 'rgba(255,255,255,0.09)' },
+      '&.Mui-focused': { bgcolor: 'rgba(255,255,255,0.09)', boxShadow: 'none' },
       '& fieldset': { borderColor: 'rgba(255,255,255,0.14)' },
       '&:hover fieldset': { borderColor: 'rgba(94,234,212,0.5)' },
       '&.Mui-focused fieldset': { borderColor: MINT, borderWidth: '1.5px' },
@@ -258,7 +289,7 @@ export default function LoginPage() {
             <Box sx={{
               px: 1.1, py: 0.3, borderRadius: 10, fontSize: '0.68rem', fontWeight: 700,
               color: MINT, bgcolor: 'rgba(94,234,212,0.10)', border: '1px solid rgba(94,234,212,0.25)',
-            }}>v1.2</Box>
+            }}>v1.3</Box>
           </Stack>
         </Stack>
 
@@ -331,6 +362,44 @@ export default function LoginPage() {
                 </Stack>
               ))}
             </Stack>
+
+            {/* ورود آزمایشی با نقش‌ها */}
+            <Box sx={{
+              pt: 2.2, mt: 0.6, borderTop: '1px dashed rgba(255,255,255,0.12)',
+            }}>
+              <Typography variant="caption" sx={{ color: 'rgba(240,253,250,0.5)', display: 'block', mb: 1.3, textAlign: 'center' }}>
+                ورود آزمایشی برای تست سامانه — با هر نقش
+              </Typography>
+              <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, justifyContent: 'center' }}>
+                {DEMO_ACCOUNTS.map((acc) => (
+                  <Box
+                    key={acc.phone}
+                    component="button"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => { void demoLogin(acc) }}
+                    sx={{
+                      display: 'inline-flex', alignItems: 'center', gap: 0.9, cursor: busy ? 'wait' : 'pointer',
+                      border: '1px solid rgba(255,255,255,0.14)', bgcolor: 'rgba(255,255,255,0.05)',
+                      borderRadius: '13px', px: 1.5, py: 0.85, transition: 'all .18s ease', p: 0,
+                      '&:hover:not(:disabled)': {
+                        bgcolor: 'rgba(94,234,212,0.10)', borderColor: 'rgba(94,234,212,0.45)',
+                        transform: 'translateY(-1px)',
+                      },
+                      '&:disabled': { opacity: 0.45 },
+                    }}
+                  >
+                    <Box sx={{
+                      width: 9, height: 9, borderRadius: '50%', flexShrink: 0, bgcolor: acc.color,
+                      boxShadow: `0 0 8px ${acc.color}`,
+                    }} />
+                    <Typography component="span" variant="caption" sx={{ color: '#f0fdfa', fontWeight: 700, fontSize: '0.72rem' }}>
+                      {acc.name}
+                    </Typography>
+                  </Box>
+                ))}
+              </Stack>
+            </Box>
           </Stack>
         ) : (
           <Stack spacing={2.6} component="form"

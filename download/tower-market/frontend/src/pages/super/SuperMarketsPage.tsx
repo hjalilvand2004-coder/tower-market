@@ -18,7 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, ApiError } from '../../api/client'
 import type { Market } from '../../api/types'
-import { ErrorBox, LoadingBox, PageContainer, PageHeader } from '../../components/common'
+import { ErrorBox, LoadingBox, PageContainer, PageHeader, StatCard } from '../../components/common'
 import { BRAND } from '../../theme'
 
 interface MarketWithAdmins extends Market {
@@ -32,23 +32,6 @@ interface Message {
 }
 
 const msg = (kind: Message['kind'], text: string): Message => ({ kind, text })
-
-function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
-  return (
-    <Card sx={{ flex: 1, minWidth: 170 }}>
-      <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.8, py: 2.2 }}>
-        <Box sx={{
-          width: 46, height: 46, borderRadius: '14px', display: 'flex', alignItems: 'center',
-          justifyContent: 'center', bgcolor: 'rgba(15,118,110,0.09)', color: BRAND.tealDark,
-        }}>{icon}</Box>
-        <Box>
-          <Typography variant="h5" fontWeight={800}>{value.toLocaleString('fa-IR')}</Typography>
-          <Typography variant="caption" color="text.secondary">{label}</Typography>
-        </Box>
-      </CardContent>
-    </Card>
-  )
-}
 
 export default function SuperMarketsPage() {
   const queryClient = useQueryClient()
@@ -106,7 +89,7 @@ export default function SuperMarketsPage() {
       <Stack direction="row" spacing={2} sx={{ mb: 3, flexWrap: 'wrap', gap: 1.5 }}>
         <StatCard icon={<ApartmentRounded />} label="برج فعال در سامانه" value={markets.length} />
         <StatCard icon={<GroupsRounded />} label="اعضای فعال" value={totalMembers} />
-        <StatCard icon={<AdminPanelSettingsRounded />} label="مدیران برج" value={totalAdmins} />
+        <StatCard icon={<AdminPanelSettingsRounded />} label="مدیران برج" value={totalAdmins} tint="amber" />
       </Stack>
 
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.2} sx={{ mb: 3.5, alignItems: 'stretch' }}>

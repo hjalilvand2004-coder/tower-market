@@ -124,9 +124,14 @@ export default function Layout() {
 
   const brandMark = (
     <Box sx={{
-      width: 36, height: 36, borderRadius: '11px', display: 'flex', alignItems: 'center',
+      width: 38, height: 38, borderRadius: '12px', display: 'flex', alignItems: 'center',
       justifyContent: 'center', background: BRAND.gradientPrimary, flexShrink: 0,
-      boxShadow: '0 4px 14px rgba(15,118,110,0.35)', '& svg': { color: '#fff', fontSize: 20 },
+      boxShadow: '0 6px 18px rgba(13,148,136,0.4), inset 0 1px 0 rgba(255,255,255,0.3)',
+      position: 'relative', '& svg': { color: '#fff', fontSize: 21 },
+      '&::after': {
+        content: '""', position: 'absolute', inset: -4, borderRadius: '15px',
+        border: '1px solid rgba(13,148,136,0.22)',
+      },
     }}>
       <VerifiedUser />
     </Box>
@@ -188,7 +193,14 @@ export default function Layout() {
   return (
     <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <AppBar position="sticky" color="inherit" elevation={0}
-        sx={{ bgcolor: 'rgba(255,255,255,0.72)', borderBottom: '1px solid rgba(15,46,40,0.08)' }}>
+        sx={{
+          bgcolor: 'rgba(255,255,255,0.70)',
+          borderBottom: '1px solid rgba(11,41,34,0.07)',
+          '&::after': {
+            content: '""', position: 'absolute', bottom: -1, left: 0, right: 0, height: 2,
+            background: BRAND.gradientPrimary, opacity: 0.55,
+          },
+        }}>
         <Toolbar sx={{ gap: 1.2 }}>
           {isSmall && (
             <IconButton edge="start" onClick={() => setOpen(true)} aria-label="منو">
@@ -199,27 +211,35 @@ export default function Layout() {
             sx={{ color: 'inherit', textDecoration: 'none', flexShrink: 0 }}>
             {brandMark}
             <Typography variant="h6" noWrap sx={{ fontWeight: 800, fontSize: '1.05rem' }}>بازار برج</Typography>
+            <Box sx={{
+              display: { xs: 'none', sm: 'inline-flex' }, px: 0.9, py: 0.25, borderRadius: 8,
+              fontSize: '0.62rem', fontWeight: 800, color: BRAND.tealDark,
+              bgcolor: 'rgba(13,148,136,0.10)', border: '1px solid rgba(13,148,136,0.22)',
+            }}>v1.3</Box>
           </Stack>
           {activeMarket && (
             <Chip size="small" sx={{
-              display: { xs: 'none', sm: 'inline-flex' }, bgcolor: 'rgba(15,118,110,0.08)',
-              color: BRAND.tealDark, fontWeight: 700,
+              display: { xs: 'none', sm: 'inline-flex' }, bgcolor: 'rgba(13,148,136,0.10)',
+              color: BRAND.tealDeep, fontWeight: 800, border: '1px solid rgba(13,148,136,0.2)',
             }} label={activeMarket.market_name} />
           )}
           <Box sx={{ flexGrow: 1 }} />
           {marketRoles.length > 0 && !isSmall && (
-            <Typography variant="caption" color="text.secondary" sx={{
-              px: 1.4, py: 0.5, borderRadius: 8, bgcolor: 'rgba(217,119,6,0.08)', color: '#92400e',
+            <Typography variant="caption" sx={{
+              px: 1.5, py: 0.55, borderRadius: 9, fontWeight: 800,
+              bgcolor: 'rgba(217,119,6,0.10)', color: '#92400e', border: '1px solid rgba(217,119,6,0.2)',
             }}>
               نقش فعال: {isAdmin ? 'مدیر برج' : isSeller ? 'فروشندهٔ خرد' : isAgent ? 'پیک برج' : 'ساکن/خریدار'}
             </Typography>
           )}
-          <IconButton onClick={() => navigate('/notifications')} aria-label="اعلان‌ها">
+          <IconButton onClick={() => navigate('/notifications')} aria-label="اعلان‌ها"
+            sx={{ '&:hover': { bgcolor: 'rgba(13,148,136,0.08)' } }}>
             <Badge badgeContent={unread} color="error" max={9}>
               <NotificationsIcon />
             </Badge>
           </IconButton>
-          <IconButton onClick={() => navigate('/profile')} aria-label="پروفایل">
+          <IconButton onClick={() => navigate('/profile')} aria-label="پروفایل"
+            sx={{ '&:hover': { bgcolor: 'rgba(13,148,136,0.08)' } }}>
             <AccountCircle />
           </IconButton>
         </Toolbar>
@@ -228,10 +248,10 @@ export default function Layout() {
       <Box sx={{ display: 'flex', flexGrow: 1, alignItems: 'stretch' }}>
         {!isSmall && (
           <Box component="aside" sx={{
-            width: 268, flexShrink: 0, py: 1.5,
-            borderInlineEnd: '1px solid rgba(15,46,40,0.07)',
-            bgcolor: 'rgba(255,255,255,0.55)',
-            backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+            width: 272, flexShrink: 0, py: 1.5,
+            borderInlineEnd: '1px solid rgba(11,41,34,0.06)',
+            bgcolor: 'rgba(255,255,255,0.42)',
+            backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
             position: 'sticky', top: 64, alignSelf: 'flex-start',
             maxHeight: 'calc(100dvh - 64px)', overflowY: 'auto',
           }}>
@@ -241,20 +261,21 @@ export default function Layout() {
         <Drawer open={open} onClose={() => setOpen(false)} PaperProps={{ sx: { bgcolor: '#fbfdfc' } }}>
           {drawerContent}
         </Drawer>
-        <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
+        <Box component="main" key={location.pathname} sx={{ flexGrow: 1, minWidth: 0 }}>
           <Outlet />
         </Box>
       </Box>
 
       <Box component="footer" sx={{
         py: 2, textAlign: 'center', color: 'text.secondary',
-        borderTop: '1px solid rgba(15,46,40,0.06)', bgcolor: 'rgba(255,255,255,0.5)',
+        borderTop: '1px solid rgba(11,41,34,0.05)', bgcolor: 'rgba(255,255,255,0.45)',
+        backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
       }}>
         <Typography variant="caption">
           {user ? `${user.full_name ?? user.phone} — ` : ''}
           {user && (
             <Typography component="span" variant="caption" onClick={() => { logout(); navigate('/login') }}
-              sx={{ cursor: 'pointer', color: BRAND.teal, fontWeight: 700, '&:hover': { opacity: 0.8 } }}>
+              sx={{ cursor: 'pointer', color: BRAND.tealDark, fontWeight: 700, '&:hover': { opacity: 0.75 } }}>
               خروج از حساب
             </Typography>
           )}

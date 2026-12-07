@@ -1,24 +1,17 @@
-# Python
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.venv/
-venv/
-*.egg-info/
-
-# Node
+skills/
 node_modules/
-dist/
-.vite/
 
-# Env / data
-.env
-backend/.env
-backend/data/
-*.db
-*.sqlite3
-
-# IDE / OS
-.idea/
-.vscode/
-.DS_Store
+# پکیج‌های توزیع — فقط به‌صورت Release Assets در گیت‌هاب
+download/TowerMarket-Portable-Linux
+download/TowerMarket-Portable-Linux.zip
+download/TowerMarket-Portable-Windows
+download/TowerMarket-Portable-Windows.zip
+TowerMarket-Portable-Linux
+TowerMarket-Portable-Linux.zip
+TowerMarket-Portable-Windows
+TowerMarket-Portable-Windows.zip
+download/tower-market.zip
+download/TowerMarket-Portable-Linux
+download/TowerMarket-Portable-Linux.zip
+download/TowerMarket-Portable-Windows
+download/TowerMarket-Portable-Windows.zip
