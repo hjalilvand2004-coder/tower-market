@@ -1,69 +1,158 @@
-/** صفحهٔ ورود — طراحی دوپانل با گرادیان، کارت شیشه‌ای، جریان دومرحله‌ای (موبایل → کد) */
+/** صفحهٔ ورود — طراحی Aurora Glass: پس‌زمینهٔ متحرک، کارت شیشه‌ای، OTP شش‌خانه‌ای */
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
-import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
-import IconButton from '@mui/material/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
-import LockRounded from '@mui/icons-material/LockRounded'
+import EditRounded from '@mui/icons-material/EditRounded'
+import LockPersonRounded from '@mui/icons-material/LockPersonRounded'
 import PhoneIphoneRounded from '@mui/icons-material/PhoneIphoneRounded'
-import SendRounded from '@mui/icons-material/SendRounded'
+import ShieldRounded from '@mui/icons-material/ShieldRounded'
+import StorefrontRounded from '@mui/icons-material/StorefrontRounded'
 import VerifiedUserRounded from '@mui/icons-material/VerifiedUserRounded'
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import VolunteerActivismRounded from '@mui/icons-material/VolunteerActivismRounded'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../state/auth'
 
-/** نقاشی برداری برج — خطوط ظریف با پنجره‌های روشن */
-function TowerArt() {
+const MINT = '#5eead4'
+const CTA_GRADIENT = 'linear-gradient(135deg, #2dd4bf 0%, #0d9488 55%, #0f766e 100%)'
+
+/* ---------- ورودی کد شش‌خانه‌ای ---------- */
+function OtpBoxes({ value, onChange, disabled, autoFocus }: {
+  value: string; onChange: (v: string) => void; disabled?: boolean; autoFocus?: boolean
+}) {
+  const refs = useRef<Array<HTMLInputElement | null>>([])
+  const N = 6
+  const chars = Array.from({ length: N }, (_, i) => value[i] ?? '')
+
+  const focusAt = (i: number) => refs.current[Math.max(0, Math.min(N - 1, i))]?.focus()
+
+  const setDigit = (i: number, d: string) => {
+    const arr = [...chars]
+    arr[i] = d
+    onChange(arr.join('').slice(0, N))
+  }
+
   return (
-    <svg viewBox="0 0 240 300" width="180" height="230" aria-hidden="true" fill="none">
-      <defs>
-        <linearGradient id="tw" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#7fe6cf" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#2c9c85" stopOpacity="0.5" />
-        </linearGradient>
-      </defs>
-      <rect x="70" y="40" width="100" height="240" rx="14" stroke="url(#tw)" strokeWidth="2.4" />
-      <line x1="70" y1="90" x2="170" y2="90" stroke="#7fe6cf" strokeOpacity="0.35" strokeWidth="1.6" />
-      <line x1="70" y1="150" x2="170" y2="150" stroke="#7fe6cf" strokeOpacity="0.35" strokeWidth="1.6" />
-      <line x1="70" y1="210" x2="170" y2="210" stroke="#7fe6cf" strokeOpacity="0.35" strokeWidth="1.6" />
-      {[64, 96, 128].map((y) =>
-        [88, 118, 148].map((x) => (
-          <rect key={`${x}-${y}`} x={x} y={y} width="16" height="18" rx="3.5"
-            fill={(x + y) % 42 === 0 ? '#9ff0dc' : '#ffffff'}
-            fillOpacity={(x + y) % 42 === 0 ? 0.9 : 0.16} />
-        )),
-      )}
-      <rect x="104" y="18" width="32" height="22" rx="6" stroke="url(#tw)" strokeWidth="2.4" />
-      <line x1="120" y1="8" x2="120" y2="18" stroke="#7fe6cf" strokeWidth="2.4" strokeDasharray="3 4" />
-      <circle cx="120" cy="6" r="3" fill="#ffd8a8" />
-      <ellipse cx="120" cy="290" rx="86" ry="6" fill="#7fe6cf" fillOpacity="0.18" />
-    </svg>
+    <Box sx={{ display: 'flex', gap: { xs: 1, sm: 1.25 }, justifyContent: 'center', dir: 'ltr' }}>
+      {chars.map((c, i) => (
+        <Box
+          key={i}
+          component="input"
+          ref={(el: HTMLInputElement | null) => { refs.current[i] = el }}
+          value={c}
+          disabled={disabled}
+          inputMode="numeric"
+          autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          maxLength={2}
+          aria-label={`رقم ${i + 1} کد`}
+          autoFocus={autoFocus && i === 0}
+          onFocus={(e: React.FocusEvent<HTMLInputElement>) => e.target.select()}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+            const d = e.target.value.replace(/\D/g, '').slice(-1)
+            if (d) { setDigit(i, d); if (i < N - 1) focusAt(i + 1) }
+          }}
+          onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+            if (e.key === 'Backspace' && !chars[i] && i > 0) {
+              setDigit(i - 1, '')
+              focusAt(i - 1)
+            }
+            if (e.key === 'ArrowLeft') focusAt(i - 1)
+            if (e.key === 'ArrowRight') focusAt(i + 1)
+          }}
+          onPaste={(e: React.ClipboardEvent<HTMLInputElement>) => {
+            e.preventDefault()
+            const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, N)
+            if (pasted) { onChange(pasted); focusAt(pasted.length) }
+          }}
+          sx={{
+            width: { xs: 42, sm: 48 }, height: { xs: 52, sm: 58 }, textAlign: 'center',
+            fontSize: { xs: 22, sm: 26 }, fontWeight: 800, fontFamily: 'Vazirmatn, sans-serif',
+            color: '#ecfdf5', borderRadius: '14px', outline: 'none', caretColor: MINT,
+            bgcolor: c ? 'rgba(94,234,212,0.10)' : 'rgba(255,255,255,0.05)',
+            border: '1.5px solid', borderColor: c ? 'rgba(94,234,212,0.75)' : 'rgba(255,255,255,0.14)',
+            transition: 'all .18s ease', '&:focus': {
+              borderColor: MINT, bgcolor: 'rgba(94,234,212,0.12)',
+              boxShadow: '0 0 0 4px rgba(45,212,191,0.14)',
+            },
+            '&:disabled': { opacity: 0.45 },
+          }}
+        />
+      ))}
+    </Box>
   )
 }
 
-const FEATURES: { title: string; desc: string }[] = [
-  { title: 'فروشگاه اختصاصی برج', desc: 'خرید از همسایه‌های تأییدشده، با مجوز صریح مدیریت برج' },
-  { title: 'سفارش چندفروشنده‌ای', desc: 'سبد خرید از چند فروشنده، انجام مستقل هر بخش' },
-  { title: 'تأمین از زنجیره', desc: 'هم‌زمانی موجودی و سفارش با سامانهٔ زنجیرهٔ تأمین' },
-  { title: 'تحویل مطمئن', desc: 'کد تحویل یک‌بارمصرف و اعلان در هر مرحله' },
+/* ---------- حباب‌های aurora پس‌زمینه ---------- */
+function Aurora() {
+  const blob = (sx: object) => <Box sx={{ position: 'absolute', borderRadius: '50%', filter: 'blur(90px)', ...sx }} />
+  return (
+    <Box aria-hidden sx={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
+      {blob({
+        width: 560, height: 560, top: '-15%', insetInlineStart: '-12%',
+        background: 'radial-gradient(circle, rgba(45,212,191,0.42) 0%, rgba(45,212,191,0) 65%)',
+        animation: 'drift1 16s ease-in-out infinite alternate',
+      })}
+      {blob({
+        width: 480, height: 480, bottom: '-18%', insetInlineEnd: '-10%',
+        background: 'radial-gradient(circle, rgba(56,189,248,0.30) 0%, rgba(56,189,248,0) 65%)',
+        animation: 'drift2 20s ease-in-out infinite alternate',
+      })}
+      {blob({
+        width: 380, height: 380, top: '38%', insetInlineEnd: '8%',
+        background: 'radial-gradient(circle, rgba(251,191,36,0.14) 0%, rgba(251,191,36,0) 65%)',
+        animation: 'drift3 24s ease-in-out infinite alternate',
+      })}
+      {/* حلقه‌های ظریف پشت کارت */}
+      <Box sx={{
+        position: 'absolute', width: 520, height: 520, borderRadius: '50%', top: '50%', left: '50%',
+        transform: 'translate(-50%,-50%)', border: '1px solid rgba(94,234,212,0.10)',
+      }} />
+      <Box sx={{
+        position: 'absolute', width: 680, height: 680, borderRadius: '50%', top: '50%', left: '50%',
+        transform: 'translate(-50%,-50%)', border: '1px dashed rgba(94,234,212,0.06)',
+      }} />
+      {/* بافت نقطه‌ای محوشده */}
+      <Box sx={{
+        position: 'absolute', inset: 0, opacity: 0.5,
+        backgroundImage: 'radial-gradient(rgba(255,255,255,0.10) 1px, transparent 1.4px)',
+        backgroundSize: '28px 28px',
+        maskImage: 'radial-gradient(ellipse at center, black 20%, transparent 72%)',
+        WebkitMaskImage: 'radial-gradient(ellipse at center, black 20%, transparent 72%)',
+      }} />
+      <Box sx={{
+        position: 'absolute', inset: 0,
+        '@keyframes drift1': { from: { transform: 'translate(0,0) scale(1)' }, to: { transform: 'translate(70px,60px) scale(1.15)' } },
+        '@keyframes drift2': { from: { transform: 'translate(0,0) scale(1)' }, to: { transform: 'translate(-60px,-50px) scale(1.2)' } },
+        '@keyframes drift3': { from: { transform: 'translate(0,0) scale(1)' }, to: { transform: 'translate(-40px,50px) scale(0.9)' } },
+        '@keyframes rise': { from: { opacity: 0, transform: 'translateY(22px)' }, to: { opacity: 1, transform: 'translateY(0)' } },
+        '@keyframes pop': { from: { opacity: 0, transform: 'scale(.92)' }, to: { opacity: 1, transform: 'scale(1)' } },
+      }} />
+    </Box>
+  )
+}
+
+const TRUST = [
+  { icon: <ShieldRounded />, label: 'فقط ساکنان تأییدشده' },
+  { icon: <VolunteerActivismRounded />, label: 'خرید مطمئن همسایگی' },
+  { icon: <StorefrontRounded />, label: 'تحویل با کد یک‌بارمصرف' },
 ]
 
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const from = (location.state as { from?: string } | null)?.from
 
   const [step, setStep] = useState<'phone' | 'code'>('phone')
   const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
-  const [pin, setPin] = useState('')
   const [needsPin, setNeedsPin] = useState(false)
+  const [pin, setPin] = useState('')
   const [devCode, setDevCode] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -83,6 +172,7 @@ export default function LoginPage() {
         { body: { phone: phone.trim(), purpose: 'login' } })
       setDevCode(r.dev_code ?? null)
       setSecondsLeft(r.expires_in ?? 120)
+      setCode('')
       setStep('code')
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'خطای شبکه؛ دوباره تلاش کنید')
@@ -92,11 +182,12 @@ export default function LoginPage() {
   }
 
   const verify = async () => {
+    if (busy || code.length < 4) return
     setError(null)
     setBusy(true)
     try {
-      await login(phone.trim(), code.trim(), needsPin && pin ? pin.trim() : undefined)
-      navigate('/', { replace: true })
+      await login(phone.trim(), code, needsPin && pin ? pin.trim() : undefined)
+      navigate(from ?? '/', { replace: true })
     } catch (e) {
       if (e instanceof ApiError) {
         setError(e.message)
@@ -107,197 +198,254 @@ export default function LoginPage() {
     }
   }
 
+  // ورود خودکار وقتی هر ۶ رقم کامل شد
+  useEffect(() => {
+    if (step === 'code' && code.length === 6 && !needsPin) void verify()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, step])
+
+  const fieldSx = {
+    '& .MuiOutlinedInput-root': {
+      borderRadius: '16px', bgcolor: 'rgba(255,255,255,0.055)',
+      '& fieldset': { borderColor: 'rgba(255,255,255,0.14)' },
+      '&:hover fieldset': { borderColor: 'rgba(94,234,212,0.5)' },
+      '&.Mui-focused fieldset': { borderColor: MINT, borderWidth: '1.5px' },
+    },
+    '& .MuiInputBase-input': { color: '#f0fdfa', fontSize: '1.05rem' },
+    '& .MuiInputLabel-root': { color: 'rgba(240,253,250,0.55)' },
+    '& .MuiInputLabel-root.Mui-focused': { color: MINT },
+  } as const
+
   return (
     <Box sx={{
-      minHeight: '100dvh',
-      display: 'grid',
-      gridTemplateColumns: { xs: '1fr', md: '1.15fr 1fr' },
-      background: { xs: 'radial-gradient(1200px 600px at 80% -10%, #0e7c66 0%, #052e26 55%, #031f1a 100%)',
-                    md: 'linear-gradient(115deg, #031f1a 0%, #052e26 55%, #0b5e4f 100%)' },
+      minHeight: '100dvh', position: 'relative', overflow: 'hidden',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', p: { xs: 2, sm: 3 },
+      background: 'radial-gradient(1100px 700px at 75% -10%, #0b352c 0%, #061915 48%, #030b09 100%)',
     }}>
-      {/* ---------- پانل برند ---------- */}
-      <Box sx={{
-        position: 'relative', overflow: 'hidden', color: '#fff',
-        display: { xs: 'none', md: 'flex' }, flexDirection: 'column',
-        justifyContent: 'space-between', p: { md: 5, lg: 7 },
-      }}>
-        {/* هاله‌های تزئینی */}
-        <Box sx={{
-          position: 'absolute', width: 420, height: 420, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(127,230,207,0.20) 0%, rgba(127,230,207,0) 70%)',
-          top: -140, right: -120,
-        }} />
-        <Box sx={{
-          position: 'absolute', width: 320, height: 320, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(255,216,168,0.16) 0%, rgba(255,216,168,0) 70%)',
-          bottom: -100, left: -80,
-        }} />
-        <Box sx={{
-          position: 'absolute', inset: 0, opacity: 0.08,
-          backgroundImage: 'radial-gradient(rgba(255,255,255,.8) 1px, transparent 1px)',
-          backgroundSize: '26px 26px',
-        }} />
+      <Aurora />
 
-        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ position: 'relative' }}>
+      <Box sx={{
+        position: 'relative', width: '100%', maxWidth: 430, borderRadius: '30px',
+        p: { xs: 3.2, sm: 4.5 }, color: '#f0fdfa',
+        bgcolor: 'rgba(255,255,255,0.055)', backdropFilter: 'blur(26px) saturate(1.5)',
+        WebkitBackdropFilter: 'blur(26px) saturate(1.5)',
+        border: '1px solid rgba(255,255,255,0.12)',
+        boxShadow: '0 40px 110px rgba(2,20,16,0.65), inset 0 1px 0 rgba(255,255,255,0.10)',
+        animation: 'rise .5s ease both',
+        // خط هیکل بالای کارت
+        '&::before': {
+          content: '""', position: 'absolute', top: 0, left: 24, right: 24, height: 1,
+          background: 'linear-gradient(90deg, transparent, rgba(94,234,212,0.55), transparent)',
+        },
+      }}>
+        {/* برند */}
+        <Stack alignItems="center" sx={{ mb: 3.2 }}>
           <Box sx={{
-            width: 44, height: 44, borderRadius: 2.5, display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: 'linear-gradient(135deg, #7fe6cf, #0e7c66)', boxShadow: '0 8px 24px rgba(0,0,0,.35)',
+            width: 62, height: 62, borderRadius: '20px', mb: 2, display: 'flex',
+            alignItems: 'center', justifyContent: 'center', position: 'relative',
+            background: CTA_GRADIENT,
+            boxShadow: '0 10px 34px rgba(13,148,136,0.45), inset 0 1px 0 rgba(255,255,255,0.25)',
+            animation: 'pop .45s ease both',
           }}>
-            <VerifiedUserRounded sx={{ color: '#04241e', fontSize: 26 }} />
-          </Box>
-          <Typography variant="h6" fontWeight={700} sx={{ letterSpacing: 0.5 }}>بازار برج</Typography>
-        </Stack>
-
-        <Stack spacing={2.5} sx={{ position: 'relative', maxWidth: 520 }}>
-          <TowerArt />
-          <Typography variant="h3" fontWeight={800} sx={{ lineHeight: 1.35, fontSize: { md: '1.9rem', lg: '2.3rem' } }}>
-            بازار خصوصی ساکنان برج،<br />متصل به زنجیرهٔ تأمین
-          </Typography>
-          <Typography variant="body1" sx={{ color: 'rgba(255,255,255,.72)', lineHeight: 2 }}>
-            فقط ساکنان تأییدشده، فقط فروشندگان مجاز؛ خرید و فروش در همان برج — با تأمین هم‌زمان از موجودی همسایه‌ها و زنجیرهٔ تأمین.
-          </Typography>
-        </Stack>
-
-        <Stack spacing={1.6} sx={{ position: 'relative' }}>
-          {FEATURES.map((f) => (
-            <Stack key={f.title} direction="row" alignItems="flex-start" spacing={1.5}>
-              <Box sx={{ mt: 0.75, width: 8, height: 8, borderRadius: '50%', bgcolor: '#7fe6cf', flexShrink: 0 }} />
-              <Box>
-                <Typography variant="body1" fontWeight={700}>{f.title}</Typography>
-                <Typography variant="body2" sx={{ color: 'rgba(255,255,255,.62)' }}>{f.desc}</Typography>
-              </Box>
-            </Stack>
-          ))}
-        </Stack>
-      </Box>
-
-      {/* ---------- پانل فرم ---------- */}
-      <Box sx={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center', p: { xs: 2.5, md: 4 },
-        background: { xs: undefined, md: 'linear-gradient(180deg, rgba(3,31,26,0.25), rgba(3,31,26,0.6))' },
-      }}>
-        <Card sx={{
-          width: '100%', maxWidth: 430, borderRadius: 5, overflow: 'visible',
-          bgcolor: 'rgba(255,255,255,0.94)', backdropFilter: 'blur(10px)',
-          boxShadow: '0 30px 90px rgba(2,24,20,.45)', px: { xs: 3, sm: 4.5 }, py: { xs: 4, sm: 5 },
-        }}>
-          <Stack alignItems="center" sx={{ mb: 3.5 }}>
+            <VerifiedUserRounded sx={{ color: '#04241e', fontSize: 30 }} />
             <Box sx={{
-              width: 64, height: 64, borderRadius: '22px', mb: 2,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: 'linear-gradient(135deg, #0e7c66, #0b5e4f)',
-              boxShadow: '0 12px 30px rgba(14,124,102,.35)',
-            }}>
-              <VerifiedUserRounded sx={{ color: '#eafff8', fontSize: 32 }} />
-            </Box>
-            <Typography variant="h6" fontWeight={800} color="#052e26">ورود به بازار برج</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              {step === 'phone' ? 'با شمارهٔ موبایل ساکنان وارد شوید' : 'کد ارسال‌شده را وارد کنید'}
-            </Typography>
+              position: 'absolute', inset: -7, borderRadius: '26px',
+              border: '1px solid rgba(94,234,212,0.25)',
+            }} />
+          </Box>
+          <Stack direction="row" alignItems="center" spacing={1.2}>
+            <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: 0.3 }}>بازار برج</Typography>
+            <Box sx={{
+              px: 1.1, py: 0.3, borderRadius: 10, fontSize: '0.68rem', fontWeight: 700,
+              color: MINT, bgcolor: 'rgba(94,234,212,0.10)', border: '1px solid rgba(94,234,212,0.25)',
+            }}>v1.2</Box>
           </Stack>
+        </Stack>
 
-          {step === 'phone' ? (
-            <Stack spacing={2.5} component="form"
-              onSubmit={(e) => { e.preventDefault(); void requestOtp() }}>
-              <TextField
-                label="شماره موبایل"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="09xxxxxxxxx"
-                dir="ltr"
-                inputMode="numeric"
-                disabled={busy}
-                autoFocus
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <PhoneIphoneRounded color="primary" />
-                    </InputAdornment>
-                  ),
-                }}
-                sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
-              />
-              {error && <Typography variant="body2" color="error" role="alert">{error}</Typography>}
-              <Button
-                type="submit"
-                variant="contained"
-                size="large"
-                disabled={busy || !phone.trim()}
-                sx={{ borderRadius: 3, py: 1.4, fontSize: '1rem' }}
-              >
-                {busy ? <CircularProgress size={24} color="inherit" /> : 'دریافت رمز یک‌بارمصرف'}
-              </Button>
-              <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
-                عضو نیستید؟ با ورود، درخواست عضویت با کد برج می‌دهید — تأیید نهایی با مدیریت برج است.
+        {step === 'phone' ? (
+          <Stack spacing={2.6} component="form"
+            onSubmit={(e) => { e.preventDefault(); void requestOtp() }}
+            sx={{ animation: 'rise .4s ease both' }}>
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="h6" fontWeight={800}>سلام همسایه! 👋</Typography>
+              <Typography variant="body2" sx={{ color: 'rgba(240,253,250,0.6)', mt: 0.6, lineHeight: 1.9 }}>
+                شمارهٔ موبایلت را بزن؛ رمز ورود یک‌بارمصرف برایت می‌فرستیم.
               </Typography>
-            </Stack>
-          ) : (
-            <Stack spacing={2.5} component="form"
-              onSubmit={(e) => { e.preventDefault(); void verify() }}>
-              <Stack direction="row" justifyContent="space-between" alignItems="center">
-                <IconButton size="small" aria-label="بازگشت"
-                  onClick={() => { setStep('phone'); setError(null); setCode('') }}>
-                  <ArrowBackRounded fontSize="small" />
-                </IconButton>
-                <Typography variant="caption" color="text.secondary">
-                  {secondsLeft > 0
-                    ? `ارسال مجدد تا ${secondsLeft.toLocaleString('fa-IR')} ثانیه`
-                    : 'می‌توانید کد جدید بگیرید'}
-                </Typography>
-              </Stack>
+            </Box>
 
+            <TextField
+              label="شماره موبایل"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="09xxxxxxxxx"
+              dir="ltr"
+              inputMode="numeric"
+              disabled={busy}
+              autoFocus
+              fullWidth
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <PhoneIphoneRounded sx={{ color: MINT, fontSize: 22 }} />
+                  </InputAdornment>
+                ),
+              }}
+              sx={fieldSx}
+            />
+
+            {error && (
+              <Typography variant="body2" color="#fca5a5" role="alert" sx={{ textAlign: 'center' }}>{error}</Typography>
+            )}
+
+            <Button
+              type="submit"
+              variant="contained"
+              size="large"
+              disabled={busy || !phone.trim()}
+              disableElevation
+              sx={{
+                borderRadius: '16px', py: 1.5, fontSize: '1.02rem', fontWeight: 800,
+                background: CTA_GRADIENT, color: '#03302a',
+                boxShadow: '0 12px 30px rgba(13,148,136,0.35)',
+                '&:hover': { background: CTA_GRADIENT, transform: 'translateY(-1px)', boxShadow: '0 16px 40px rgba(13,148,136,0.45)' },
+                '&.Mui-disabled': { background: 'rgba(255,255,255,0.07)', color: 'rgba(240,253,250,0.35)' },
+                transition: 'all .2s ease',
+              }}
+            >
+              {busy ? <CircularProgress size={24} sx={{ color: '#03302a' }} /> : 'ادامه'}
+            </Button>
+
+            {/* نشان‌های اعتماد */}
+            <Stack direction="row" justifyContent="space-between" sx={{ pt: 1.4, px: 0.5 }}>
+              {TRUST.map((t) => (
+                <Stack key={t.label} alignItems="center" spacing={0.6} sx={{ flex: 1 }}>
+                  <Box sx={{
+                    width: 34, height: 34, borderRadius: '12px', display: 'flex',
+                    alignItems: 'center', justifyContent: 'center',
+                    bgcolor: 'rgba(94,234,212,0.08)', border: '1px solid rgba(94,234,212,0.16)',
+                    '& svg': { fontSize: 17, color: MINT },
+                  }}>{t.icon}</Box>
+                  <Typography variant="caption" sx={{ color: 'rgba(240,253,250,0.55)', fontSize: '0.64rem', textAlign: 'center' }}>
+                    {t.label}
+                  </Typography>
+                </Stack>
+              ))}
+            </Stack>
+          </Stack>
+        ) : (
+          <Stack spacing={2.6} component="form"
+            onSubmit={(e) => { e.preventDefault(); void verify() }}
+            sx={{ animation: 'rise .4s ease both' }}>
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="h6" fontWeight={800}>کد ۶ رقمی را وارد کن</Typography>
+              <Stack direction="row" alignItems="center" justifyContent="center" spacing={1} sx={{ mt: 0.8 }}>
+                <Typography variant="body2" sx={{ color: 'rgba(240,253,250,0.6)' }} dir="ltr">
+                  {phone}
+                </Typography>
+                <Box
+                  component="button"
+                  type="button"
+                  onClick={() => { setStep('phone'); setError(null); setCode('') }}
+                  sx={{
+                    display: 'inline-flex', alignItems: 'center', gap: 0.4, border: 'none', cursor: 'pointer',
+                    bgcolor: 'transparent', color: MINT, fontSize: '0.75rem', fontWeight: 700,
+                    '& svg': { fontSize: 14 }, '&:hover': { opacity: 0.85 }, p: 0,
+                  }}
+                >
+                  <EditRounded /> ویرایش
+                </Box>
+              </Stack>
+            </Box>
+
+            <OtpBoxes value={code} onChange={setCode} disabled={busy} autoFocus />
+
+            {needsPin && (
               <TextField
-                label="رمز یک‌بارمصرف"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                label="PIN مدیر"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
                 dir="ltr"
-                inputMode="numeric"
+                type="password"
                 disabled={busy}
+                fullWidth
                 autoFocus
                 InputProps={{
                   startAdornment: (
                     <InputAdornment position="start">
-                      <LockRounded color="primary" />
+                      <LockPersonRounded sx={{ color: MINT, fontSize: 22 }} />
                     </InputAdornment>
                   ),
                 }}
-                sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
+                sx={fieldSx}
               />
-              {needsPin && (
-                <TextField
-                  label="PIN مدیر"
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value)}
-                  dir="ltr"
-                  type="password"
-                  disabled={busy}
-                  sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
-                />
-              )}
-              {devCode && (
-                <Chip
-                  icon={<SendRounded />}
-                  label={`حالت توسعه — کد شما: ${devCode}`}
-                  sx={{ alignSelf: 'flex-start', bgcolor: 'rgba(14,124,102,.08)', color: '#0b5e4f', fontWeight: 700 }}
-                  onClick={() => setCode(devCode)}
-                />
-              )}
-              {error && <Typography variant="body2" color="error" role="alert">{error}</Typography>}
+            )}
+
+            {/* نوار زمان و ارسال مجدد */}
+            <Stack alignItems="center" spacing={1.2}>
+              <Box sx={{
+                width: '100%', height: 3, borderRadius: 2, overflow: 'hidden',
+                bgcolor: 'rgba(255,255,255,0.08)',
+              }}>
+                <Box sx={{
+                  height: '100%', bgcolor: 'rgba(94,234,212,0.7)', borderRadius: 2,
+                  width: secondsLeft > 0 ? `${(secondsLeft / 180) * 100}%` : '0%',
+                  transition: 'width 1s linear',
+                }} />
+              </Box>
               <Button
-                type="submit"
-                variant="contained"
-                size="large"
-                disabled={busy || !code.trim()}
-                sx={{ borderRadius: 3, py: 1.4, fontSize: '1rem' }}
+                variant="text"
+                size="small"
+                disabled={busy || secondsLeft > 0}
+                onClick={requestOtp}
+                sx={{ color: secondsLeft > 0 ? 'rgba(240,253,250,0.4)' : MINT, fontWeight: 700, fontSize: '0.8rem' }}
               >
-                {busy ? <CircularProgress size={24} color="inherit" /> : 'ورود به حساب'}
-              </Button>
-              <Button variant="text" size="small" disabled={busy || secondsLeft > 0} onClick={requestOtp}>
-                ارسال مجدد کد
+                {secondsLeft > 0 ? `ارسال مجدد تا ${secondsLeft.toLocaleString('fa-IR')} ثانیه` : 'ارسال مجدد کد'}
               </Button>
             </Stack>
-          )}
-        </Card>
+
+            {devCode && (
+              <Box
+                onClick={() => setCode(devCode)}
+                sx={{
+                  alignSelf: 'center', px: 1.8, py: 0.8, borderRadius: '12px', cursor: 'pointer',
+                  bgcolor: 'rgba(94,234,212,0.08)', border: '1px dashed rgba(94,234,212,0.4)',
+                  color: MINT, fontSize: '0.78rem', fontWeight: 700,
+                  '&:hover': { bgcolor: 'rgba(94,234,212,0.14)' }, transition: 'all .15s ease',
+                }}
+              >
+                حالت توسعه — کد شما: <Box component="span" dir="ltr" sx={{ fontWeight: 800 }}>{devCode}</Box> (کلیک کنید)
+              </Box>
+            )}
+
+            {error && (
+              <Typography variant="body2" color="#fca5a5" role="alert" sx={{ textAlign: 'center' }}>{error}</Typography>
+            )}
+
+            <Button
+              type="submit"
+              variant="contained"
+              size="large"
+              disabled={busy || code.length < 4}
+              disableElevation
+              sx={{
+                borderRadius: '16px', py: 1.5, fontSize: '1.02rem', fontWeight: 800,
+                background: CTA_GRADIENT, color: '#03302a',
+                boxShadow: '0 12px 30px rgba(13,148,136,0.35)',
+                '&:hover': { background: CTA_GRADIENT, transform: 'translateY(-1px)', boxShadow: '0 16px 40px rgba(13,148,136,0.45)' },
+                '&.Mui-disabled': { background: 'rgba(255,255,255,0.07)', color: 'rgba(240,253,250,0.35)' },
+                transition: 'all .2s ease',
+              }}
+            >
+              {busy ? <CircularProgress size={24} sx={{ color: '#03302a' }} /> : 'ورود به حساب'}
+            </Button>
+          </Stack>
+        )}
+
+        <Typography variant="caption" sx={{
+          display: 'block', textAlign: 'center', mt: 3, color: 'rgba(240,253,250,0.35)',
+        }}>
+          با ورود، شرایط عضویت و قوانین بازار برج را می‌پذیرید.
+        </Typography>
       </Box>
     </Box>
   )

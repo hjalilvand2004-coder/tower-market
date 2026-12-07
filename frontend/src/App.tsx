@@ -2,6 +2,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Container from '@mui/material/Container'
 import Typography from '@mui/material/Typography'
+import { useEffect } from 'react'
 import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './state/auth'
 import Layout from './components/Layout'
@@ -37,7 +38,17 @@ import AdminAuditPage from './pages/admin/AdminAuditPage'
 import SuperMarketsPage from './pages/super/SuperMarketsPage'
 import SuperIntegrationsPage from './pages/super/SuperIntegrationsPage'
 
-function Guard({ children, role }: { children: React.ReactNode; role?: string }) {
+/** انتخاب خودکار اولین عضویت فعال — برای نخستین ورود پس از لاگین */
+function AutoSelect({ children }: { children: React.ReactNode }) {
+  const { memberships, activeMarketId, selectMarket } = useAuth()
+  const first = memberships.find((m) => m.status === 'active')
+  useEffect(() => {
+    if (first && !activeMarketId) selectMarket(first.market_id)
+  }, [first, activeMarketId, selectMarket])
+  return <>{children}</>
+}
+
+function Guard({ children, role, requireMarket = false }: { children: React.ReactNode; role?: string; requireMarket?: boolean }) {
   const { user, loading, activeMarket, rolesForMarket, memberships } = useAuth()
   const location = useLocation()
 
@@ -53,18 +64,22 @@ function Guard({ children, role }: { children: React.ReactNode; role?: string })
       : <PageContainer><EmptyBox title="دسترسی مخصوص ابرمدیر سامانه است" /></PageContainer>
   }
 
-  if (!activeMarket) {
-    return memberships.length === 0
-      ? <Navigate to="/join" replace />
-      : <Navigate to="/join" replace />
-  }
-
-  if (role && !rolesForMarket(activeMarket.market_id).includes(role)) {
-    return (
-      <PageContainer>
-        <EmptyBox title="این بخش برای نقش فعال شما فعال نیست" hint="نقش‌ها پس از تأیید مدیریت برج به شما اضافه می‌شود." />
-      </PageContainer>
-    )
+  if (requireMarket) {
+    // عضو فعال ندارد → صفحهٔ عضویت
+    if (!memberships.some((m) => m.status === 'active')) {
+      return <Navigate to="/join" replace />
+    }
+    // عضو فعال دارد ولی هنوز برجی انتخاب نشده → انتخاب خودکار اولین برج و ادامه
+    if (!activeMarket) {
+      return <AutoSelect><LoadingBox /></AutoSelect>
+    }
+    if (role && !rolesForMarket(activeMarket.market_id).includes(role)) {
+      return (
+        <PageContainer>
+          <EmptyBox title="این بخش برای نقش فعال شما فعال نیست" hint="نقش‌ها پس از تأیید مدیریت برج به شما اضافه می‌شود." />
+        </PageContainer>
+      )
+    }
   }
   return <>{children}</>
 }
@@ -73,8 +88,12 @@ function HomeRedirect() {
   const { user, loading, memberships, activeMarketId } = useAuth()
   if (!loading && !user) return <Navigate to="/login" replace />
   if (!loading) {
-    const active = memberships.some((m) => m.market_id === activeMarketId && m.status === 'active')
-    return <Navigate to={active ? '/market' : '/join'} replace />
+    const actives = memberships.filter((m) => m.status === 'active')
+    if (actives.length === 0) return <Navigate to="/join" replace />
+    if (!actives.some((m) => m.market_id === activeMarketId)) {
+      return <AutoSelect><Navigate to="/market" replace /></AutoSelect>
+    }
+    return <Navigate to="/market" replace />
   }
   return <LoadingBox />
 }
@@ -103,35 +122,35 @@ export const router = createBrowserRouter([
       { path: '/profile', element: <ProfilePage /> },
       { path: '/notifications', element: <NotificationsPage /> },
 
-      // خریدار
-      { path: '/market', element: <Guard><MarketHome /></Guard> },
-      { path: '/offers/:offerId', element: <Guard><OfferDetail /></Guard> },
-      { path: '/sellers/:sellerId', element: <Guard><SellerPage /></Guard> },
-      { path: '/cart', element: <Guard><CartPage /></Guard> },
-      { path: '/orders', element: <Guard><OrdersPage /></Guard> },
-      { path: '/orders/:orderId', element: <Guard><OrderDetail /></Guard> },
+      // خریدار — همهٔ این‌ها در بافت «برج فعال» معنا دارند
+      { path: '/market', element: <Guard requireMarket><MarketHome /></Guard> },
+      { path: '/offers/:offerId', element: <Guard requireMarket><OfferDetail /></Guard> },
+      { path: '/sellers/:sellerId', element: <Guard requireMarket><SellerPage /></Guard> },
+      { path: '/cart', element: <Guard requireMarket><CartPage /></Guard> },
+      { path: '/orders', element: <Guard requireMarket><OrdersPage /></Guard> },
+      { path: '/orders/:orderId', element: <Guard requireMarket><OrderDetail /></Guard> },
 
       // فروشنده
-      { path: '/seller', element: <Guard role="seller"><SellerPanel /></Guard> },
+      { path: '/seller', element: <Guard role="seller" requireMarket><SellerPanel /></Guard> },
       { path: '/apply', element: <ApplyPage /> },
-      { path: '/seller-offers', element: <Guard role="seller"><SellerOffersPage /></Guard> },
-      { path: '/seller-offers/new', element: <Guard role="seller"><OfferFormPage /></Guard> },
-      { path: '/seller-orders', element: <Guard role="seller"><SellerOrdersPage /></Guard> },
-      { path: '/seller-settlements', element: <Guard role="seller"><SellerSettlementsPage /></Guard> },
-      { path: '/agent', element: <Guard role="delivery_agent"><SellerOrdersPage agent /></Guard> },
+      { path: '/seller-offers', element: <Guard role="seller" requireMarket><SellerOffersPage /></Guard> },
+      { path: '/seller-offers/new', element: <Guard role="seller" requireMarket><OfferFormPage /></Guard> },
+      { path: '/seller-orders', element: <Guard role="seller" requireMarket><SellerOrdersPage /></Guard> },
+      { path: '/seller-settlements', element: <Guard role="seller" requireMarket><SellerSettlementsPage /></Guard> },
+      { path: '/agent', element: <Guard role="delivery_agent" requireMarket><SellerOrdersPage agent /></Guard> },
 
       // مدیر برج
-      { path: '/admin', element: <Guard role="market_admin"><AdminDashboard /></Guard> },
-      { path: '/admin-memberships', element: <Guard role="market_admin"><AdminMembershipsPage /></Guard> },
-      { path: '/admin-approvals', element: <Guard role="market_admin"><AdminApprovalsPage /></Guard> },
-      { path: '/admin-orders', element: <Guard role="market_admin"><AdminOrdersPage /></Guard> },
-      { path: '/admin-disputes', element: <Guard role="market_admin"><AdminDisputesPage /></Guard> },
-      { path: '/admin-rules', element: <Guard role="market_admin"><AdminRulesPage /></Guard> },
-      { path: '/admin-audit', element: <Guard role="market_admin"><AdminAuditPage /></Guard> },
+      { path: '/admin', element: <Guard role="market_admin" requireMarket><AdminDashboard /></Guard> },
+      { path: '/admin-memberships', element: <Guard role="market_admin" requireMarket><AdminMembershipsPage /></Guard> },
+      { path: '/admin-approvals', element: <Guard role="market_admin" requireMarket><AdminApprovalsPage /></Guard> },
+      { path: '/admin-orders', element: <Guard role="market_admin" requireMarket><AdminOrdersPage /></Guard> },
+      { path: '/admin-disputes', element: <Guard role="market_admin" requireMarket><AdminDisputesPage /></Guard> },
+      { path: '/admin-rules', element: <Guard role="market_admin" requireMarket><AdminRulesPage /></Guard> },
+      { path: '/admin-audit', element: <Guard role="market_admin" requireMarket><AdminAuditPage /></Guard> },
 
       // ابرمدیر
-      { path: '/super', element: <Guard role="super"><SuperMarketsPage /></Guard> },
-      { path: '/super-integrations', element: <Guard role="super"><SuperIntegrationsPage /></Guard> },
+      { path: '/super', element: <Guard role="super" requireMarket><SuperMarketsPage /></Guard> },
+      { path: '/super-integrations', element: <Guard role="super" requireMarket><SuperIntegrationsPage /></Guard> },
     ],
   },
   {
