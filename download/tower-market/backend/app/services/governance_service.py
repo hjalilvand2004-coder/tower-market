@@ -281,6 +281,25 @@ def create_feedback(db: Session, market_id: int, *, order_id: int, seller_order_
                          score_responsiveness=scores["responsiveness"], note=(note or "")[:500] or None)
     db.add(fb)
     db.flush()
+    # ── قلاب اعتبار چندبعدی: بازخورد ساختاریافته → رویداد عملکرد فروشنده (بعد از خرید معتبر) ──
+    from app.models import SellerOrder as _SO, SellerProfile as _SP
+    from app.services import reputation_service as _rep
+    _so = db.get(_SO, seller_order_id)
+    if _so is not None:
+        _sp = db.get(_SP, _so.seller_profile_id)
+        if _sp is not None:
+            _policy = _rep.active_policy(db, market_id, "sales_performance")
+            _minor = _so.total_rials < _policy.min_order_rials  # اثر خریدهای بسیار کوچک محدود می‌شود
+            _avg = round(sum(scores.values()) / len(scores) * 20)
+            _rep.record_event(db, market_id, _sp.user_id, "sales_performance", "satisfaction",
+                              _avg, order_id=seller_order_id, counterparty_id=buyer.id,
+                              excluded=_minor, exclusion_reason="minor_order" if _minor else None,
+                              note="بازخورد ساختاریافتهٔ خریدار")
+            _rep.record_event(db, market_id, _sp.user_id, "sales_performance", "completeness",
+                              scores["completeness"] * 20, order_id=seller_order_id,
+                              counterparty_id=buyer.id, excluded=_minor,
+                              exclusion_reason="minor_order" if _minor else None)
+            _rep.compute_snapshot(db, market_id, _sp.user_id, "sales_performance")
     return fb
 
 

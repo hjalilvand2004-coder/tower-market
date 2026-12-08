@@ -33,6 +33,9 @@ import Workspaces from '@mui/icons-material/Workspaces'
 import Gavel from '@mui/icons-material/Gavel'
 import Balance from '@mui/icons-material/Balance'
 import VolunteerActivism from '@mui/icons-material/VolunteerActivism'
+import PollRounded from '@mui/icons-material/PollRounded'
+import MilitaryTechRounded from '@mui/icons-material/MilitaryTechRounded'
+import InsightRounded from '@mui/icons-material/InsightsRounded'
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate, Link as RouterLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -88,6 +91,8 @@ export default function Layout() {
         { to: '/charter', label: 'منشور و مقررات', icon: <Gavel /> },
         { to: '/disputes', label: 'مرکز اختلاف', icon: <Balance /> },
         { to: '/welfare', label: 'مرکز رفاه و خرید تجمیعی', icon: <VolunteerActivism /> },
+        { to: '/surveys', label: 'نظرسنجی و مشارکت', icon: <PollRounded /> },
+        { to: '/reputation', label: 'اعتبار من', icon: <InsightRounded /> },
       ],
     },
     {
@@ -98,6 +103,7 @@ export default function Layout() {
           { to: '/seller-offers', label: 'عرضه‌های من', icon: <Storefront /> },
           { to: '/seller-orders', label: 'سفارش‌های دریافتی', icon: <ShoppingBag /> },
           { to: '/seller-settlements', label: 'گزارش فروش و تسویه', icon: <ShoppingBag /> },
+          { to: '/progression', label: 'مسیر رشد و ارتقا', icon: <MilitaryTechRounded /> },
         ] : [
           { to: '/apply', label: 'فروشندهٔ خرد شوید', icon: <Workspaces /> },
         ]),
@@ -113,6 +119,7 @@ export default function Layout() {
         { to: '/admin-orders', label: 'سفارش‌های بازار', icon: <ShoppingBag /> },
         { to: '/admin-disputes', label: 'شکایات', icon: <Dashboard /> },
         { to: '/admin-governance', label: 'حکمرانی و رسیدگی', icon: <Balance /> },
+        { to: '/admin-growth', label: 'رشد و مشارکت', icon: <MilitaryTechRounded /> },
         { to: '/admin-rules', label: 'قوانین بازار', icon: <Dashboard /> },
       ] as NavItem[],
     }] : []),
@@ -217,7 +224,7 @@ export default function Layout() {
           </ListItemButton>
         </List>
         <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', mt: 1.5, color: 'text.secondary', opacity: 0.75 }}>
-          نسخهٔ ۱٫۷ — بازار برج
+          نسخهٔ ۱٫۹ — بازار برج
         </Typography>
       </Box>
     </Box>
@@ -250,7 +257,7 @@ export default function Layout() {
               display: { xs: 'none', sm: 'inline-flex' }, px: 0.9, py: 0.25, borderRadius: 8,
               fontSize: '0.62rem', fontWeight: 800, color: brand.selectedInk,
               bgcolor: brand.selectedBg, border: `1px solid ${brand.border}`,
-            }}>v1.7</Box>
+            }}>v1.9</Box>
           </Stack>
           {activeMarket && (
             <Chip size="small" sx={{

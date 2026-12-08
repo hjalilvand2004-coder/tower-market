@@ -10,14 +10,15 @@
 
 کد عضویت برج برای ثبت‌نام ساکنان جدید: NGIN100
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.core.db import SessionLocal, init_db
 from app.core.security import hash_secret, now_utc
 from app.models import (Category, DeliveryMethod, ExternalCatalogCache, InventoryBalance,
                         Market, MarketRole, MarketRules, Membership, MembershipStatus,
                         Offer, OfferStatus, Product, ProductSource, RoleAssignment,
-                        SellerPermission, SellerProfile, SellerProfileStatus, SupplySource, User)
+                        SellerPermission, SellerProfile, SellerProfileStatus, SupplySource,
+                        TrainingCompletion, Unit, User)
 
 
 def seed() -> None:
@@ -192,6 +193,88 @@ def seed() -> None:
         for _u in (resolver, auditor_user):
             db.add(Membership(market_id=market.id, user_id=_u.id, full_name=_u.full_name,
                               status=MembershipStatus.active, requested_at=now_utc()))
+
+        # ---------- نسخهٔ ۱٫۹: واحدهای مسکونی + اعتبار چندبعدی + مسیر ارتقا + نظرسنجی ----------
+        unit3 = Unit(market_id=market.id, unit_number="3")
+        unit7 = Unit(market_id=market.id, unit_number="7")
+        unit12 = Unit(market_id=market.id, unit_number="12")
+        db.add_all([unit3, unit7, unit12])
+        db.flush()
+        for _u, _un in ((buyer1, unit3), (buyer2, unit7), (seller_user, unit12)):
+            _m = db.query(Membership).filter(
+                Membership.market_id == market.id, Membership.user_id == _u.id).first()
+            if _m is not None:
+                _m.unit_id = _un.id
+
+        from app.models.progression import PromotionApplication
+        from app.services import progression_service, reputation_service, survey_service
+
+        reputation_service.ensure_default_policies(db)      # سیاست پیش‌فرض پنج بُعد اعتبار
+        progression_service.ensure_levels(db, market.id)    # پنج سطح فروشندگی
+
+        # سوابق عملکرد نمایشی فروشندهٔ دمو — رویدادهای قابل استناد در بازهٔ ارزیابی
+        _base = now_utc()
+        for i in range(12):
+            reputation_service.record_event(
+                db, market.id, seller_user.id, "sales_performance", "on_time_delivery", 100,
+                occurred_at=_base - timedelta(days=3 * i + 2),
+                note="تحویل ثبت‌شدهٔ موفق (دادهٔ نمایشی)")
+        reputation_service.record_event(
+            db, market.id, seller_user.id, "sales_performance", "on_time_delivery", 0,
+            excluded=True, exclusion_reason="supplier_delay",
+            occurred_at=_base - timedelta(days=18),
+            note="تأخیر تأمین‌کننده — خارج از مسئولیت فروشنده (دادهٔ نمایشی)")
+        for i in range(7):
+            reputation_service.record_event(
+                db, market.id, seller_user.id, "sales_performance", "satisfaction",
+                90 - i * 2, occurred_at=_base - timedelta(days=5 * i + 1),
+                note="بازخورد ساختاریافتهٔ خریدار (دادهٔ نمایشی)")
+        for i in range(7):
+            reputation_service.record_event(
+                db, market.id, seller_user.id, "sales_performance", "completeness",
+                92 - i * 2, occurred_at=_base - timedelta(days=5 * i + 1))
+        reputation_service.compute_snapshot(db, market.id, seller_user.id, "sales_performance")
+        reputation_service.compute_snapshot(db, market.id, seller_user.id,
+                                            "collective_participation")
+
+        # آموزش‌های تأییدشدهٔ فروشندهٔ دمو + سطح فعلی «تأییدشده» تا مسیر ارتقا نمایش داده شود
+        for _course in ("responsible_selling", "delivery_packaging"):
+            db.add(TrainingCompletion(market_id=market.id, user_id=seller_user.id,
+                                      course_key=_course, status="verified",
+                                      verified_by_id=tower_admin.id, verified_at=now_utc()))
+        db.flush()
+        progression_service.ensure_levels(db, market.id)
+        db.add(PromotionApplication(
+            market_id=market.id, user_id=seller_user.id,
+            current_level="trial", target_level="verified",
+            status="approved", criteria_check={"seed": True},
+            decided_at=now_utc(), decided_by_id=tower_admin.id,
+            decision_note="تأیید اولیهٔ فروشنده در دادهٔ دمو"))
+        db.flush()
+
+        # نظرسنجی مشورتی نمونه — ناشناس، با گزینهٔ «نظری ندارم» و سؤال متن
+        _survey = survey_service.create_survey(
+            db, market.id, tower_admin, kind="consultative",
+            title="نظرسنجی مشورتی: بهبود خدمات بازار ساکنان",
+            purpose="سنجش نظر ساکنان دربارهٔ خدمات فعلی و نیازهای رفاهی برج",
+            description="نتیجهٔ این نظرسنجی الزام‌آور نیست و صرفاً برای برنامه‌ریزی مدیریت برج "
+                        "استفاده می‌شود. پاسخ‌ها ناشناس است و ارتباط هویت با پاسخ در معماری "
+                        "سامانه تفکیک می‌شود. مشارکت کاملاً داوطلبانه است و عدم مشارکت هیچ "
+                        "امتیاز منفی ندارد.",
+            confidentiality="anonymous", allow_edit_until_end=True, live_results=False,
+            questions=[
+                {"qtype": "single_choice",
+                 "prompt": "مهم‌ترین نیاز رفاهی برج در ماه آینده چیست؟",
+                 "options": [{"key": "cleaning", "label": "خدمات نظافت و بهداشت"},
+                             {"key": "variety", "label": "تنوع کالاهای بازار ساکنان"},
+                             {"key": "bulk", "label": "خرید تجمیعی ارزان‌تر"},
+                             {"key": "events", "label": "برنامه‌های همسایگی"}],
+                 "allow_no_opinion": True},
+                {"qtype": "text",
+                 "prompt": "پیشنهاد شما برای بهبود بازار ساکنان چیست؟ (اختیاری)",
+                 "allow_no_opinion": True, "is_required": False},
+            ])
+        survey_service.open_survey(db, tower_admin, _survey, hours=72)
 
         db.commit()
         print("دادهٔ دمو ساخته شد ✓  (کد عضویت برج: NGIN100)")

@@ -15,7 +15,7 @@ from app.core.errors import Conflict, Gone, NotFound, PermissionDenied
 from app.core.security import generate_numeric_code, now_utc
 from app.models import (Delivery, DeliveryStatus, InventoryReservation, Order, OrderItem,
                         OrderStatus, Payment, PaymentStatus, ReservationStatus, SellerOrder,
-                        SellerOrderStatus, SupplyItemStatus, SupplySource, User)
+                        SellerOrderStatus, SellerProfile, SupplyItemStatus, SupplySource, User)
 from app.services import (audit_service, integration_service, inventory_service,
                           notification_service, payment_service, settlement_service)
 
@@ -204,6 +204,14 @@ def seller_accept(db: Session, sub: SellerOrder, user: User) -> dict:
         market_id=sub.market_id, payload={"seller_order_id": sub.id},
     )
     db.flush()
+    # ── قلاب اعتبار چندبعدی: پذیرش موفق سفارش → دقت موجودی ──
+    from app.services import reputation_service as _rep
+    _sp = db.get(SellerProfile, sub.seller_profile_id)
+    if _sp is not None:
+        _rep.record_event(db, sub.market_id, _sp.user_id, "sales_performance",
+                          "inventory_accuracy", 100, order_id=sub.id,
+                          counterparty_id=order.buyer_id, note="پذیرش موفق سفارش")
+        _rep.compute_snapshot(db, sub.market_id, _sp.user_id, "sales_performance")
     audit_service.log_action(db, action="seller_order.accept", market_id=sub.market_id, actor=user,
                              entity_type="seller_order", entity_id=sub.id,
                              after={"status": "accepted", "warnings": warnings})
@@ -227,6 +235,14 @@ def seller_reject(db: Session, sub: SellerOrder, user: User, *, reason: str | No
         market_id=sub.market_id, payload={"seller_order_id": sub.id},
     )
     db.flush()
+    # ── قلاب اعتبار: رد سفارش پیش از پذیرش → دقت موجودی (مسئولیت فروشنده) ──
+    from app.services import reputation_service as _rep
+    _sp = db.get(SellerProfile, sub.seller_profile_id)
+    if _sp is not None:
+        _rep.record_event(db, sub.market_id, _sp.user_id, "sales_performance",
+                          "inventory_accuracy", 0, order_id=sub.id,
+                          counterparty_id=order.buyer_id, note="رد سفارش توسط فروشنده")
+        _rep.compute_snapshot(db, sub.market_id, _sp.user_id, "sales_performance")
     audit_service.log_action(db, action="seller_order.reject", market_id=sub.market_id, actor=user,
                              entity_type="seller_order", entity_id=sub.id, after={"reason": reason})
     return sub
@@ -286,6 +302,14 @@ def confirm_delivery(db: Session, sub: SellerOrder, *, code: str, actor: User) -
         market_id=sub.market_id, payload={"seller_order_id": sub.id},
     )
     db.flush()
+    # ── قلاب اعتبار: تحویل موفق در محدودهٔ مسئولیت فروشنده ──
+    from app.services import reputation_service as _rep
+    _sp = db.get(SellerProfile, sub.seller_profile_id)
+    if _sp is not None:
+        _rep.record_event(db, sub.market_id, _sp.user_id, "sales_performance",
+                          "on_time_delivery", 100, order_id=sub.id,
+                          counterparty_id=order.buyer_id, note="تحویل ثبت‌شدهٔ موفق")
+        _rep.compute_snapshot(db, sub.market_id, _sp.user_id, "sales_performance")
     audit_service.log_action(db, action="seller_order.delivered", market_id=sub.market_id,
                              actor=actor, entity_type="seller_order", entity_id=sub.id,
                              after={"status": "delivered"})
@@ -301,6 +325,18 @@ def report_delivery_failure(db: Session, sub: SellerOrder, actor: User,
     delivery.failed_at = now_utc()
     delivery.fail_reason = reason
     delivery.attempts += 1
+    # ── قلاب اعتبار: تأخیر/شکست تحویل — مسئولیت واقعی تفکیک می‌شود ──
+    from app.services import reputation_service as _rep
+    _sp = db.get(SellerProfile, sub.seller_profile_id)
+    if _sp is not None:
+        _is_agent = (sub.delivery or {}).get("method") == "agent"
+        _rep.record_event(db, sub.market_id, _sp.user_id, "sales_performance",
+                          "on_time_delivery", 0, order_id=sub.id,
+                          counterparty_id=db.get(Order, sub.order_id).buyer_id,
+                          excluded=_is_agent,
+                          exclusion_reason="agent_delay" if _is_agent else None,
+                          note=reason[:300])
+        _rep.compute_snapshot(db, sub.market_id, _sp.user_id, "sales_performance")
     notification_service.notify(
         db, db.get(Order, sub.order_id).buyer_id, type="delivery.failed", title="تحویل ناموفق",
         body=f"تحویل زیرسفارش {sub.sub_number} ناموفق بود: {reason}",
@@ -328,10 +364,13 @@ def agent_pick(db: Session, sub: SellerOrder, actor: User) -> Delivery:
 
 
 def agent_deliver(db: Session, sub: SellerOrder, actor: User, *, code: str) -> Delivery:
-    delivery = get_sub_delivery(db, sub)
-    if delivery.status not in (DeliveryStatus.assigned, DeliveryStatus.picked):
-        raise Conflict("وضعیت تحویل برای این عملیات مناسب نیست")
     confirm_delivery(db, sub, code=code, actor=actor)
+    # ── قلاب اعتبار: همکاری اجرایی نمایندهٔ تحویل ──
+    from app.services import reputation_service as _rep
+    _rep.record_event(db, sub.market_id, actor.id, "executive_cooperation",
+                      "delivery_cooperation", 100, order_id=sub.id,
+                      note="تحویل موفق به‌نمایندگی")
+    _rep.compute_snapshot(db, sub.market_id, actor.id, "executive_cooperation")
     return get_sub_delivery(db, sub)
 
 

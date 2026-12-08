@@ -6,12 +6,14 @@ from app.models.catalog import Offer, OfferVersion, Product, ProductReview, Prod
 from app.models.comms import Dispute, Notification
 from app.models.delivery import Delivery
 from app.models.enums import (  # noqa: F401 — دسترسی راحت
-    ApprovalStatus, ApprovalType, CartStatus, CaseCategory, CasePriority, CaseStatus,
-    DeliveryMethod, DeliveryStatus, DisputeStatus, FeedbackStatus, IntegrationDirection,
-    IntegrationEventStatus, LedgerAccount, MarketRole, MarketRoleExtended, MembershipStatus,
-    MessageTemplate, ModerationActionType, ModerationStatus, OfferStatus, OrderStatus,
-    PaymentStatus, ProductSource, RefundStatus, ReservationStatus, RestrictionStatus,
-    SellerOrderStatus, SellerProfileStatus, SettlementStatus, SupplyItemStatus, SupplySource,
+    AppealStatus, ApprovalStatus, ApprovalType, CapabilityKey, CartStatus, CaseCategory,
+    CasePriority, CaseStatus, DeliveryMethod, DeliveryStatus, DisputeStatus, FeedbackStatus,
+    FollowupStatus, IntegrationDirection, IntegrationEventStatus, LedgerAccount, MarketRole,
+    MarketRoleExtended, MembershipStatus, MessageTemplate, ModerationActionType,
+    ModerationStatus, OfferStatus, OrderStatus, PaymentStatus, ProductSource,
+    PromotionStatus, RefundStatus, ReputationDimension, ReservationStatus, RestrictionStatus,
+    ScoreStatus, SellerLevel, SellerOrderStatus, SellerProfileStatus, SettlementStatus,
+    SurveyConfidentiality, SurveyKind, SurveyQuestionType, SurveyStatus, SupplyItemStatus, SupplySource,
     WelfareCampaignStatus,
 )
 from app.models.governance import (
@@ -26,7 +28,14 @@ from app.models.inventory import ExternalCatalogCache, InventoryBalance, Invento
 from app.models.market import Category, Market, MarketRules, Membership, RoleAssignment, Unit
 from app.models.order import Order, OrderItem, SellerOrder
 from app.models.payment import IdempotencyKey, Payment, Refund, Settlement
+from app.models.progression import (CapabilityGrant, PromotionApplication, PromotionReview,
+                                    QualificationRecord, RoleLevelPolicy, TrainingCompletion)
+from app.models.reputation import (PerformanceEvent, ScoringPolicyVersion, ScoreAppeal,
+                                   ScoreSnapshot)
 from app.models.seller import SellerPermission, SellerProfile
+from app.models.survey import (Survey, SurveyBallot, SurveyEligibleVoter, SurveyFollowupAction,
+                               SurveyParticipation, SurveyQuestion, SurveyResponse,
+                               SurveyResultSnapshot)
 from app.models.user import OtpRequest, RefreshTokenRecord, User
 
 __all__ = [
@@ -42,4 +51,9 @@ __all__ = [
     "GoodsReceipt", "InteractionRestriction", "LedgerEntry", "ModerationAction",
     "PolicyAcceptance", "PolicyVersion", "ProductFeedback", "SensitiveAccessLog",
     "StructuredMessage", "SupplierQuote", "WelfareCampaign",
+    "PerformanceEvent", "ScoringPolicyVersion", "ScoreAppeal", "ScoreSnapshot",
+    "CapabilityGrant", "PromotionApplication", "PromotionReview", "QualificationRecord",
+    "RoleLevelPolicy", "TrainingCompletion",
+    "Survey", "SurveyBallot", "SurveyEligibleVoter", "SurveyFollowupAction",
+    "SurveyParticipation", "SurveyQuestion", "SurveyResponse", "SurveyResultSnapshot",
 ]

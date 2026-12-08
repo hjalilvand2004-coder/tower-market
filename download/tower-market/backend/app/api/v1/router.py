@@ -2,7 +2,8 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (admin, agent, auth, cart, disputes, governance, integrations, markets,
-                        me, misc, orders, payments, seller, superadmin, welfare)
+                        me, misc, orders, payments, progression, reputation, seller, superadmin,
+                        surveys, welfare)
 
 api_router = APIRouter()
 api_router.include_router(misc.router)
@@ -20,3 +21,6 @@ api_router.include_router(governance.router)
 api_router.include_router(disputes.router)
 api_router.include_router(welfare.router)
 api_router.include_router(integrations.router)
+api_router.include_router(reputation.router)
+api_router.include_router(progression.router)
+api_router.include_router(surveys.router)

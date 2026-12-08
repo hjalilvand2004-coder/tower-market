@@ -110,6 +110,11 @@ import DisputeCenter from './pages/governance/DisputeCenter'
 import WelfarePage from './pages/governance/WelfarePage'
 import AdminGovernancePage from './pages/admin/AdminGovernancePage'
 
+import MyReputationPage from './pages/growth/MyReputationPage'
+import ProgressionPage from './pages/growth/ProgressionPage'
+import SurveysPage from './pages/growth/SurveysPage'
+import AdminGrowthPage from './pages/admin/AdminGrowthPage'
+
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -142,6 +147,11 @@ export const router = createBrowserRouter([
       { path: '/disputes', element: <Guard requireMarket><DisputeCenter /></Guard> },
       { path: '/welfare', element: <Guard requireMarket><WelfarePage /></Guard> },
 
+      // رشد و مشارکت (نسخهٔ ۱٫۹) — اعتبار چندبعدی، ارتقای نقش، نظرسنجی
+      { path: '/reputation', element: <Guard requireMarket><MyReputationPage /></Guard> },
+      { path: '/surveys', element: <Guard requireMarket><SurveysPage /></Guard> },
+      { path: '/progression', element: <Guard requireMarket><ProgressionPage /></Guard> },
+
       // فروشنده
       { path: '/seller', element: <Guard role="seller" requireMarket><SellerPanel /></Guard> },
       { path: '/apply', element: <Guard requireMarket><ApplyPage /></Guard> },
@@ -158,6 +168,7 @@ export const router = createBrowserRouter([
       { path: '/admin-orders', element: <Guard role="market_admin" requireMarket><AdminOrdersPage /></Guard> },
       { path: '/admin-disputes', element: <Guard role="market_admin" requireMarket><AdminDisputesPage /></Guard> },
       { path: '/admin-governance', element: <Guard requireMarket><AdminGovernancePage /></Guard> },
+      { path: '/admin-growth', element: <Guard role="market_admin" requireMarket><AdminGrowthPage /></Guard> },
       { path: '/admin-rules', element: <Guard role="market_admin" requireMarket><AdminRulesPage /></Guard> },
       { path: '/admin-audit', element: <Guard role="market_admin" requireMarket><AdminAuditPage /></Guard> },
 

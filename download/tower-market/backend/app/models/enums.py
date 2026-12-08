@@ -242,3 +242,88 @@ class LedgerAccount(StrEnum):
     tower_revenue = "tower_revenue"      # درآمد مصوب برج (جدا از وجوه فوق)
     campaign_escrow = "campaign_escrow"  # وجه کمپین‌های رفاهی
     external_bank = "external_bank"      # حساب بیرونی (درگاه/بانک)
+
+
+# ── رشد و مشارکت نسخهٔ ۱٫۹ — اعتبار چندبعدی، ارتقای مرحله‌ای، نظرسنجی ──
+
+class ReputationDimension(StrEnum):
+    sales_performance = "sales_performance"                # عملکرد فروشندگی
+    purchase_performance = "purchase_performance"          # عملکرد خرید
+    executive_cooperation = "executive_cooperation"        # همکاری اجرایی
+    collective_participation = "collective_participation"  # مشارکت جمعی
+    professional_qualification = "professional_qualification"  # صلاحیت تخصصی
+
+
+class ScoreStatus(StrEnum):
+    insufficient_data = "insufficient_data"  # داده ناکافی — معادل رتبهٔ ضعیف نیست
+    active = "active"
+    suspended = "suspended"                  # تعلیق موقت در پی رسیدگی/محدودیت اضطراری
+
+
+class AppealStatus(StrEnum):
+    open = "open"
+    accepted = "accepted"
+    rejected = "rejected"
+
+
+class SellerLevel(StrEnum):
+    trial = "trial"                        # فروشندهٔ آزمایشی
+    verified = "verified"                  # فروشندهٔ تأییدشده
+    experienced = "experienced"            # فروشندهٔ باتجربه
+    welfare_partner = "welfare_partner"    # همکار رفاهی (مجری کمپین)
+    selected_partner = "selected_partner"  # شریک منتخب (قراردادی، بین‌برجی پس از بررسی مستقل)
+
+
+class PromotionStatus(StrEnum):
+    submitted = "submitted"
+    in_review = "in_review"
+    approved = "approved"
+    rejected = "rejected"
+    withdrawn = "withdrawn"
+
+
+class CapabilityKey(StrEnum):
+    """توان‌های پرریسک — فقط با انتصاب رسمی فعال می‌شوند، نه با امتیاز."""
+    withdrawal = "withdrawal"                    # برداشت وجه
+    settlement_approval = "settlement_approval"  # تأیید تسویه
+    arbitration = "arbitration"                  # داوری اختلاف
+    private_data_access = "private_data_access"  # مشاهدهٔ اطلاعات خصوصی ساکنان
+    supplier_selection = "supplier_selection"    # انتخاب تأمین‌کننده
+    rules_change = "rules_change"                # تغییر قوانین بازار
+    score_adjustment = "score_adjustment"        # اصلاح دستی امتیاز (با دلیل و ممیزی)
+
+
+class SurveyKind(StrEnum):
+    consultative = "consultative"                  # نظرسنجی مشورتی — نتیجه الزام‌آور نیست
+    prioritization = "prioritization"              # اولویت‌بندی پروژه‌ها/خرید رفاهی
+    interest_declaration = "interest_declaration"  # اعلام علاقه‌مندی برای کمپین
+    formal_vote = "formal_vote"                    # رأی‌گیری رسمی طبق قواعد مصوب
+
+
+class SurveyStatus(StrEnum):
+    draft = "draft"
+    open = "open"
+    closed = "closed"
+    published = "published"
+
+
+class SurveyConfidentiality(StrEnum):
+    identified = "identified"      # پاسخ مشخص — هویت برای مخاطبان تعیین‌شده قابل مشاهده
+    confidential = "confidential"  # محرمانه — هویت هست اما فقط اشخاص مجاز می‌بینند (با ممیزی)
+    anonymous = "anonymous"        # ناشناس — ارتباط هویت و پاسخ در معماری تفکیک می‌شود
+
+
+class SurveyQuestionType(StrEnum):
+    single_choice = "single_choice"
+    multi_choice = "multi_choice"
+    ranking = "ranking"
+    text = "text"
+
+
+class FollowupStatus(StrEnum):
+    under_review = "under_review"  # در حال بررسی
+    accepted = "accepted"          # پذیرفته‌شده
+    pilot = "pilot"                # اجرای آزمایشی
+    implemented = "implemented"    # اجراشده
+    rejected = "rejected"          # ردشده با دلیل
+    stopped = "stopped"            # متوقف‌شده با دلیل
