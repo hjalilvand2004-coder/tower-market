@@ -21,7 +21,7 @@ import { useAuth } from '../../state/auth'
 
 const MINT = '#c4b5fd'
 const CTA_GRADIENT = 'linear-gradient(135deg, #8b5cf6 0%, #d946ef 55%, #f472b6 100%)'
-const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.7.0/TowerMarket-Mobile-1.7.0.apk'
+const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.8.0/TowerMarket-Mobile-1.8.0.apk'
 const TXT = 'rgba(248,250,252,0.88)'        // متن اصلی روی تیره — پررنگ
 const TXT_SUB = 'rgba(226,232,240,0.78)'    // متن فرعی — خوانا و زنده
 
@@ -293,7 +293,7 @@ export default function LoginPage() {
             <Box sx={{
             px: 1.1, py: 0.3, borderRadius: 10, fontSize: '0.68rem', fontWeight: 700,
             color: '#ffffff', bgcolor: 'rgba(167,139,250,0.25)', border: '1px solid rgba(196,181,253,0.5)',
-          }}>v1.7</Box>
+          }}>v1.8</Box>
           </Stack>
         </Stack>
 
@@ -381,7 +381,7 @@ export default function LoginPage() {
                 '&:hover': { borderColor: MINT, bgcolor: 'rgba(196,181,253,0.14)', transform: 'translateY(-1px)' },
                 transition: 'all .2s ease',
               }}>
-              نصب نسخهٔ اندروید (APK v1.7.0)
+              نصب نسخهٔ اندروید (APK v1.8.0)
             </Button>
 
             {/* ورود آزمایشی با نقش‌ها */}

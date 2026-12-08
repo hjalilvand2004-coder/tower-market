@@ -51,7 +51,7 @@ interface PublicStats {
   approved_sellers: number; users: number
 }
 
-const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.7.0/TowerMarket-Mobile-1.7.0.apk'
+const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.8.0/TowerMarket-Mobile-1.8.0.apk'
 
 const FEATURES = [
   { icon: <VerifiedUserRounded />, tint: '#8b5cf6', title: 'فقط ساکنان تأییدشده', text: 'عضویت با کد اختصاصی برج و تأیید مدیر ساختمان؛ هیچ غریبه‌ای راه ندارد. خرید و فروش در جمع امن همسایه‌ها انجام می‌شود.' },
@@ -283,7 +283,7 @@ export default function IntroPage() {
             <VerifiedUserRounded />
           </Box>
           <Typography sx={{ fontWeight: 800, fontSize: '1rem' }}>بازار برج</Typography>
-          <Box sx={{ px: 0.9, py: 0.25, borderRadius: 8, fontSize: '0.64rem', fontWeight: 800, color: brand.selectedInk, bgcolor: brand.selectedBg, border: `1px solid ${brand.border}` }}>v1.7</Box>
+          <Box sx={{ px: 0.9, py: 0.25, borderRadius: 8, fontSize: '0.64rem', fontWeight: 800, color: brand.selectedInk, bgcolor: brand.selectedBg, border: `1px solid ${brand.border}` }}>v1.8</Box>
           <Stack direction="row" spacing={2.4} sx={{ display: { xs: 'none', lg: 'flex' }, mr: 2 }}>
             {[
               ['#features', 'امکانات'], ['#governance', 'حکمرانی'], ['#welfare', 'مرکز رفاه'],
@@ -411,7 +411,7 @@ export default function IntroPage() {
       {/* حکمرانی */}
       <Box id="governance" sx={{ position: 'relative', py: { xs: 5, md: 7 } }}>
         <Container maxWidth="lg">
-          {sectionTitle('حکمرانی قابل اعتماد — جدید در نسخهٔ ۱٫۷', 'تفکیک مدیریت فروش از داوری و امور مالی؛ هیچ‌کس دربارهٔ اختلافی که در آن ذی‌نفع است تصمیم نهایی نمی‌گیرد')}
+          {sectionTitle('حکمرانی قابل اعتماد', 'تفکیک مدیریت فروش از داوری و امور مالی؛ هیچ‌کس دربارهٔ اختلافی که در آن ذی‌نفع است تصمیم نهایی نمی‌گیرد')}
           <Stack direction="row" flexWrap="wrap" useFlexGap gap={2} justifyContent="center">
             {GOVERNANCE.map((f) => (
               <Card key={f.title} sx={{
@@ -558,7 +558,7 @@ export default function IntroPage() {
             </Box>
             <Box sx={{ flex: '1 1 300px' }}>
               <Typography sx={{ fontWeight: 800, fontSize: { xs: '1.15rem', md: '1.35rem' }, mb: 0.6 }}>
-                بازار برج روی گوشی شما — نسخهٔ اندروید v1.7.0
+                بازار برج روی گوشی شما — نسخهٔ اندروید v1.8.0
               </Typography>
               <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.88)', lineHeight: 2 }}>
                 اپ رسمی اندروید، مستقیم به همین سامانه وصل می‌شود؛ همهٔ امکانات تازه (حکمرانی، مرکز اختلاف، رفاه)
@@ -635,7 +635,7 @@ export default function IntroPage() {
                 background: brand.gradientPrimary, '& svg': { color: '#fff', fontSize: 15 },
               }}><VerifiedUserRounded /></Box>
               <Typography variant="caption" sx={{ color: brand.inkSecondary }}>
-                بازار برج — بازار خصوصی کنترل‌شده و مرکز رفاه ساکنان • نسخهٔ ۱٫۷٫۰
+                بازار برج — بازار خصوصی کنترل‌شده و مرکز رفاه ساکنان • نسخهٔ ۱٫۸٫۰
               </Typography>
             </Stack>
             <Stack direction="row" spacing={2.4} flexWrap="wrap" useFlexGap justifyContent="center">

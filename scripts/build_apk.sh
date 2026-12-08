@@ -8,7 +8,7 @@ PLATFORM="$SDK/android-34/android.jar"
 JAVA=/home/z/my-project/relwork/jdk/bin
 APP=/home/z/my-project/download/tower-mobile-android
 OUT=/home/z/my-project/relwork/apkbuild
-APK_OUT=/home/z/my-project/download/TowerMarket-Mobile-1.6.0.apk
+APK_OUT=/home/z/my-project/download/TowerMarket-Mobile-1.8.0.apk
 
 mkdir -p "$OUT"
 rm -rf "$OUT"/gen "$OUT"/classes "$OUT"/res.zip "$OUT"/base.apk "$OUT"/aligned.apk
