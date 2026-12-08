@@ -327,3 +327,26 @@ class FollowupStatus(StrEnum):
     implemented = "implemented"    # اجراشده
     rejected = "rejected"          # ردشده با دلیل
     stopped = "stopped"            # متوقف‌شده با دلیل
+
+
+# ── کیف پول و اعتبار خرید نسخهٔ ۱٫۱۰ ──
+
+class WalletStatus(StrEnum):
+    active = "active"
+    frozen = "frozen"  # انجماد موقت — با دلیل و ممیزی؛ موجودی حفظ می‌شود
+
+
+class WalletTxKind(StrEnum):
+    topup = "topup"                    # شارژ کیف پول (تبدیل پول به اعتبار)
+    purchase = "purchase"              # خرید از موجودی
+    credit_purchase = "credit_purchase"  # خرید اعتباری (مصرف سقف اعتبار)
+    repay = "repay"                    # بازپرداخت اعتبار از موجودی
+    refund_in = "refund_in"            # بازگشت وجه به کیف پول
+    admin_adjust = "admin_adjust"      # اصلاح دستی با دلیل و مجوز
+
+
+class TopupStatus(StrEnum):
+    pending = "pending"
+    success = "success"
+    failed = "failed"
+    expired = "expired"

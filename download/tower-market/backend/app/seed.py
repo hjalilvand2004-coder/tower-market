@@ -276,6 +276,25 @@ def seed() -> None:
             ])
         survey_service.open_survey(db, tower_admin, _survey, hours=72)
 
+        # ---------- کیف پول و اعتبار (نسخهٔ ۱٫۱۰) — دادهٔ نمایشی ----------
+        from app.models.wallet import WalletTransaction
+        from app.services import wallet_service
+
+        _w_buyer1 = wallet_service.get_or_create_wallet(db, market.id, buyer1.id)
+        _w_buyer1.credit_limit_rials = 2_000_000          # سقف خرید اعتباری دمو
+        _w_buyer1.balance_rials = 2_500_000               # موجودی شارژشدهٔ دمو
+        _w_seller = wallet_service.get_or_create_wallet(db, market.id, seller_user.id)
+        _w_seller.credit_limit_rials = 1_000_000
+        _w_seller.balance_rials = 1_200_000
+        _w_buyer2 = wallet_service.get_or_create_wallet(db, market.id, buyer2.id)
+        _w_buyer2.balance_rials = 800_000
+        db.flush()
+        for _w, _name in ((_w_buyer1, buyer1), (_w_seller, seller_user)):
+            db.add(WalletTransaction(
+                market_id=market.id, wallet_id=_w.id, kind="topup", direction="in",
+                amount_rials=_w.balance_rials, balance_after=_w.balance_rials,
+                credit_used_after=0, note="شارژ اولیهٔ کیف پول (دادهٔ نمایشی)"))
+
         db.commit()
         print("دادهٔ دمو ساخته شد ✓  (کد عضویت برج: NGIN100)")
     finally:

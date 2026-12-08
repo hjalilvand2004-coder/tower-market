@@ -78,11 +78,11 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
       <Box sx={{ position: 'relative', pr: 2.2 }}>
         {/* میلهٔ گرادیانی تاکید (سمت راست در RTL) */}
         <Box sx={{
-          position: 'absolute', right: 0, top: 5, bottom: 5, width: 4.5, borderRadius: 5,
+          position: 'absolute', right: 0, top: 7, bottom: 7, width: 3.5, borderRadius: 5,
           background: BRAND.gradientPrimary,
-          boxShadow: '0 0 12px rgba(13,148,136,0.45)',
+          boxShadow: '0 0 10px rgba(192,132,252,0.45)',
         }} />
-        <Typography variant="h5" sx={{ fontSize: { xs: '1.18rem', md: '1.42rem' }, letterSpacing: -0.3 }}>
+        <Typography variant="h5" sx={{ fontSize: { xs: '1.12rem', md: '1.32rem' }, letterSpacing: -0.2, fontWeight: 700 }}>
           {title}
         </Typography>
         {subtitle && (
@@ -101,7 +101,7 @@ export function StatCard({ icon, label, value, tint = 'teal' }: {
   const { accent, brand } = useThemeMode()
   const bg = tint === 'amber'
     ? { background: BRAND.gradientAmber, boxShadow: '0 8px 22px rgba(217,119,6,0.28)' }
-    : { background: BRAND.gradientPrimary, boxShadow: '0 8px 22px rgba(13,148,136,0.28)' }
+    : { background: BRAND.gradientPrimary, boxShadow: '0 8px 22px rgba(139,92,246,0.26)' }
   return (
     <Card sx={{
       flex: 1, minWidth: 168, transition: 'transform .2s ease, box-shadow .2s ease',
@@ -144,8 +144,8 @@ export function EmptyBox({ title, hint }: { title: string; hint?: string }) {
         width: 84, height: 84, borderRadius: '50%', mx: 'auto', mb: 2.5,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         background: brand.gradientSoft,
-        border: '1.5px dashed rgba(13,148,136,0.35)',
-        boxShadow: '0 10px 30px rgba(13,148,136,0.12)',
+        border: '1.5px dashed rgba(139,92,246,0.30)',
+        boxShadow: '0 10px 30px rgba(139,92,246,0.12)',
         color: BRAND.tealDark, position: 'relative',
       }}>
         <InboxRounded sx={{ fontSize: 36 }} />

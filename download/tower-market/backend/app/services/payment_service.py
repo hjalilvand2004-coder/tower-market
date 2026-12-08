@@ -152,6 +152,11 @@ def create_refund(db: Session, payment: Payment, *, seller_order_id: int | None 
     else:
         payment.status = PaymentStatus.partially_refunded
 
+    # پرداخت‌های کیف‌پولی: وجه دقیقاً به کیف پول خریدار بازمی‌گردد (ابتدا جبران اعتبار)
+    if payment.provider == "wallet":
+        from app.services import wallet_service
+        wallet_service.receive_refund(db, payment, amount_rials)
+
     audit_service.log_action(db, action="refund.create", entity_type="refund",
                              entity_id=refund.id,
                              after={"amount_rials": amount_rials,

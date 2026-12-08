@@ -14,7 +14,7 @@ from app.models.enums import (  # noqa: F401 — دسترسی راحت
     PromotionStatus, RefundStatus, ReputationDimension, ReservationStatus, RestrictionStatus,
     ScoreStatus, SellerLevel, SellerOrderStatus, SellerProfileStatus, SettlementStatus,
     SurveyConfidentiality, SurveyKind, SurveyQuestionType, SurveyStatus, SupplyItemStatus, SupplySource,
-    WelfareCampaignStatus,
+    TopupStatus, WalletStatus, WalletTxKind, WelfareCampaignStatus,
 )
 from app.models.governance import (
     CampaignCommitment, CaseAppeal, CaseAssignment, CaseDecision, CaseEvidence,
@@ -37,6 +37,7 @@ from app.models.survey import (Survey, SurveyBallot, SurveyEligibleVoter, Survey
                                SurveyParticipation, SurveyQuestion, SurveyResponse,
                                SurveyResultSnapshot)
 from app.models.user import OtpRequest, RefreshTokenRecord, User
+from app.models.wallet import WalletAccount, WalletTopup, WalletTransaction
 
 __all__ = [
     "ApprovalRequest", "AuditLog", "Cart", "CartItem", "Offer", "OfferVersion", "Product",
@@ -56,4 +57,5 @@ __all__ = [
     "RoleLevelPolicy", "TrainingCompletion",
     "Survey", "SurveyBallot", "SurveyEligibleVoter", "SurveyFollowupAction",
     "SurveyParticipation", "SurveyQuestion", "SurveyResponse", "SurveyResultSnapshot",
+    "WalletAccount", "WalletTopup", "WalletTransaction",
 ]

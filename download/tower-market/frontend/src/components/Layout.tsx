@@ -18,6 +18,7 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme as useMuiTheme } from '@mui/material/styles'
+import AccountBalanceWalletRounded from '@mui/icons-material/AccountBalanceWalletRounded'
 import AccountCircle from '@mui/icons-material/AccountCircle'
 import Dashboard from '@mui/icons-material/Dashboard'
 import DarkModeRounded from '@mui/icons-material/DarkModeRounded'
@@ -38,6 +39,7 @@ import MilitaryTechRounded from '@mui/icons-material/MilitaryTechRounded'
 import InsightRounded from '@mui/icons-material/InsightsRounded'
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate, Link as RouterLink } from 'react-router-dom'
+import FloatingWidget from './FloatingWidget'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
 import type { Paged, Notification } from '../api/types'
@@ -88,6 +90,7 @@ export default function Layout() {
           : []),
         { to: '/orders', label: 'سفارش‌های من', icon: <ShoppingBag /> },
         { to: '/cart', label: 'سبد خرید', icon: <ShoppingCart /> },
+        { to: '/wallet', label: 'کیف پول و اعتبار', icon: <AccountBalanceWalletRounded /> },
         { to: '/charter', label: 'منشور و مقررات', icon: <Gavel /> },
         { to: '/disputes', label: 'مرکز اختلاف', icon: <Balance /> },
         { to: '/welfare', label: 'مرکز رفاه و خرید تجمیعی', icon: <VolunteerActivism /> },
@@ -224,7 +227,7 @@ export default function Layout() {
           </ListItemButton>
         </List>
         <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', mt: 1.5, color: 'text.secondary', opacity: 0.75 }}>
-          نسخهٔ ۱٫۹ — بازار برج
+          نسخهٔ ۱٫۱۰ — بازار برج
         </Typography>
       </Box>
     </Box>
@@ -257,7 +260,7 @@ export default function Layout() {
               display: { xs: 'none', sm: 'inline-flex' }, px: 0.9, py: 0.25, borderRadius: 8,
               fontSize: '0.62rem', fontWeight: 800, color: brand.selectedInk,
               bgcolor: brand.selectedBg, border: `1px solid ${brand.border}`,
-            }}>v1.9</Box>
+            }}>v1.10</Box>
           </Stack>
           {activeMarket && (
             <Chip size="small" sx={{
@@ -323,6 +326,7 @@ export default function Layout() {
         <Box component="main" key={location.pathname} sx={{ flexGrow: 1, minWidth: 0 }}>
           <Outlet />
         </Box>
+        <FloatingWidget />
       </Box>
 
       <Box component="footer" sx={{

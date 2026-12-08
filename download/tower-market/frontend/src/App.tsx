@@ -19,6 +19,7 @@ import OrdersPage from './pages/buyer/OrdersPage'
 import OrderDetail from './pages/buyer/OrderDetail'
 import NotificationsPage from './pages/buyer/NotificationsPage'
 import ProfilePage from './pages/buyer/ProfilePage'
+import WalletPage from './pages/buyer/WalletPage'
 
 import SellerPanel from './pages/seller/SellerPanel'
 import ApplyPage from './pages/seller/ApplyPage'
@@ -151,6 +152,9 @@ export const router = createBrowserRouter([
       { path: '/reputation', element: <Guard requireMarket><MyReputationPage /></Guard> },
       { path: '/surveys', element: <Guard requireMarket><SurveysPage /></Guard> },
       { path: '/progression', element: <Guard requireMarket><ProgressionPage /></Guard> },
+
+      // کیف پول و اعتبار (نسخهٔ ۱٫۱۰)
+      { path: '/wallet', element: <Guard requireMarket><WalletPage /></Guard> },
 
       // فروشنده
       { path: '/seller', element: <Guard role="seller" requireMarket><SellerPanel /></Guard> },

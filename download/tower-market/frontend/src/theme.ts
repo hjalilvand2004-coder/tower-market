@@ -1,29 +1,33 @@
 import { createTheme } from '@mui/material/styles'
 import { faIR } from '@mui/material/locale'
 
-/** سیستم طراحی «بازار برج» v4 — تم Aurora Premium (glassmorphism + گرادیان بنفش→صورتی)
- *  حالت شب (پیش‌فرض عمیق بنفش) و حالت روز (خاکستری-آبی روشن) — RTL/Vazirmatn
- *  توکن‌ها مطابق aurora-theme.css پیوست‌شده */
+/** سیستم طراحی «بازار برج» v5 — Dreamy Aurora (نسخهٔ ۱٫۱۰)
+ *  بازطراحی با تمرکز بر ظرافت و حس رویایی:
+ *  - تایپوگرافی نرم‌تر و سبک‌تر (وزن ۶۵۰–۷۰۰ به‌جای ۸۰۰، مقیاس‌های کوچک‌تر و clamp)
+ *  - گرادیان‌های سه‌رنگ رویایی (بنفش ← صورتی ← آبی نیلی)
+ *  - هاله‌های شناور آرام (aurora orbs) در پس‌زمینه + انیمیشن‌های لطیف
+ *  - شیشه‌ای‌سازی لطیف‌تر، سایه‌های رنگی نرم، شعاع‌های دوستانه‌تر
+ */
 
 export type ThemeMode = 'day' | 'night'
 
-/** ثابت‌های برند — گرادیان‌ها و اکسنت‌های مشترک */
+/** ثابت‌های برند — همهٔ کلیدهای قبلی حفظ شده (سازگاری کامل صفحات موجود) */
 export const BRAND = {
-  teal: '#7c3aed',        // اکسنت اصلی حالت روز (بنفش)
-  tealDark: '#5b21b6',
+  teal: '#8b5cf6',        // اکسنت اصلی حالت روز (بنفش زندهٔ نرم)
+  tealDark: '#6d28d9',
   tealDeep: '#4c1d95',
-  tealLight: '#a78bfa',   // اکسنت اصلی حالت شب (بنفش روشن)
-  mint: '#c4b5fd',        // روشن‌ترین بنفش برای متن روی تیره
+  tealLight: '#a78bfa',   // اکسنت اصلی حالت شب
+  mint: '#e0d7ff',        // روشن‌ترین بنفش برای متن روی تیره
   amber: '#d97706',
-  amberLight: '#f59e0b',  // ستارهٔ امتیاز (در هر دو حالت طلایی)
-  gradientPrimary: 'linear-gradient(135deg, #a78bfa 0%, #f472b6 100%)',
-  gradientHero: 'linear-gradient(128deg, #1e1b4b 0%, #4c1d95 55%, #6d28d9 100%)',
-  gradientAmber: 'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)',
-  glow: '0 8px 24px rgba(167,139,250,0.35)',
-  glowHover: '0 12px 34px rgba(167,139,250,0.5)',
+  amberLight: '#fbbf24',
+  gradientPrimary: 'linear-gradient(120deg, #c084fc 0%, #f472b6 55%, #818cf8 100%)',
+  gradientHero: 'linear-gradient(135deg, #2e1065 0%, #6d28d9 50%, #9d4edd 100%)',
+  gradientAmber: 'linear-gradient(135deg, #fcd34d 0%, #f59e0b 100%)',
+  glow: '0 6px 22px rgba(192,132,252,0.30)',
+  glowHover: '0 10px 30px rgba(244,114,182,0.42)',
 }
 
-/** متن گرادیانی بنفش→صورتی — روی هر پس‌زمینه‌ای خوانا */
+/** متن گرادیانی سه‌رنگ رویایی */
 export const gradientText = {
   background: BRAND.gradientPrimary,
   WebkitBackgroundClip: 'text',
@@ -32,53 +36,52 @@ export const gradientText = {
   WebkitTextFillColor: 'transparent',
 } as const
 
-/** پالت دو حالت — مطابق توکن‌های aurora-theme.css */
 const PALETTES = {
   day: {
-    bg: '#eef2f7',
-    bgFallback: 'linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%)',
+    bg: '#f6f4fb',
+    bgFallback: 'linear-gradient(180deg, #fdfbff 0%, #f4f1fb 100%)',
     paper: '#ffffff',
-    paperGlass: 'rgba(255,255,255,0.82)',
-    paperGlassSoft: 'rgba(255,255,255,0.60)',
-    ink: '#0f172a',
-    inkSecondary: '#55627a',
-    divider: 'rgba(15,23,42,0.10)',
-    border: 'rgba(15,23,42,0.12)',
-    starGlow1: 'rgba(124,58,237,0.09)',
-    starGlow2: 'rgba(2,132,199,0.08)',
-    shadow: '0 2px 10px rgba(15,23,42,0.06), 0 10px 34px rgba(15,23,42,0.08)',
-    shadowHover: '0 4px 14px rgba(15,23,42,0.09), 0 18px 44px rgba(124,58,237,0.15)',
-    softSurface: 'rgba(15,23,42,0.04)',
-    softHover: 'rgba(15,23,42,0.07)',
-    selectedBg: 'rgba(124,58,237,0.09)',
-    selectedInk: '#5b21b6',
-    rowHover: 'rgba(124,58,237,0.045)',
-    dotTexture: 'rgba(124,58,237,0.12)',
-    focusRing: 'rgba(124,58,237,0.15)',
-    scrollThumb: 'rgba(15,23,42,0.25)',
+    paperGlass: 'rgba(255,255,255,0.74)',
+    paperGlassSoft: 'rgba(255,255,255,0.55)',
+    ink: '#221a35',
+    inkSecondary: '#6e6588',
+    divider: 'rgba(103,80,164,0.10)',
+    border: 'rgba(103,80,164,0.13)',
+    starGlow1: 'rgba(139,92,246,0.08)',
+    starGlow2: 'rgba(244,114,182,0.07)',
+    shadow: '0 1px 3px rgba(103,68,146,0.05), 0 12px 36px rgba(139,92,246,0.09)',
+    shadowHover: '0 2px 6px rgba(103,68,146,0.07), 0 20px 48px rgba(192,132,252,0.17)',
+    softSurface: 'rgba(139,92,246,0.05)',
+    softHover: 'rgba(139,92,246,0.09)',
+    selectedBg: 'rgba(139,92,246,0.10)',
+    selectedInk: '#6d28d9',
+    rowHover: 'rgba(139,92,246,0.045)',
+    dotTexture: 'rgba(139,92,246,0.10)',
+    focusRing: 'rgba(192,132,252,0.20)',
+    scrollThumb: 'rgba(103,80,164,0.25)',
   },
   night: {
-    bg: '#050514',
-    bgFallback: 'linear-gradient(180deg, #1a1342 0%, #050514 58%)',
-    paper: '#141033',
-    paperGlass: 'rgba(255,255,255,0.06)',
-    paperGlassSoft: 'rgba(255,255,255,0.04)',
-    ink: '#f8fafc',
-    inkSecondary: '#a9b7cf',
-    divider: 'rgba(255,255,255,0.10)',
-    border: 'rgba(255,255,255,0.12)',
-    starGlow1: 'rgba(167,139,250,0.15)',
-    starGlow2: 'rgba(244,114,182,0.10)',
-    shadow: '0 2px 10px rgba(0,0,0,0.28), 0 12px 36px rgba(0,0,0,0.30)',
-    shadowHover: '0 4px 14px rgba(0,0,0,0.35), 0 18px 50px rgba(167,139,250,0.20)',
-    softSurface: 'rgba(255,255,255,0.05)',
-    softHover: 'rgba(255,255,255,0.09)',
-    selectedBg: 'rgba(167,139,250,0.14)',
-    selectedInk: '#c4b5fd',
-    rowHover: 'rgba(167,139,250,0.06)',
-    dotTexture: 'rgba(167,139,250,0.14)',
-    focusRing: 'rgba(167,139,250,0.16)',
-    scrollThumb: 'rgba(167,139,250,0.30)',
+    bg: '#0a0618',
+    bgFallback: 'linear-gradient(180deg, #171039 0%, #0a0618 55%)',
+    paper: '#171232',
+    paperGlass: 'rgba(255,255,255,0.055)',
+    paperGlassSoft: 'rgba(255,255,255,0.035)',
+    ink: '#f6f3ff',
+    inkSecondary: '#b0a6d4',
+    divider: 'rgba(224,215,255,0.09)',
+    border: 'rgba(224,215,255,0.11)',
+    starGlow1: 'rgba(192,132,252,0.14)',
+    starGlow2: 'rgba(129,140,248,0.10)',
+    shadow: '0 2px 8px rgba(6,3,18,0.30), 0 14px 40px rgba(6,3,18,0.32)',
+    shadowHover: '0 3px 10px rgba(6,3,18,0.36), 0 22px 54px rgba(192,132,252,0.16)',
+    softSurface: 'rgba(255,255,255,0.045)',
+    softHover: 'rgba(255,255,255,0.085)',
+    selectedBg: 'rgba(192,132,252,0.14)',
+    selectedInk: '#dcc9ff',
+    rowHover: 'rgba(192,132,252,0.055)',
+    dotTexture: 'rgba(192,132,252,0.12)',
+    focusRing: 'rgba(192,132,252,0.18)',
+    scrollThumb: 'rgba(192,132,252,0.28)',
   },
 } as const
 
@@ -88,11 +91,11 @@ export function brand(mode: ThemeMode) {
     ...BRAND,
     mode,
     gradientPrimary: mode === 'day'
-      ? 'linear-gradient(135deg, #7c3aed 0%, #db2777 100%)'
-      : 'linear-gradient(135deg, #a78bfa 0%, #f472b6 100%)',
+      ? 'linear-gradient(120deg, #8b5cf6 0%, #ec4899 55%, #6366f1 100%)'
+      : BRAND.gradientPrimary,
     gradientSoft: mode === 'day'
-      ? 'linear-gradient(135deg, rgba(124,58,237,0.10) 0%, rgba(219,39,119,0.07) 100%)'
-      : 'linear-gradient(135deg, rgba(167,139,250,0.14) 0%, rgba(244,114,182,0.08) 100%)',
+      ? 'linear-gradient(120deg, rgba(139,92,246,0.09) 0%, rgba(236,72,153,0.06) 55%, rgba(99,102,241,0.07) 100%)'
+      : 'linear-gradient(120deg, rgba(192,132,252,0.13) 0%, rgba(244,114,182,0.08) 55%, rgba(129,140,248,0.09) 100%)',
     ...p,
   }
 }
@@ -103,8 +106,8 @@ export function buildTheme(mode: ThemeMode) {
   const p = PALETTES[mode]
   const dark = mode === 'night'
   const grad = dark
-    ? 'linear-gradient(135deg, #a78bfa 0%, #f472b6 100%)'
-    : 'linear-gradient(135deg, #7c3aed 0%, #db2777 100%)'
+    ? 'linear-gradient(120deg, #c084fc 0%, #f472b6 55%, #818cf8 100%)'
+    : 'linear-gradient(120deg, #8b5cf6 0%, #ec4899 55%, #6366f1 100%)'
   return createTheme(
     {
       direction: 'rtl',
@@ -117,48 +120,52 @@ export function buildTheme(mode: ThemeMode) {
         error: { main: dark ? '#f87171' : '#dc2626' },
         success: { main: dark ? '#34d399' : '#059669' },
         warning: { main: dark ? '#fbbf24' : '#d97706' },
-        info: { main: dark ? '#38bdf8' : '#0284c7' },
+        info: { main: dark ? '#7dd3fc' : '#0284c7' },
         divider: p.divider,
       },
       typography: {
         fontFamily: '"Vazirmatn", "Segoe UI", Tahoma, sans-serif',
-        h1: { fontWeight: 800, letterSpacing: -0.4 },
-        h2: { fontWeight: 800, letterSpacing: -0.3 },
-        h3: { fontWeight: 800, letterSpacing: -0.3 },
-        h4: { fontWeight: 800, letterSpacing: -0.2 },
-        h5: { fontWeight: 800, letterSpacing: -0.1 },
-        h6: { fontWeight: 800, letterSpacing: -0.1 },
-        subtitle1: { fontWeight: 600, lineHeight: 1.7 },
-        subtitle2: { fontWeight: 700 },
-        body1: { lineHeight: 1.95, fontSize: '0.93rem' },
-        body2: { lineHeight: 1.9, fontSize: '0.85rem', fontWeight: 400 },
-        button: { fontWeight: 700, textTransform: 'none', letterSpacing: 0.15 },
-        overline: { fontWeight: 700, letterSpacing: 1.2 },
-        caption: { fontWeight: 600, fontSize: '0.73rem', lineHeight: 1.8 },
+        // ظرافت: هدها سبک‌تر و هماهنگ؛ تیترهای بزرگ با clamp در موبایل کوچک می‌شوند
+        h1: { fontWeight: 700, fontSize: 'clamp(1.55rem, 3.4vw, 2.1rem)', letterSpacing: -0.2, lineHeight: 1.5 },
+        h2: { fontWeight: 700, fontSize: 'clamp(1.3rem, 2.7vw, 1.62rem)', letterSpacing: -0.2, lineHeight: 1.55 },
+        h3: { fontWeight: 700, fontSize: '1.12rem', lineHeight: 1.6 },
+        h4: { fontWeight: 650, fontSize: '1rem', lineHeight: 1.6 },
+        h5: { fontWeight: 650, fontSize: '0.93rem', lineHeight: 1.65 },
+        h6: { fontWeight: 700, fontSize: '0.86rem', lineHeight: 1.7 },
+        subtitle1: { fontWeight: 600, fontSize: '0.89rem', lineHeight: 1.8 },
+        subtitle2: { fontWeight: 650, fontSize: '0.81rem' },
+        body1: { lineHeight: 1.95, fontSize: '0.87rem' },
+        body2: { lineHeight: 1.9, fontSize: '0.80rem', fontWeight: 400 },
+        button: { fontWeight: 650, textTransform: 'none', letterSpacing: 0.1 },
+        overline: { fontWeight: 650, letterSpacing: 1.4, fontSize: '0.67rem' },
+        caption: { fontWeight: 500, fontSize: '0.70rem', lineHeight: 1.8 },
       },
-      shape: { borderRadius: 13 },
+      shape: { borderRadius: 14 },
       components: {
         MuiCssBaseline: {
           styleOverrides: {
             body: {
               background: dark
                 ? [
-                    'radial-gradient(ellipse 900px 520px at 82% -8%, rgba(167,139,250,0.16) 0%, transparent 60%)',
-                    'radial-gradient(ellipse 760px 460px at -8% 28%, rgba(244,114,182,0.10) 0%, transparent 58%)',
-                    'radial-gradient(ellipse 700px 480px at 60% 108%, rgba(56,189,248,0.08) 0%, transparent 55%)',
+                    // هاله‌های شناور رویایی — سه نور رنگی آرام
+                    'radial-gradient(ellipse 1100px 600px at 85% -12%, rgba(139,92,246,0.17) 0%, transparent 62%)',
+                    'radial-gradient(ellipse 820px 520px at -10% 30%, rgba(244,114,182,0.11) 0%, transparent 60%)',
+                    'radial-gradient(ellipse 760px 500px at 55% 110%, rgba(99,102,241,0.10) 0%, transparent 58%)',
                     p.bgFallback,
                   ].join(', ')
                 : [
-                    'radial-gradient(ellipse 900px 520px at 85% -10%, rgba(124,58,237,0.07) 0%, transparent 60%)',
-                    'radial-gradient(ellipse 720px 440px at -6% 30%, rgba(2,132,199,0.06) 0%, transparent 58%)',
+                    'radial-gradient(ellipse 1000px 560px at 88% -10%, rgba(139,92,246,0.09) 0%, transparent 62%)',
+                    'radial-gradient(ellipse 780px 480px at -8% 28%, rgba(236,72,153,0.06) 0%, transparent 58%)',
+                    'radial-gradient(ellipse 720px 460px at 50% 112%, rgba(99,102,241,0.05) 0%, transparent 56%)',
                     p.bgFallback,
                   ].join(', '),
               backgroundAttachment: 'fixed',
               color: p.ink,
-              fontSize: '0.9rem',
+              fontSize: '0.86rem',
               '-webkit-font-smoothing': 'antialiased',
-              '& ::selection': { background: dark ? 'rgba(167,139,250,0.35)' : 'rgba(124,58,237,0.22)' },
-              '& ::-webkit-scrollbar': { width: 9, height: 9 },
+              textRendering: 'optimizeLegibility',
+              '& ::selection': { background: dark ? 'rgba(192,132,252,0.30)' : 'rgba(139,92,246,0.20)' },
+              '& ::-webkit-scrollbar': { width: 8, height: 8 },
               '& ::-webkit-scrollbar-thumb': {
                 background: p.scrollThumb, borderRadius: 8,
                 border: '2px solid transparent', backgroundClip: 'content-box',
@@ -166,32 +173,47 @@ export function buildTheme(mode: ThemeMode) {
               '& ::-webkit-scrollbar-track': { background: 'transparent' },
             },
             '@keyframes fadeUp': {
-              from: { opacity: 0, transform: 'translateY(12px)' },
+              from: { opacity: 0, transform: 'translateY(10px)' },
               to: { opacity: 1, transform: 'translateY(0)' },
             },
             '@keyframes popIn': {
-              from: { opacity: 0, transform: 'scale(.95)' },
+              from: { opacity: 0, transform: 'scale(.96)' },
               to: { opacity: 1, transform: 'scale(1)' },
             },
-            '@keyframes auroraFloat': {
-              '0%,100%': { transform: 'translate(0, 0)' },
-              '50%': { transform: 'translate(40px, -30px)' },
+            '@keyframes auroraDrift': {
+              '0%,100%': { transform: 'translate(0, 0) scale(1)' },
+              '33%': { transform: 'translate(34px, -22px) scale(1.06)' },
+              '66%': { transform: 'translate(-26px, 18px) scale(0.97)' },
+            },
+            '@keyframes shimmer': {
+              '0%': { backgroundPosition: '200% 0' },
+              '100%': { backgroundPosition: '-200% 0' },
+            },
+            '@keyframes glowPulse': {
+              '0%,100%': { opacity: 0.55 },
+              '50%': { opacity: 1 },
             },
           },
         },
         MuiButton: {
           defaultProps: { disableElevation: true },
           styleOverrides: {
-            root: { borderRadius: 13, paddingInline: 19, paddingBlock: 7.5, fontSize: '0.86rem', transition: 'all .25s cubic-bezier(.4,0,.2,1)' },
+            root: {
+              borderRadius: 12, paddingInline: 17, paddingBlock: 6.5, fontSize: '0.82rem',
+              transition: 'all .22s cubic-bezier(.4,0,.2,1)',
+            },
             containedPrimary: {
               backgroundImage: grad,
-              boxShadow: '0 4px 18px rgba(124,58,237,0.35)',
-              '&:hover': { backgroundImage: grad, transform: 'translateY(-2px)', boxShadow: '0 8px 28px rgba(124,58,237,0.5)' },
+              boxShadow: '0 3px 14px rgba(139,92,246,0.30)',
+              '&:hover': { backgroundImage: grad, transform: 'translateY(-1.5px)', boxShadow: '0 7px 22px rgba(236,72,153,0.42)' },
               '&:active': { transform: 'translateY(0) scale(.99)' },
             },
-            outlined: { borderWidth: 1, '&:hover': { borderWidth: 1 } },
-            sizeLarge: { paddingBlock: 10.5, fontSize: '0.95rem', borderRadius: 13 },
-            sizeSmall: { paddingInline: 12, paddingBlock: 3.5, borderRadius: 10 },
+            outlined: {
+              borderWidth: 1,
+              '&:hover': { borderWidth: 1, transform: 'translateY(-1px)' },
+            },
+            sizeLarge: { paddingBlock: 9, fontSize: '0.9rem', borderRadius: 13 },
+            sizeSmall: { paddingInline: 11, paddingBlock: 3, borderRadius: 10, fontSize: '0.76rem' },
           },
         },
         MuiCard: {
@@ -201,25 +223,26 @@ export function buildTheme(mode: ThemeMode) {
               borderRadius: 18,
               border: `1px solid ${p.border}`,
               background: p.paperGlass,
-              backdropFilter: 'blur(20px) saturate(1.3)',
-              WebkitBackdropFilter: 'blur(20px) saturate(1.3)',
+              backdropFilter: 'blur(22px) saturate(1.25)',
+              WebkitBackdropFilter: 'blur(22px) saturate(1.25)',
               boxShadow: p.shadow,
+              transition: 'box-shadow .25s ease, transform .25s ease, border-color .25s ease',
             },
           },
         },
         MuiPaper: {
           defaultProps: { elevation: 0 },
-          styleOverrides: { root: { backgroundImage: 'none' }, rounded: { borderRadius: 14 } },
+          styleOverrides: { root: { backgroundImage: 'none' }, rounded: { borderRadius: 15 } },
         },
         MuiAppBar: {
           styleOverrides: {
-            root: { backdropFilter: 'blur(20px) saturate(1.4)', WebkitBackdropFilter: 'blur(20px) saturate(1.4)' },
+            root: { backdropFilter: 'blur(22px) saturate(1.35)', WebkitBackdropFilter: 'blur(22px) saturate(1.35)' },
           },
         },
         MuiChip: {
           styleOverrides: {
-            root: { fontWeight: 600, borderRadius: 9 },
-            sizeSmall: { height: 22 },
+            root: { fontWeight: 600, borderRadius: 999, fontSize: '0.72rem' },
+            sizeSmall: { height: 21 },
             filledPrimary: { backgroundImage: grad, color: '#fff' },
           },
         },
@@ -231,57 +254,58 @@ export function buildTheme(mode: ThemeMode) {
               transition: 'all .2s ease',
               '&:hover': { backgroundColor: p.softHover },
               '&.Mui-focused': {
-                backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#ffffff',
-                boxShadow: '0 0 0 4px rgba(167,139,250,0.15)',
+                backgroundColor: dark ? 'rgba(255,255,255,0.07)' : '#ffffff',
+                boxShadow: `0 0 0 3.5px ${p.focusRing}`,
               },
               '& fieldset': { borderColor: p.divider },
-              '&:hover fieldset': { borderColor: dark ? 'rgba(167,139,250,0.5)' : 'rgba(124,58,237,0.45)' },
+              '&:hover fieldset': { borderColor: dark ? 'rgba(192,132,252,0.45)' : 'rgba(139,92,246,0.40)' },
               '&.Mui-focused fieldset': { borderColor: dark ? BRAND.tealLight : BRAND.teal, borderWidth: 1 },
             },
-            input: { fontSize: '0.88rem' },
+            input: { fontSize: '0.85rem' },
           },
         },
-        MuiInputLabel: { styleOverrides: { root: { fontWeight: 500, fontSize: '0.84rem' } } },
+        MuiInputLabel: { styleOverrides: { root: { fontWeight: 500, fontSize: '0.80rem' } } },
         MuiAlert: {
           defaultProps: { variant: 'outlined' },
           styleOverrides: {
-            root: { borderRadius: 12, borderWidth: 1, backdropFilter: 'blur(8px)', alignItems: 'center', fontSize: '0.8rem' },
+            root: { borderRadius: 13, borderWidth: 1, backdropFilter: 'blur(10px)', alignItems: 'center', fontSize: '0.78rem' },
           },
         },
         MuiDialog: {
           styleOverrides: {
             paper: {
-              borderRadius: 20,
-              background: dark ? 'rgba(20,16,50,0.92)' : 'rgba(255,255,255,0.95)',
-              backdropFilter: 'blur(24px)',
-              boxShadow: '0 28px 76px rgba(10,8,30,0.4)',
+              borderRadius: 22,
+              background: dark ? 'rgba(24,17,54,0.94)' : 'rgba(255,255,255,0.96)',
+              backdropFilter: 'blur(26px)',
+              boxShadow: '0 30px 80px rgba(30,10,60,0.35)',
+              animation: 'popIn .22s cubic-bezier(.4,0,.2,1)',
             },
           },
         },
         MuiTooltip: {
-          styleOverrides: { tooltip: { borderRadius: 8, fontWeight: 600, fontSize: '0.7rem' } },
+          styleOverrides: { tooltip: { borderRadius: 9, fontWeight: 600, fontSize: '0.68rem' } },
         },
         MuiTableCell: {
           styleOverrides: {
             head: {
-              fontWeight: 700,
-              fontSize: '0.72rem',
-              background: dark ? 'rgba(167,139,250,0.07)' : 'rgba(124,58,237,0.05)',
+              fontWeight: 650,
+              fontSize: '0.70rem',
+              background: dark ? 'rgba(192,132,252,0.06)' : 'rgba(139,92,246,0.045)',
               color: dark ? BRAND.mint : BRAND.tealDark,
               whiteSpace: 'nowrap',
               borderBottomWidth: 1.5,
               borderBottomColor: p.border,
             },
-            root: { borderColor: p.divider, fontSize: '0.8rem', paddingBlock: 9 },
+            root: { borderColor: p.divider, fontSize: '0.78rem', paddingBlock: 8 },
           },
         },
         MuiTableContainer: {
           styleOverrides: {
             root: {
-              borderRadius: 14,
+              borderRadius: 15,
               border: `1px solid ${p.border}`,
               background: p.paperGlass,
-              backdropFilter: 'blur(12px)',
+              backdropFilter: 'blur(14px)',
               boxShadow: p.shadow,
             },
           },
@@ -294,53 +318,54 @@ export function buildTheme(mode: ThemeMode) {
         MuiListItemButton: {
           styleOverrides: {
             root: {
-              borderRadius: 11,
+              borderRadius: 12,
               marginInline: 10,
-              paddingBlock: 6.5,
-              transition: 'all .2s ease',
+              paddingBlock: 6,
+              transition: 'all .18s ease',
               '&.Mui-selected': {
-                background: `linear-gradient(135deg, ${dark ? 'rgba(167,139,250,0.18)' : 'rgba(124,58,237,0.12)'}, ${dark ? 'rgba(244,114,182,0.12)' : 'rgba(219,39,119,0.09)'})`,
+                background: `linear-gradient(120deg, ${dark ? 'rgba(192,132,252,0.16)' : 'rgba(139,92,246,0.11)'}, ${dark ? 'rgba(244,114,182,0.10)' : 'rgba(236,72,153,0.08)'})`,
                 borderInlineStart: '3px solid',
                 borderImageSlice: 1,
                 borderImageSource: grad,
                 '&:hover': { background: p.selectedBg },
                 '& .MuiListItemIcon-root': { color: dark ? BRAND.tealLight : BRAND.teal },
-                '& .MuiListItemText-primary': { fontWeight: 700, color: p.selectedInk },
+                '& .MuiListItemText-primary': { fontWeight: 650, color: p.selectedInk },
               },
               '&:hover': { background: p.rowHover, transform: 'translateX(-2px)' },
             },
           },
         },
         MuiPagination: {
-          styleOverrides: { ul: { '& .MuiPaginationItem-root': { borderRadius: 9, fontWeight: 700 } } },
+          styleOverrides: { ul: { '& .MuiPaginationItem-root': { borderRadius: 10, fontWeight: 650 } } },
         },
         MuiLinearProgress: { styleOverrides: { root: { borderRadius: 8 } } },
         MuiMenu: {
           styleOverrides: {
             paper: {
-              borderRadius: 13,
+              borderRadius: 14,
               border: `1px solid ${p.border}`,
-              background: dark ? 'rgba(24,19,58,0.97)' : '#ffffff',
-              boxShadow: '0 14px 44px rgba(10,8,30,0.22)',
+              background: dark ? 'rgba(26,19,60,0.97)' : '#ffffff',
+              boxShadow: '0 16px 48px rgba(30,10,60,0.22)',
+              animation: 'popIn .18s cubic-bezier(.4,0,.2,1)',
             },
           },
         },
         MuiDivider: { styleOverrides: { root: { borderColor: p.divider } } },
-        MuiSkeleton: { styleOverrides: { root: { borderRadius: 10 } } },
+        MuiSkeleton: { styleOverrides: { root: { borderRadius: 11 } } },
         MuiRating: {
           styleOverrides: {
             iconEmpty: { color: p.divider },
             iconFilled: { color: dark ? BRAND.amberLight : BRAND.amber },
           },
         },
-        MuiBadge: { styleOverrides: { badge: { fontWeight: 700, fontSize: '0.62rem' } } },
+        MuiBadge: { styleOverrides: { badge: { fontWeight: 700, fontSize: '0.60rem' } } },
         MuiAccordion: {
           styleOverrides: {
             root: {
-              borderRadius: 14,
+              borderRadius: 15,
               border: `1px solid ${p.border}`,
               background: p.paperGlass,
-              backdropFilter: 'blur(12px)',
+              backdropFilter: 'blur(14px)',
               '&:before': { display: 'none' },
               '&.Mui-expanded': { margin: 0 },
             },

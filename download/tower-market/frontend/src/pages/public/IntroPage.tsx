@@ -283,7 +283,7 @@ export default function IntroPage() {
             <VerifiedUserRounded />
           </Box>
           <Typography sx={{ fontWeight: 800, fontSize: '1rem' }}>بازار برج</Typography>
-          <Box sx={{ px: 0.9, py: 0.25, borderRadius: 8, fontSize: '0.64rem', fontWeight: 800, color: brand.selectedInk, bgcolor: brand.selectedBg, border: `1px solid ${brand.border}` }}>v1.8</Box>
+          <Box sx={{ px: 0.9, py: 0.25, borderRadius: 8, fontSize: '0.64rem', fontWeight: 800, color: brand.selectedInk, bgcolor: brand.selectedBg, border: `1px solid ${brand.border}` }}>v1.10</Box>
           <Stack direction="row" spacing={2.4} sx={{ display: { xs: 'none', lg: 'flex' }, mr: 2 }}>
             {[
               ['#features', 'امکانات'], ['#governance', 'حکمرانی'], ['#welfare', 'مرکز رفاه'],
@@ -558,7 +558,7 @@ export default function IntroPage() {
             </Box>
             <Box sx={{ flex: '1 1 300px' }}>
               <Typography sx={{ fontWeight: 800, fontSize: { xs: '1.15rem', md: '1.35rem' }, mb: 0.6 }}>
-                بازار برج روی گوشی شما — نسخهٔ اندروید v1.8.0
+                بازار برج روی گوشی شما — نسخهٔ اندروید v1.8.0 (ویژگی‌های ۱٫۱۰ از سرور می‌آید)
               </Typography>
               <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.88)', lineHeight: 2 }}>
                 اپ رسمی اندروید، مستقیم به همین سامانه وصل می‌شود؛ همهٔ امکانات تازه (حکمرانی، مرکز اختلاف، رفاه)
