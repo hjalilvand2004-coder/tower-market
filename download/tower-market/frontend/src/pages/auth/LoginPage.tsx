@@ -7,6 +7,7 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import EditRounded from '@mui/icons-material/EditRounded'
+import AndroidRounded from '@mui/icons-material/AndroidRounded'
 import LockPersonRounded from '@mui/icons-material/LockPersonRounded'
 import PhoneIphoneRounded from '@mui/icons-material/PhoneIphoneRounded'
 import ShieldRounded from '@mui/icons-material/ShieldRounded'
@@ -18,8 +19,11 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../state/auth'
 
-const MINT = '#a78bfa'
-const CTA_GRADIENT = 'linear-gradient(135deg, #a78bfa 0%, #d946ef 55%, #f472b6 100%)'
+const MINT = '#c4b5fd'
+const CTA_GRADIENT = 'linear-gradient(135deg, #8b5cf6 0%, #d946ef 55%, #f472b6 100%)'
+const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.7.0/TowerMarket-Mobile-1.7.0.apk'
+const TXT = 'rgba(248,250,252,0.88)'        // متن اصلی روی تیره — پررنگ
+const TXT_SUB = 'rgba(226,232,240,0.78)'    // متن فرعی — خوانا و زنده
 
 /* ---------- ورودی کد شش‌خانه‌ای ---------- */
 function OtpBoxes({ value, onChange, disabled, autoFocus }: {
@@ -72,12 +76,12 @@ function OtpBoxes({ value, onChange, disabled, autoFocus }: {
           sx={{
             width: { xs: 42, sm: 48 }, height: { xs: 52, sm: 58 }, textAlign: 'center',
             fontSize: { xs: 22, sm: 26 }, fontWeight: 800, fontFamily: 'Vazirmatn, sans-serif',
-            color: '#ecfdf5', borderRadius: '14px', outline: 'none', caretColor: MINT,
-            bgcolor: c ? 'rgba(167,139,250,0.10)' : 'rgba(255,255,255,0.05)',
-            border: '1.5px solid', borderColor: c ? 'rgba(167,139,250,0.75)' : 'rgba(255,255,255,0.14)',
+            color: '#ffffff', borderRadius: '14px', outline: 'none', caretColor: MINT,
+            bgcolor: c ? 'rgba(196,181,253,0.16)' : 'rgba(255,255,255,0.07)',
+            border: '1.5px solid', borderColor: c ? 'rgba(196,181,253,0.9)' : 'rgba(255,255,255,0.26)',
             transition: 'all .18s ease', '&:focus': {
-              borderColor: MINT, bgcolor: 'rgba(167,139,250,0.12)',
-              boxShadow: '0 0 0 4px rgba(45,212,191,0.14)',
+              borderColor: MINT, bgcolor: 'rgba(196,181,253,0.16)',
+              boxShadow: '0 0 0 4px rgba(196,181,253,0.22)',
             },
             '&:disabled': { opacity: 0.45 },
           }}
@@ -235,15 +239,15 @@ export default function LoginPage() {
 
   const fieldSx = {
     '& .MuiOutlinedInput-root': {
-      borderRadius: '16px', bgcolor: 'rgba(255,255,255,0.055)',
-      '&:hover': { bgcolor: 'rgba(255,255,255,0.09)' },
-      '&.Mui-focused': { bgcolor: 'rgba(255,255,255,0.09)', boxShadow: 'none' },
-      '& fieldset': { borderColor: 'rgba(255,255,255,0.14)' },
-      '&:hover fieldset': { borderColor: 'rgba(167,139,250,0.5)' },
+      borderRadius: '16px', bgcolor: 'rgba(255,255,255,0.08)',
+      '&:hover': { bgcolor: 'rgba(255,255,255,0.12)' },
+      '&.Mui-focused': { bgcolor: 'rgba(255,255,255,0.12)', boxShadow: 'none' },
+      '& fieldset': { borderColor: 'rgba(255,255,255,0.26)' },
+      '&:hover fieldset': { borderColor: 'rgba(196,181,253,0.7)' },
       '&.Mui-focused fieldset': { borderColor: MINT, borderWidth: '1.5px' },
     },
-    '& .MuiInputBase-input': { color: '#f8fafc', fontSize: '1.05rem' },
-    '& .MuiInputLabel-root': { color: 'rgba(248,250,252,0.55)' },
+    '& .MuiInputBase-input': { color: '#ffffff', fontSize: '1.05rem', fontWeight: 600 },
+    '& .MuiInputLabel-root': { color: TXT_SUB, fontWeight: 600 },
     '& .MuiInputLabel-root.Mui-focused': { color: MINT },
   } as const
 
@@ -287,9 +291,9 @@ export default function LoginPage() {
           <Stack direction="row" alignItems="center" spacing={1.2}>
             <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: 0.3 }}>بازار برج</Typography>
             <Box sx={{
-              px: 1.1, py: 0.3, borderRadius: 10, fontSize: '0.68rem', fontWeight: 700,
-              color: MINT, bgcolor: 'rgba(167,139,250,0.10)', border: '1px solid rgba(167,139,250,0.25)',
-            }}>v1.5</Box>
+            px: 1.1, py: 0.3, borderRadius: 10, fontSize: '0.68rem', fontWeight: 700,
+            color: '#ffffff', bgcolor: 'rgba(167,139,250,0.25)', border: '1px solid rgba(196,181,253,0.5)',
+          }}>v1.7</Box>
           </Stack>
         </Stack>
 
@@ -298,8 +302,11 @@ export default function LoginPage() {
             onSubmit={(e) => { e.preventDefault(); void requestOtp() }}
             sx={{ animation: 'rise .4s ease both' }}>
             <Box sx={{ textAlign: 'center' }}>
-              <Typography variant="h6" fontWeight={800}>سلام همسایه! 👋</Typography>
-              <Typography variant="body2" sx={{ color: 'rgba(248,250,252,0.62)', mt: 0.6, lineHeight: 1.9 }}>
+              <Typography variant="h6" fontWeight={800} sx={{
+                background: 'linear-gradient(135deg, #e9d5ff 0%, #f0abfc 55%, #fda4af 100%)',
+                WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
+              }}>سلام همسایه! 👋</Typography>
+              <Typography variant="body2" sx={{ color: TXT_SUB, mt: 0.8, lineHeight: 1.9, fontWeight: 500 }}>
                 شمارهٔ موبایلت را بزن؛ رمز ورود یک‌بارمصرف برایت می‌فرستیم.
               </Typography>
             </Box>
@@ -353,21 +360,35 @@ export default function LoginPage() {
                   <Box sx={{
                     width: 34, height: 34, borderRadius: '12px', display: 'flex',
                     alignItems: 'center', justifyContent: 'center',
-                    bgcolor: 'rgba(94,234,212,0.08)', border: '1px solid rgba(167,139,250,0.16)',
+                    bgcolor: 'rgba(196,181,253,0.12)', border: '1px solid rgba(196,181,253,0.3)',
                     '& svg': { fontSize: 17, color: MINT },
                   }}>{t.icon}</Box>
-                  <Typography variant="caption" sx={{ color: 'rgba(248,250,252,0.55)', fontSize: '0.64rem', textAlign: 'center' }}>
+                  <Typography variant="caption" sx={{ color: TXT_SUB, fontSize: '0.66rem', fontWeight: 600, textAlign: 'center' }}>
                     {t.label}
                   </Typography>
                 </Stack>
               ))}
             </Stack>
 
+            {/* نصب نسخهٔ اندروید */}
+            <Button
+              variant="outlined" size="large" href={APK_URL} target="_blank" rel="noopener"
+              startIcon={<AndroidRounded />}
+              sx={{
+                borderRadius: '16px', py: 1.35, fontWeight: 800, fontSize: '0.95rem',
+                color: '#ffffff', borderColor: 'rgba(196,181,253,0.55)',
+                bgcolor: 'rgba(255,255,255,0.05)',
+                '&:hover': { borderColor: MINT, bgcolor: 'rgba(196,181,253,0.14)', transform: 'translateY(-1px)' },
+                transition: 'all .2s ease',
+              }}>
+              نصب نسخهٔ اندروید (APK v1.7.0)
+            </Button>
+
             {/* ورود آزمایشی با نقش‌ها */}
             <Box sx={{
               pt: 2.2, mt: 0.6, borderTop: '1px dashed rgba(255,255,255,0.12)',
             }}>
-              <Typography variant="caption" sx={{ color: 'rgba(248,250,252,0.5)', display: 'block', mb: 1.3, textAlign: 'center' }}>
+              <Typography variant="caption" sx={{ color: TXT_SUB, display: 'block', mb: 1.3, textAlign: 'center', fontWeight: 600 }}>
                 ورود آزمایشی برای تست سامانه — با هر نقش
               </Typography>
               <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, justifyContent: 'center' }}>
@@ -408,7 +429,7 @@ export default function LoginPage() {
             <Box sx={{ textAlign: 'center' }}>
               <Typography variant="h6" fontWeight={800}>کد ۶ رقمی را وارد کن</Typography>
               <Stack direction="row" alignItems="center" justifyContent="center" spacing={1} sx={{ mt: 0.8 }}>
-                <Typography variant="body2" sx={{ color: 'rgba(248,250,252,0.62)' }} dir="ltr">
+                <Typography variant="body2" sx={{ color: TXT_SUB, fontWeight: 600 }} dir="ltr">
                   {phone}
                 </Typography>
                 <Box
@@ -511,14 +532,14 @@ export default function LoginPage() {
         )}
 
         <Typography variant="caption" sx={{
-          display: 'block', textAlign: 'center', mt: 3, color: 'rgba(248,250,252,0.35)',
+          display: 'block', textAlign: 'center', mt: 3, color: TXT_SUB, fontWeight: 500,
         }}>
           با ورود، شرایط عضویت و قوانین بازار برج را می‌پذیرید.
         </Typography>
         <Typography variant="caption" component="a" href="/intro"
-          sx={{ display: 'block', textAlign: 'center', mt: 1, color: MINT, textDecoration: 'none',
-                fontWeight: 700, cursor: 'pointer', '&:hover': { opacity: 0.8 } }}>
-          آشنایی با سامانهٔ رفاهی برج و نحوهٔ کار ←
+          sx={{ display: 'block', textAlign: 'center', mt: 1.2, color: '#f0abfc', textDecoration: 'none',
+                fontWeight: 800, cursor: 'pointer', '&:hover': { opacity: 0.85, textUnderlineOffset: 4 } }}>
+          آشنایی با بازار برج، حکمرانی و مرکز رفاه ←
         </Typography>
       </Box>
     </Box>

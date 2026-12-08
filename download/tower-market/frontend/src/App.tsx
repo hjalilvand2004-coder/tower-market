@@ -84,18 +84,12 @@ function Guard({ children, role, requireMarket = false }: { children: React.Reac
   return <>{children}</>
 }
 
-function HomeRedirect() {
-  const { user, loading, memberships, activeMarketId } = useAuth()
-  if (!loading && !user) return <Navigate to="/login" replace />
-  if (!loading) {
-    const actives = memberships.filter((m) => m.status === 'active')
-    if (actives.length === 0) return <Navigate to="/join" replace />
-    if (!actives.some((m) => m.market_id === activeMarketId)) {
-      return <AutoSelect><Navigate to="/market" replace /></AutoSelect>
-    }
-    return <Navigate to="/market" replace />
-  }
-  return <LoadingBox />
+/** ورودی ریشه: کاربر واردشده → فروشگاه؛ مهمان → صفحهٔ معرفی جامع (لندینگ) */
+function PublicEntry() {
+  const { user, loading } = useAuth()
+  if (loading) return <LoadingBox />
+  if (user) return <Navigate to="/market" replace />
+  return <IntroPage />
 }
 
 function Denied({ message }: { message?: string }) {
@@ -118,6 +112,10 @@ import AdminGovernancePage from './pages/admin/AdminGovernancePage'
 
 export const router = createBrowserRouter([
   {
+    path: '/',
+    element: <PublicEntry />,
+  },
+  {
     path: '/login',
     element: <LoginPage />,
   },
@@ -128,7 +126,6 @@ export const router = createBrowserRouter([
   {
     element: <Guard><Layout /></Guard>,
     children: [
-      { path: '/', element: <HomeRedirect /> },
       { path: '/join', element: <JoinPage /> },
       { path: '/profile', element: <ProfilePage /> },
       { path: '/notifications', element: <NotificationsPage /> },

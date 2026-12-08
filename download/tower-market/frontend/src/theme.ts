@@ -41,7 +41,7 @@ const PALETTES = {
     paperGlass: 'rgba(255,255,255,0.82)',
     paperGlassSoft: 'rgba(255,255,255,0.60)',
     ink: '#0f172a',
-    inkSecondary: '#64748b',
+    inkSecondary: '#55627a',
     divider: 'rgba(15,23,42,0.10)',
     border: 'rgba(15,23,42,0.12)',
     starGlow1: 'rgba(124,58,237,0.09)',
@@ -64,7 +64,7 @@ const PALETTES = {
     paperGlass: 'rgba(255,255,255,0.06)',
     paperGlassSoft: 'rgba(255,255,255,0.04)',
     ink: '#f8fafc',
-    inkSecondary: '#94a3b8',
+    inkSecondary: '#a9b7cf',
     divider: 'rgba(255,255,255,0.10)',
     border: 'rgba(255,255,255,0.12)',
     starGlow1: 'rgba(167,139,250,0.15)',
@@ -122,19 +122,21 @@ export function buildTheme(mode: ThemeMode) {
       },
       typography: {
         fontFamily: '"Vazirmatn", "Segoe UI", Tahoma, sans-serif',
-        h3: { fontWeight: 700, letterSpacing: -0.3 },
-        h4: { fontWeight: 700, letterSpacing: -0.2 },
-        h5: { fontWeight: 700, letterSpacing: -0.1 },
-        h6: { fontWeight: 700, letterSpacing: -0.1 },
+        h1: { fontWeight: 800, letterSpacing: -0.4 },
+        h2: { fontWeight: 800, letterSpacing: -0.3 },
+        h3: { fontWeight: 800, letterSpacing: -0.3 },
+        h4: { fontWeight: 800, letterSpacing: -0.2 },
+        h5: { fontWeight: 800, letterSpacing: -0.1 },
+        h6: { fontWeight: 800, letterSpacing: -0.1 },
         subtitle1: { fontWeight: 600, lineHeight: 1.7 },
-        subtitle2: { fontWeight: 600 },
-        body1: { lineHeight: 1.9, fontSize: '0.92rem' },
-        body2: { lineHeight: 1.85, fontSize: '0.84rem', fontWeight: 400 },
-        button: { fontWeight: 600, textTransform: 'none', letterSpacing: 0.1 },
+        subtitle2: { fontWeight: 700 },
+        body1: { lineHeight: 1.95, fontSize: '0.93rem' },
+        body2: { lineHeight: 1.9, fontSize: '0.85rem', fontWeight: 400 },
+        button: { fontWeight: 700, textTransform: 'none', letterSpacing: 0.15 },
         overline: { fontWeight: 700, letterSpacing: 1.2 },
-        caption: { fontWeight: 500, fontSize: '0.72rem' },
+        caption: { fontWeight: 600, fontSize: '0.73rem', lineHeight: 1.8 },
       },
-      shape: { borderRadius: 12 },
+      shape: { borderRadius: 13 },
       components: {
         MuiCssBaseline: {
           styleOverrides: {
@@ -180,7 +182,7 @@ export function buildTheme(mode: ThemeMode) {
         MuiButton: {
           defaultProps: { disableElevation: true },
           styleOverrides: {
-            root: { borderRadius: 12, paddingInline: 18, paddingBlock: 7, fontSize: '0.85rem', transition: 'all .25s cubic-bezier(.4,0,.2,1)' },
+            root: { borderRadius: 13, paddingInline: 19, paddingBlock: 7.5, fontSize: '0.86rem', transition: 'all .25s cubic-bezier(.4,0,.2,1)' },
             containedPrimary: {
               backgroundImage: grad,
               boxShadow: '0 4px 18px rgba(124,58,237,0.35)',
@@ -196,7 +198,7 @@ export function buildTheme(mode: ThemeMode) {
           defaultProps: { elevation: 0 },
           styleOverrides: {
             root: {
-              borderRadius: 16,
+              borderRadius: 18,
               border: `1px solid ${p.border}`,
               background: p.paperGlass,
               backdropFilter: 'blur(20px) saturate(1.3)',
