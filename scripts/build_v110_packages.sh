@@ -22,6 +22,8 @@ W=winpkg/TowerMarket-Portable-Windows
 rm -rf "$W/app" "$W/frontend_dist"
 cp -r "$SRC/backend/app" "$W/app"
 cp -r "$SRC/frontend/dist" "$W/frontend_dist"
+cp "$SRC/backend/START-WINDOWS.bat" "$W/START-WINDOWS.bat"     # لانچر مقاوم v1.12.1
+cp "$SRC/backend/README-RUN-FIRST.txt" "$W/README-RUN-FIRST.txt"  # راهنمای اجرا
 mkdir -p "$W/data"
 cd winpkg && zip -qr "$OUT/TowerMarket-Portable-Windows.zip" TowerMarket-Portable-Windows && cd ..
 echo "win: $(du -h "$OUT/TowerMarket-Portable-Windows.zip" | cut -f1)"
