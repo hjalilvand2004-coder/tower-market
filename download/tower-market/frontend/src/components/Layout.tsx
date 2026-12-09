@@ -19,6 +19,9 @@ import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme as useMuiTheme } from '@mui/material/styles'
 import AccountBalanceWalletRounded from '@mui/icons-material/AccountBalanceWalletRounded'
+import AccountTreeRounded from '@mui/icons-material/AccountTreeRounded'
+import AutoModeRounded from '@mui/icons-material/AutoModeRounded'
+import RequestPageRounded from '@mui/icons-material/RequestPageRounded'
 import AccountCircle from '@mui/icons-material/AccountCircle'
 import Dashboard from '@mui/icons-material/Dashboard'
 import DarkModeRounded from '@mui/icons-material/DarkModeRounded'
@@ -78,6 +81,7 @@ export default function Layout() {
   const isAdmin = marketRoles.includes('market_admin')
   const isSeller = marketRoles.includes('seller')
   const isAgent = marketRoles.includes('delivery_agent')
+  const isFinance = marketRoles.includes('finance_officer')  // حسابدار برج (v1.11)
 
   const doLogout = () => { logout(); navigate('/login') }
 
@@ -91,6 +95,7 @@ export default function Layout() {
         { to: '/orders', label: 'سفارش‌های من', icon: <ShoppingBag /> },
         { to: '/cart', label: 'سبد خرید', icon: <ShoppingCart /> },
         { to: '/wallet', label: 'کیف پول و اعتبار', icon: <AccountBalanceWalletRounded /> },
+        { to: '/my-charges', label: 'شارژ ماهانهٔ من', icon: <RequestPageRounded /> },
         { to: '/charter', label: 'منشور و مقررات', icon: <Gavel /> },
         { to: '/disputes', label: 'مرکز اختلاف', icon: <Balance /> },
         { to: '/welfare', label: 'مرکز رفاه و خرید تجمیعی', icon: <VolunteerActivism /> },
@@ -113,6 +118,13 @@ export default function Layout() {
         ...(isAgent ? [{ to: '/agent', label: 'تحویل‌های من', icon: <ShoppingBag /> }] : []),
       ],
     },
+    ...((isFinance || isAdmin) ? [{
+      title: 'حسابداری برج',
+      items: [
+        { to: '/finance', label: 'مالی برج', icon: <AccountTreeRounded /> },
+        { to: '/charges-admin', label: 'شارژ ماهانهٔ برج', icon: <AutoModeRounded /> },
+      ] as NavItem[],
+    }] : []),
     ...(isAdmin ? [{
       title: 'مدیریت برج',
       items: [
@@ -227,7 +239,7 @@ export default function Layout() {
           </ListItemButton>
         </List>
         <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', mt: 1.5, color: 'text.secondary', opacity: 0.75 }}>
-          نسخهٔ ۱٫۱۰ — بازار برج
+          نسخهٔ ۱٫۱۱ — بازار برج
         </Typography>
       </Box>
     </Box>
@@ -260,7 +272,7 @@ export default function Layout() {
               display: { xs: 'none', sm: 'inline-flex' }, px: 0.9, py: 0.25, borderRadius: 8,
               fontSize: '0.62rem', fontWeight: 800, color: brand.selectedInk,
               bgcolor: brand.selectedBg, border: `1px solid ${brand.border}`,
-            }}>v1.10</Box>
+            }}>v1.11</Box>
           </Stack>
           {activeMarket && (
             <Chip size="small" sx={{

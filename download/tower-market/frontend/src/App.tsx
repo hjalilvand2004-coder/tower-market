@@ -20,6 +20,9 @@ import OrderDetail from './pages/buyer/OrderDetail'
 import NotificationsPage from './pages/buyer/NotificationsPage'
 import ProfilePage from './pages/buyer/ProfilePage'
 import WalletPage from './pages/buyer/WalletPage'
+import MyChargesPage from './pages/finance/MyChargesPage'
+import ChargesAdminPage from './pages/finance/ChargesAdminPage'
+import FinancePage from './pages/finance/FinancePage'
 
 import SellerPanel from './pages/seller/SellerPanel'
 import ApplyPage from './pages/seller/ApplyPage'
@@ -49,7 +52,9 @@ function AutoSelect({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
-function Guard({ children, role, requireMarket = false }: { children: React.ReactNode; role?: string; requireMarket?: boolean }) {
+function Guard({ children, role, anyRole, requireMarket = false }: {
+  children: React.ReactNode; role?: string; anyRole?: string[]; requireMarket?: boolean
+}) {
   const { user, loading, activeMarket, rolesForMarket, memberships } = useAuth()
   const location = useLocation()
 
@@ -74,7 +79,10 @@ function Guard({ children, role, requireMarket = false }: { children: React.Reac
     if (!activeMarket) {
       return <AutoSelect><LoadingBox /></AutoSelect>
     }
-    if (role && !rolesForMarket(activeMarket.market_id).includes(role)) {
+    const userRoles = rolesForMarket(activeMarket.market_id)
+    const roleDenied = role && !userRoles.includes(role)
+    const anyRoleDenied = anyRole && !anyRole.some((r) => userRoles.includes(r))
+    if (roleDenied || anyRoleDenied) {
       return (
         <PageContainer>
           <EmptyBox title="این بخش برای نقش فعال شما فعال نیست" hint="نقش‌ها پس از تأیید مدیریت برج به شما اضافه می‌شود." />
@@ -155,6 +163,11 @@ export const router = createBrowserRouter([
 
       // کیف پول و اعتبار (نسخهٔ ۱٫۱۰)
       { path: '/wallet', element: <Guard requireMarket><WalletPage /></Guard> },
+
+      // شارژ ماهانهٔ ساختمان و مالی برج (نسخهٔ ۱٫۱۱)
+      { path: '/my-charges', element: <Guard requireMarket><MyChargesPage /></Guard> },
+      { path: '/charges-admin', element: <Guard requireMarket anyRole={['market_admin', 'finance_officer']}><ChargesAdminPage /></Guard> },
+      { path: '/finance', element: <Guard requireMarket anyRole={['market_admin', 'finance_officer']}><FinancePage /></Guard> },
 
       // فروشنده
       { path: '/seller', element: <Guard role="seller" requireMarket><SellerPanel /></Guard> },

@@ -342,6 +342,7 @@ class WalletTxKind(StrEnum):
     credit_purchase = "credit_purchase"  # خرید اعتباری (مصرف سقف اعتبار)
     repay = "repay"                    # بازپرداخت اعتبار از موجودی
     refund_in = "refund_in"            # بازگشت وجه به کیف پول
+    charge = "charge"                  # پرداخت شارژ ماهانهٔ ساختمان (نسخهٔ ۱٫۱۱)
     admin_adjust = "admin_adjust"      # اصلاح دستی با دلیل و مجوز
 
 
@@ -350,3 +351,38 @@ class TopupStatus(StrEnum):
     success = "success"
     failed = "failed"
     expired = "expired"
+
+
+# ── شارژ ماهانهٔ ساختمان و مالی برج — نسخهٔ ۱٫۱۱ ──
+
+class TariffMode(StrEnum):
+    fixed = "fixed"      # مبلغ ثابت ماهانه برای باند متراژ
+    per_m2 = "per_m2"    # مبلغ به‌ازای هر متر مربع
+
+
+class AssessmentStatus(StrEnum):
+    unpaid = "unpaid"        # پرداخت‌نشده
+    partial = "partial"      # پرداخت جزئی
+    paid = "paid"            # تسویه‌شده
+    void = "void"            # ابطال‌شده (با دلیل)
+
+
+class ChargeSource(StrEnum):
+    auto = "auto"        # تولید خودکار طبق زمان‌بندی
+    manual = "manual"    # صدور دستی مدیر/حسابدار
+
+
+class ChargeMethod(StrEnum):
+    wallet = "wallet"
+    gateway = "gateway"
+    cash = "cash"        # ثبت نقدی توسط حسابدار/مدیر
+
+
+class FinanceKind(StrEnum):
+    expense = "expense"  # هزینه
+    income = "income"    # درآمد
+
+
+class EntryStatus(StrEnum):
+    active = "active"
+    void = "void"        # ابطال با دلیل و ممیزی

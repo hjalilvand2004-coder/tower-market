@@ -92,6 +92,22 @@ def require_delivery_agent(market_id: int = Path(...), db: Session = Depends(get
     return ra
 
 
+def require_finance_officer(market_id: int = Path(...), db: Session = Depends(get_db),
+                            user: User = Depends(get_current_user)):
+    """مدیر برج یا حسابدار (مسئول مالی) — برای شارژ ماهانه و مالی برج."""
+    if user.is_super_admin:
+        return RoleAssignment(user_id=user.id, role=MarketRole.market_admin)
+    ra = db.query(RoleAssignment).filter(
+        RoleAssignment.market_id == market_id,
+        RoleAssignment.user_id == user.id,
+        RoleAssignment.role.in_([MarketRole.market_admin, "finance_officer"]),
+        RoleAssignment.is_active == True,  # noqa: E712
+    ).first()
+    if ra is None:
+        raise PermissionDenied("این عملیات نیازمند نقش مدیر برج یا حسابدار است")
+    return ra
+
+
 class Pagination:
     def __init__(self, page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100)):
         self.page = page

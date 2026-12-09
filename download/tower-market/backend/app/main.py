@@ -56,7 +56,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=s.app_name,
         description="بازار خصوصی ساکنان برج متصل به سامانهٔ مدیریت زنجیرهٔ تأمین",
-        version="1.10.0",
+        version="1.11.0",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
         redoc_url=None,
@@ -112,7 +112,7 @@ async def _background_jobs(stop: asyncio.Event) -> None:
     در مقیاس بالا: جایگزین با Celery Beat (همان توابع سرویس از کرون صدا زده می‌شود).
     """
     from app.core.db import SessionLocal
-    from app.services import integration_service, order_service
+    from app.services import charge_service, integration_service, order_service
 
     loop = asyncio.get_running_loop()
     while not stop.is_set():
@@ -127,6 +127,7 @@ async def _background_jobs(stop: asyncio.Event) -> None:
             def _run() -> None:
                 order_service.expire_unpaid_orders(db)
                 integration_service.dispatch_outbox(db)
+                charge_service.auto_generate_due(db)  # تولید خودکار شارژ ماهانهٔ برج‌ها (v1.11)
                 db.commit()
             await loop.run_in_executor(None, _run)
         except Exception:  # noqa: BLE001 — خطای job نباید فرآیند را بیندازد

@@ -1,7 +1,7 @@
 """تجمیع همهٔ مسیرهای API نسخهٔ ۱."""
 from fastapi import APIRouter
 
-from app.api.v1 import (admin, agent, auth, cart, disputes, governance, integrations, markets,
+from app.api.v1 import (admin, agent, auth, cart, charges, disputes, governance, integrations, markets,
                         me, misc, orders, payments, progression, reputation, seller, superadmin,
                         surveys, wallet, welfare)
 
@@ -25,3 +25,4 @@ api_router.include_router(reputation.router)
 api_router.include_router(progression.router)
 api_router.include_router(surveys.router)
 api_router.include_router(wallet.router)
+api_router.include_router(charges.router)

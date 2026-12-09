@@ -49,6 +49,7 @@ class Unit(Base):
     market_id: Mapped[int] = mapped_column(ForeignKey("markets.id"), index=True, nullable=False)
     unit_number: Mapped[str] = mapped_column(String(30), nullable=False)  # شماره واحد
     block: Mapped[str | None] = mapped_column(String(50))
+    area_m2: Mapped[int | None] = mapped_column(Integer)  # متراژ بر حسب متر مربع (پایهٔ محاسبهٔ شارژ)
 
 
 class Membership(Base, TimestampMixin):

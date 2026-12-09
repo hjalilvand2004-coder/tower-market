@@ -1,12 +1,14 @@
 """ثبت همهٔ مدل‌ها در متادیتا — import این ماژول کافی است."""
 from app.models.approval import ApprovalRequest
+from app.models.charges import (ChargeAssessment, ChargePayment, ChargeSchedule, ChargeTariff,
+                               FinanceAccount, FinanceEntry)
 from app.models.audit import AuditLog
 from app.models.cart import Cart, CartItem
 from app.models.catalog import Offer, OfferVersion, Product, ProductReview, ProductVariant
 from app.models.comms import Dispute, Notification
 from app.models.delivery import Delivery
 from app.models.enums import (  # noqa: F401 — دسترسی راحت
-    AppealStatus, ApprovalStatus, ApprovalType, CapabilityKey, CartStatus, CaseCategory,
+    AssessmentStatus, AppealStatus, ApprovalStatus, ApprovalType, CapabilityKey, CartStatus, CaseCategory, ChargeMethod, ChargeSource, EntryStatus, FinanceKind,
     CasePriority, CaseStatus, DeliveryMethod, DeliveryStatus, DisputeStatus, FeedbackStatus,
     FollowupStatus, IntegrationDirection, IntegrationEventStatus, LedgerAccount, MarketRole,
     MarketRoleExtended, MembershipStatus, MessageTemplate, ModerationActionType,
@@ -14,7 +16,7 @@ from app.models.enums import (  # noqa: F401 — دسترسی راحت
     PromotionStatus, RefundStatus, ReputationDimension, ReservationStatus, RestrictionStatus,
     ScoreStatus, SellerLevel, SellerOrderStatus, SellerProfileStatus, SettlementStatus,
     SurveyConfidentiality, SurveyKind, SurveyQuestionType, SurveyStatus, SupplyItemStatus, SupplySource,
-    TopupStatus, WalletStatus, WalletTxKind, WelfareCampaignStatus,
+    TariffMode, TopupStatus, WalletStatus, WalletTxKind, WelfareCampaignStatus,
 )
 from app.models.governance import (
     CampaignCommitment, CaseAppeal, CaseAssignment, CaseDecision, CaseEvidence,
@@ -58,4 +60,6 @@ __all__ = [
     "Survey", "SurveyBallot", "SurveyEligibleVoter", "SurveyFollowupAction",
     "SurveyParticipation", "SurveyQuestion", "SurveyResponse", "SurveyResultSnapshot",
     "WalletAccount", "WalletTopup", "WalletTransaction",
+    "ChargeTariff", "ChargeSchedule", "ChargeAssessment", "ChargePayment",
+    "FinanceAccount", "FinanceEntry",
 ]

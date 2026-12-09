@@ -283,7 +283,7 @@ export default function IntroPage() {
             <VerifiedUserRounded />
           </Box>
           <Typography sx={{ fontWeight: 800, fontSize: '1rem' }}>بازار برج</Typography>
-          <Box sx={{ px: 0.9, py: 0.25, borderRadius: 8, fontSize: '0.64rem', fontWeight: 800, color: brand.selectedInk, bgcolor: brand.selectedBg, border: `1px solid ${brand.border}` }}>v1.10</Box>
+          <Box sx={{ px: 0.9, py: 0.25, borderRadius: 8, fontSize: '0.64rem', fontWeight: 800, color: brand.selectedInk, bgcolor: brand.selectedBg, border: `1px solid ${brand.border}` }}>v1.11</Box>
           <Stack direction="row" spacing={2.4} sx={{ display: { xs: 'none', lg: 'flex' }, mr: 2 }}>
             {[
               ['#features', 'امکانات'], ['#governance', 'حکمرانی'], ['#welfare', 'مرکز رفاه'],

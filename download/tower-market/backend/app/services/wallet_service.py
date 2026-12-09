@@ -33,6 +33,7 @@ KIND_LABELS_FA = {
     WalletTxKind.credit_purchase: "خرید اعتباری",
     WalletTxKind.repay: "بازپرداخت اعتبار",
     WalletTxKind.refund_in: "بازگشت وجه به کیف پول",
+    WalletTxKind.charge: "پرداخت شارژ ساختمان",
     WalletTxKind.admin_adjust: "اصلاح دستی مدیر",
 }
 
@@ -254,6 +255,40 @@ def receive_refund(db: Session, payment: Payment, amount_rials: int) -> None:
         title="بازگشت وجه به کیف پول",
         body=f"مبلغ {amount_rials:,} ریال به کیف پول شما بازگشت داده شد.")
     db.flush()
+
+
+def spend_from_balance(db: Session, market_id: int, actor: User, *, amount_rials: int,
+                       kind: str, note: str | None = None) -> dict:
+    """برداشت از موجودی نقدی کیف پول (بدون اعتبار) — اتمیک؛ برای پرداخت شارژ و غیره.
+
+    اگر موجودی کافی نباشد یا کیف منجمد باشد هیچ تغییری ثبت نمی‌شود.
+    """
+    wallet = get_or_create_wallet(db, market_id, actor.id)
+    if wallet.status != WalletStatus.active:
+        raise Conflict("کیف پول شما موقتاً منجمد است؛ با مدیریت برج تماس بگیرید")
+    if amount_rials <= 0:
+        raise ValidationError("مبلغ نامعتبر است")
+    res = db.execute(
+        update(WalletAccount)
+        .where(WalletAccount.id == wallet.id,
+               WalletAccount.balance_rials >= amount_rials,
+               WalletAccount.status == WalletStatus.active)
+        .values(balance_rials=WalletAccount.balance_rials - amount_rials)
+    )
+    db.flush()
+    if res.rowcount == 0:
+        raise Conflict("موجودی کیف پول کافی نیست — ابتدا شارژ کنید")
+    db.refresh(wallet)
+    tx = WalletTransaction(
+        market_id=market_id, wallet_id=wallet.id, kind=kind, direction="out",
+        amount_rials=amount_rials, balance_after=wallet.balance_rials,
+        credit_used_after=wallet.credit_used_rials, note=note)
+    db.add(tx)
+    db.flush()
+    audit_service.log_action(db, action=f"wallet.spend.{kind}", market_id=market_id,
+                             actor=actor, entity_type="wallet_account", entity_id=wallet.id,
+                             after={"amount_rials": amount_rials, "kind": kind, "note": note})
+    return {"tx_id": tx.id, "balance_rials": wallet.balance_rials}
 
 
 # ── بازپرداخت اعتبار از موجودی ──

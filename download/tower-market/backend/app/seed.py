@@ -295,6 +295,97 @@ def seed() -> None:
                 amount_rials=_w.balance_rials, balance_after=_w.balance_rials,
                 credit_used_after=0, note="شارژ اولیهٔ کیف پول (دادهٔ نمایشی)"))
 
+        # ---------- شارژ ماهانه و مالی برج (نسخهٔ ۱٫۱۱) — دادهٔ نمایشی ----------
+        from app.core.jalali import period_label as _jl, previous_period as _prev
+        from app.models.charges import (ChargeAssessment, ChargeSchedule, ChargeTariff,
+                                        FinanceAccount, FinanceEntry)
+        from app.services import charge_service, finance_service
+
+        # متراژ واحدهای دمو + عضویت‌ها به واحد
+        unit3.area_m2, unit7.area_m2, unit12.area_m2 = 78, 105, 145
+        for _uid, _u in ((buyer1.id, unit3), (seller_user.id, unit7), (buyer2.id, unit12)):
+            _m = db.query(Membership).filter(
+                Membership.market_id == market.id, Membership.user_id == _uid).first()
+            if _m is not None:
+                _m.unit_id = _u.id
+
+        # تعرفه به تفکیک باند متراژ
+        for _t in (
+            ChargeTariff(market_id=market.id, title="واحد کوچک تا ۹۰ متر", mode="fixed",
+                         min_area_m2=0, max_area_m2=90, amount_rials=900_000,
+                         created_by_id=tower_admin.id),
+            ChargeTariff(market_id=market.id, title="واحد متوسط ۹۱ تا ۱۲۰ متر", mode="fixed",
+                         min_area_m2=91, max_area_m2=120, amount_rials=1_400_000,
+                         created_by_id=tower_admin.id),
+            ChargeTariff(market_id=market.id, title="واحد بزرگ بالای ۱۲۰ متر", mode="per_m2",
+                         min_area_m2=121, max_area_m2=None, amount_rials=12_000,
+                         created_by_id=tower_admin.id),
+        ):
+            db.add(_t)
+
+        # زمان‌بندی تولید خودکار: روز اول هر ماه، مهلت ۱۰ روز
+        _sched = ChargeSchedule(market_id=market.id, day_of_month=1, due_days=10,
+                                enabled=True, updated_by_id=tower_admin.id)
+        db.add(_sched)
+        db.flush()
+
+        # قبض دو دورهٔ اخیر + پرداخت‌های نمایشی
+        _cur = _jl()
+        _pre = _prev(_cur)
+        charge_service.generate_period(db, market.id, _pre, due_days=10, source="auto")
+        charge_service.generate_period(db, market.id, _cur, due_days=10, source="auto")
+        db.flush()
+        _unpaid_prev = db.query(ChargeAssessment).filter(
+            ChargeAssessment.market_id == market.id,
+            ChargeAssessment.period_label == _pre).all()
+        for _a in _unpaid_prev:
+            if _a.unit_id == unit3.id:  # واحد خریدار دمو: دورهٔ قبل پرداخت‌شده از کیف پول
+                _w = wallet_service.get_or_create_wallet(db, market.id, buyer1.id)
+                if _w.balance_rials >= _a.amount_rials:
+                    charge_service.pay_charge(db, _a, buyer1, method="wallet")
+        for _a in db.query(ChargeAssessment).filter(
+                ChargeAssessment.market_id == market.id,
+                ChargeAssessment.period_label == _cur).all():
+            if _a.unit_id == unit12.id:  # واحد ساکن دوم: دورهٔ جاری نقدی ثبت حسابدار
+                charge_service.register_cash_payment(db, tower_admin, _a,
+                                                     amount_rials=_a.amount_rials,
+                                                     note="پرداخت حضوری کارتخوان — دادهٔ نمایشی")
+
+        # سرفصل‌های هزینه‌ای و درآمدی + اسناد نمایشی
+        _accs = {
+            "maint": finance_service.create_account(db, market.id, tower_admin, kind="expense",
+                                                    name="نگهداری و تعمیرات"),
+            "elevator": finance_service.create_account(db, market.id, tower_admin, kind="expense",
+                                                       name="آسانسور و خدمات فنی"),
+            "clean": finance_service.create_account(db, market.id, tower_admin, kind="expense",
+                                                    name="نظافت و خدمات شهری"),
+            "utility": finance_service.create_account(db, market.id, tower_admin, kind="expense",
+                                                      name="آب و برق و گاز مشاع"),
+            "guard": finance_service.create_account(db, market.id, tower_admin, kind="expense",
+                                                    name="حقوق سرایدار و نگهبانی"),
+            "charge": finance_service.create_account(db, market.id, tower_admin, kind="income",
+                                                     name="شارژ ماهانه"),
+            "rent": finance_service.create_account(db, market.id, tower_admin, kind="income",
+                                                   name="اجارهٔ فضای مشترک"),
+            "deposit": finance_service.create_account(db, market.id, tower_admin, kind="income",
+                                                      name="سود سپردهٔ بانکی"),
+        }
+        from datetime import date as _date, timedelta as _td
+        _today = _date.today()
+        for _acc, _amt, _ttl in (
+                (_accs["guard"], 9_500_000, "حقوق مردانهٔ سرایدار"), 
+                (_accs["elevator"], 2_400_000, "قرارداد سرویس ماهانهٔ آسانسور"),
+                (_accs["clean"], 1_800_000, "قرارداد نظافت راه‌پله‌ها"),
+                (_accs["utility"], 2_100_000, "قبض برق مشاع ساختمان")):
+            finance_service.create_entry(db, market.id, tower_admin, account_id=_acc.id,
+                                         amount_rials=_amt, title=_ttl,
+                                         occurred_at=_today - _td(days=3), method="bank",
+                                         receipt_no=f"TR-{_amt // 1000}")
+        finance_service.create_entry(db, market.id, tower_admin, account_id=_accs["rent"].id,
+                                     amount_rials=5_000_000, title="اجارهٔ سالن اجتماعات — مراسم",
+                                     occurred_at=_today - _td(days=6), method="cash",
+                                     receipt_no="RC-1001")
+
         db.commit()
         print("دادهٔ دمو ساخته شد ✓  (کد عضویت برج: NGIN100)")
     finally:
