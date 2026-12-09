@@ -39,6 +39,7 @@ export interface Membership {
   status: 'pending' | 'active' | 'rejected' | 'suspended' | 'terminated'
   unit_number: string | null
   full_name: string | null
+  alias?: string | null
   requested_at: string
   note: string | null
 }

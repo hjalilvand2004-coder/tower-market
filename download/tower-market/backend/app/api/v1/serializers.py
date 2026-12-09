@@ -71,7 +71,7 @@ def serialize_membership(db: Session, m: Membership) -> dict:
         "id": m.id, "market_id": m.market_id, "market_name": market.name if market else None,
         "market_code": market.code if market else None,
         "status": m.status, "unit_number": unit.unit_number if unit else None,
-        "full_name": m.full_name, "requested_at": iso(m.requested_at),
+        "full_name": m.full_name, "alias": m.alias, "requested_at": iso(m.requested_at),
         "decided_at": iso(m.decided_at), "note": m.note,
     }
 
@@ -141,17 +141,13 @@ def seller_rating_stats(db: Session, seller_profile_id: int | None) -> dict | No
 
 
 def serialize_reviews(db: Session, reviews: list[ProductReview]) -> list[dict]:
-    """فهرست نظرها با نام نمایشی خریدار."""
-    user_ids = {r.buyer_id for r in reviews}
-    users = {}
-    if user_ids:
-        for u in db.query(User).filter(User.id.in_(user_ids)):
-            users[u.id] = u.full_name or f"کاربر {u.phone[-4:]}"
+    """فهرست نظرها با نام نمایشی خریدار — اولویت با اسم مستعار (v1.12)."""
+    from app.services import membership_service
     return [
         {
             "id": r.id, "rating": r.rating, "text": r.text,
             "offer_id": r.offer_id, "product_id": r.product_id,
-            "buyer_name": users.get(r.buyer_id, "ساکن برج"),
+            "buyer_name": membership_service.display_name(db, getattr(r, "market_id", None), r.buyer_id),
             "created_at": iso(r.created_at),
         }
         for r in reviews
@@ -227,6 +223,7 @@ def serialize_seller_order(db: Session, sub: SellerOrder, *, viewer: str = "sell
 
 
 def serialize_order(db: Session, order: Order, *, viewer: str = "buyer") -> dict:
+    from app.services import membership_service
     subs = db.query(SellerOrder).filter(SellerOrder.order_id == order.id).order_by(SellerOrder.id).all()
     payment = db.query(Payment).filter(Payment.order_id == order.id) \
         .order_by(Payment.id.desc()).first()
@@ -240,6 +237,7 @@ def serialize_order(db: Session, order: Order, *, viewer: str = "buyer") -> dict
         "total_rials": order.total_rials,
         "currency": order.currency,
         "buyer_note": order.buyer_note,
+        "buyer_display": membership_service.display_name(db, order.market_id, order.buyer_id),
         "buyer": serialize_user(db.get(User, order.buyer_id)) if viewer in ("seller", "admin") else None,
         "payment": {
             "id": payment.id, "status": payment.status, "amount_rials": payment.amount_rials,

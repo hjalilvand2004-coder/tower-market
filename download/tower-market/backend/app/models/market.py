@@ -61,6 +61,7 @@ class Membership(Base, TimestampMixin):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True, nullable=False)
     unit_id: Mapped[int | None] = mapped_column(ForeignKey("units.id"))
     full_name: Mapped[str | None] = mapped_column(String(120))  # snapshot هنگام درخواست
+    alias: Mapped[str | None] = mapped_column(String(60))       # اسم مستعار در خرید و فروش (v1.12)
     status: Mapped[str] = mapped_column(String(20), default=MembershipStatus.pending, nullable=False, index=True)
     requested_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime())

@@ -1,4 +1,4 @@
-/** پروفایل: مشخصات خودم + نقش‌ها + تنظیم PIN مدیر + دعوت به فروشندگی */
+/** پروفایل: مشخصات خودم + اسم مستعار خرید و فروش + نقش‌ها + تنظیم PIN مدیر + دعوت به فروشندگی */
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -7,7 +7,7 @@ import CardContent from '@mui/material/CardContent'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, ApiError } from '../../api/client'
 import type { RoleInfo, User } from '../../api/types'
@@ -17,8 +17,25 @@ import { useAuth } from '../../state/auth'
 
 export default function ProfilePage() {
   const { user, memberships, activeMarket, rolesForMarket } = useAuth()
+  const qc = useQueryClient()
   const [pin, setPin] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
+  const [alias, setAlias] = useState('')
+
+  const myMembership = activeMarket
+    ? memberships.find((m) => m.market_id === activeMarket.market_id)
+    : undefined
+
+  const setAliasMutation = useMutation({
+    mutationFn: () => api(`/markets/${activeMarket!.market_id}/me/alias`, { body: { alias } }),
+    onSuccess: () => {
+      setMsg('اسم مستعار ذخیره شد — در خرید و فروش با همین نام دیده می‌شوید ✓')
+      setAlias('')
+      qc.invalidateQueries({ queryKey: ['me-memberships'] })
+      qc.invalidateQueries({ queryKey: ['me-profile'] })
+    },
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : 'خطای شبکه'),
+  })
 
   const meQuery = useQuery({
     queryKey: ['me-profile'],
@@ -79,6 +96,33 @@ export default function ProfilePage() {
               </Button>
             </Stack>
             {msg && <Alert severity={msg.endsWith('✓') ? 'success' : 'error'} sx={{ mt: 2 }}>{msg}</Alert>}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* اسم مستعار در خرید و فروش (v1.12) */}
+      {activeMarket && myMembership?.status === 'active' && (
+        <Card sx={{ mt: 2, background: 'linear-gradient(135deg, rgba(139,92,246,0.10) 0%, rgba(236,72,153,0.07) 100%)',
+          border: '1px solid rgba(124,58,237,0.18)' }}>
+          <CardContent>
+            <Typography variant="subtitle1" sx={{ mb: 0.5 }}>اسم مستعار من در این برج</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.6 }}>
+              در سفارش‌ها و نظرات به‌جای نام واقعی‌تان با اسم مستعار دیده می‌شوید.
+            </Typography>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <TextField size="small" label="اسم مستعار (۲ تا ۴۰ نویسه)" value={alias}
+                onChange={(e) => setAlias(e.target.value)}
+                placeholder={myMembership.alias ?? 'مثلاً: همسایهٔ طبقهٔ دوم'} sx={{ flex: 1, minWidth: 200 }} />
+              <Button variant="contained" disabled={alias.trim().length < 2 || setAliasMutation.isPending}
+                onClick={() => setAliasMutation.mutate()}>
+                ذخیره
+              </Button>
+            </Stack>
+            {myMembership.alias && (
+              <Typography variant="caption" color="primary.main" sx={{ display: 'block', mt: 1, fontWeight: 700 }}>
+                مستعار فعلی: {myMembership.alias}
+              </Typography>
+            )}
           </CardContent>
         </Card>
       )}

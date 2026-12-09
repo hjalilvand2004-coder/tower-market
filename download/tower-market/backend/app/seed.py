@@ -278,7 +278,7 @@ def seed() -> None:
 
         # ---------- کیف پول و اعتبار (نسخهٔ ۱٫۱۰) — دادهٔ نمایشی ----------
         from app.models.wallet import WalletTransaction
-        from app.services import wallet_service
+        from app.services import membership_service, wallet_service
 
         _w_buyer1 = wallet_service.get_or_create_wallet(db, market.id, buyer1.id)
         _w_buyer1.credit_limit_rials = 2_000_000          # سقف خرید اعتباری دمو
@@ -385,6 +385,14 @@ def seed() -> None:
                                      amount_rials=5_000_000, title="اجارهٔ سالن اجتماعات — مراسم",
                                      occurred_at=_today - _td(days=6), method="cash",
                                      receipt_no="RC-1001")
+
+        # ---------- اسم مستعار + حسابدار دمو (نسخهٔ ۱٫۱۲) ----------
+        for _uid, _alias in ((buyer1.id, "همسایهٔ واحد ۳"), (seller_user.id, "فروشندهٔ کوچک برج"),
+                             (buyer2.id, "خانوادهٔ واحد ۱۲")):
+            membership_service.set_alias(db, market.id, user_id=_uid, alias=_alias,
+                                         actor=tower_admin)
+        db.add(RoleAssignment(market_id=market.id, user_id=buyer2.id,
+                              role="finance_officer", is_active=True, granted_by_id=tower_admin.id))
 
         db.commit()
         print("دادهٔ دمو ساخته شد ✓  (کد عضویت برج: NGIN100)")

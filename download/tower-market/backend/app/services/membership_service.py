@@ -1,6 +1,7 @@
 """عضویت برج‌محور: درخواست، تأیید/رد، تعلیق، خاتمه — خروج عضو دسترسی را قطع ولی سوابق را نگه می‌دارد."""
 from datetime import datetime
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.errors import Conflict, NotFound, ValidationError
@@ -147,3 +148,54 @@ def _grant_role(db: Session, market_id: int, user_id: int, role: MarketRole, gra
     else:
         ra.is_active = True
     db.flush()
+
+
+# ── اسم مستعار در خرید و فروش — نسخهٔ ۱٫۱۲ ──
+
+def _normalize_alias(db: Session, market_id: int, alias: str, exclude_user_id: int | None) -> str:
+    """پاکسازی و یکتایی اسم مستعار در هر برج."""
+    alias = (alias or "").strip()
+    if len(alias) < 2 or len(alias) > 40:
+        raise ValidationError("اسم مستعار باید بین ۲ تا ۴۰ نویسه باشد")
+    q = db.query(Membership).filter(
+        Membership.market_id == market_id,
+        Membership.status == MembershipStatus.active,
+        func.lower(Membership.alias) == alias.lower())
+    if exclude_user_id is not None:
+        q = q.filter(Membership.user_id != exclude_user_id)
+    if q.first() is not None:
+        raise ValidationError("این اسم مستعار در این برج قبلاً گرفته شده است")
+    return alias
+
+
+def set_alias(db: Session, market_id: int, *, user_id: int, alias: str,
+              actor: User | None = None, ip: str | None = None) -> Membership:
+    """تعریف اسم مستعار ساکن — خود ساکن یا مدیر برج؛ در خرید و فروش به‌جای نام واقعی نمایش داده می‌شود."""
+    m = db.query(Membership).filter(
+        Membership.market_id == market_id, Membership.user_id == user_id,
+        Membership.status == MembershipStatus.active).first()
+    if m is None:
+        raise NotFound("عضویت فعالی در این برج ندارید")
+    before = {"alias": m.alias}
+    m.alias = _normalize_alias(db, market_id, alias, exclude_user_id=user_id)
+    audit_service.log_action(
+        db, action="membership.alias_set", market_id=market_id, actor=actor,
+        actor_role="self" if actor and actor.id == user_id else "market_admin",
+        entity_type="membership", entity_id=m.id, before=before,
+        after={"alias": m.alias}, ip=ip)
+    db.flush()
+    return m
+
+
+def display_name(db: Session, market_id: int, user_id: int | None) -> str:
+    """نام نمایشی در فرایند خرید و فروش: اسم مستعار ← نام کامل ← کاربر ####."""
+    if user_id is None:
+        return "ساکن برج"
+    m = db.query(Membership).filter(
+        Membership.market_id == market_id, Membership.user_id == user_id).first()
+    if m is not None and m.alias:
+        return m.alias
+    u = db.get(User, user_id)
+    if u is None:
+        return "ساکن برج"
+    return u.full_name or f"کاربر {u.phone[-4:] if u.phone else ''}"

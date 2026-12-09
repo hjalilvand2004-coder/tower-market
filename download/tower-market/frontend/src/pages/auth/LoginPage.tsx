@@ -21,9 +21,9 @@ import { useAuth } from '../../state/auth'
 
 const MINT = '#c4b5fd'
 const CTA_GRADIENT = 'linear-gradient(135deg, #8b5cf6 0%, #d946ef 55%, #f472b6 100%)'
-const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.8.0/TowerMarket-Mobile-1.8.0.apk'
-const TXT = 'rgba(248,250,252,0.88)'        // متن اصلی روی تیره — پررنگ
-const TXT_SUB = 'rgba(226,232,240,0.78)'    // متن فرعی — خوانا و زنده
+const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.12.0/TowerMarket-Mobile-1.12.0.apk'
+const TXT = '#f8fafc'                          // متن اصلی — سفید کامل
+const TXT_SUB = 'rgba(237,240,246,0.92)'      // متن فرعی — روشن و زنده (v1.12)
 
 /* ---------- ورودی کد شش‌خانه‌ای ---------- */
 function OtpBoxes({ value, onChange, disabled, autoFocus }: {
@@ -239,15 +239,15 @@ export default function LoginPage() {
 
   const fieldSx = {
     '& .MuiOutlinedInput-root': {
-      borderRadius: '16px', bgcolor: 'rgba(255,255,255,0.08)',
-      '&:hover': { bgcolor: 'rgba(255,255,255,0.12)' },
-      '&.Mui-focused': { bgcolor: 'rgba(255,255,255,0.12)', boxShadow: 'none' },
-      '& fieldset': { borderColor: 'rgba(255,255,255,0.26)' },
+      borderRadius: '16px', bgcolor: 'rgba(255,255,255,0.13)',
+      '&:hover': { bgcolor: 'rgba(255,255,255,0.17)' },
+      '&.Mui-focused': { bgcolor: 'rgba(255,255,255,0.17)', boxShadow: 'none' },
+      '& fieldset': { borderColor: 'rgba(255,255,255,0.40)' },
       '&:hover fieldset': { borderColor: 'rgba(196,181,253,0.7)' },
       '&.Mui-focused fieldset': { borderColor: MINT, borderWidth: '1.5px' },
     },
-    '& .MuiInputBase-input': { color: '#ffffff', fontSize: '1.05rem', fontWeight: 600 },
-    '& .MuiInputLabel-root': { color: TXT_SUB, fontWeight: 600 },
+    '& .MuiInputBase-input': { color: '#ffffff', fontSize: '1.05rem', fontWeight: 700 },
+    '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.95)', fontWeight: 700 },
     '& .MuiInputLabel-root.Mui-focused': { color: MINT },
   } as const
 
@@ -261,11 +261,11 @@ export default function LoginPage() {
 
       <Box sx={{
         position: 'relative', width: '100%', maxWidth: 430, borderRadius: '30px',
-        p: { xs: 3.2, sm: 4.5 }, color: '#f8fafc',
-        bgcolor: 'rgba(255,255,255,0.055)', backdropFilter: 'blur(26px) saturate(1.5)',
-        WebkitBackdropFilter: 'blur(26px) saturate(1.5)',
-        border: '1px solid rgba(255,255,255,0.12)',
-        boxShadow: '0 40px 110px rgba(2,20,16,0.65), inset 0 1px 0 rgba(255,255,255,0.10)',
+        p: { xs: 3.2, sm: 4.5 }, color: '#ffffff',
+        bgcolor: 'rgba(255,255,255,0.10)', backdropFilter: 'blur(30px) saturate(1.7)',
+        WebkitBackdropFilter: 'blur(30px) saturate(1.7)',
+        border: '1px solid rgba(255,255,255,0.20)',
+        boxShadow: '0 30px 90px rgba(2,10,35,0.55), 0 0 0 1px rgba(167,139,250,0.10), inset 0 1px 0 rgba(255,255,255,0.22)',
         animation: 'rise .5s ease both',
         // خط هیکل بالای کارت
         '&::before': {
@@ -291,9 +291,9 @@ export default function LoginPage() {
           <Stack direction="row" alignItems="center" spacing={1.2}>
             <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: 0.3 }}>بازار برج</Typography>
             <Box sx={{
-            px: 1.1, py: 0.3, borderRadius: 10, fontSize: '0.68rem', fontWeight: 700,
-            color: '#ffffff', bgcolor: 'rgba(167,139,250,0.25)', border: '1px solid rgba(196,181,253,0.5)',
-          }}>v1.8</Box>
+            px: 1.1, py: 0.3, borderRadius: 10, fontSize: '0.68rem', fontWeight: 800,
+            color: '#ffffff', bgcolor: 'rgba(167,139,250,0.42)', border: '1px solid rgba(221,214,254,0.75)',
+          }}>v1.12</Box>
           </Stack>
         </Stack>
 
@@ -302,10 +302,8 @@ export default function LoginPage() {
             onSubmit={(e) => { e.preventDefault(); void requestOtp() }}
             sx={{ animation: 'rise .4s ease both' }}>
             <Box sx={{ textAlign: 'center' }}>
-              <Typography variant="h6" fontWeight={800} sx={{
-                background: 'linear-gradient(135deg, #e9d5ff 0%, #f0abfc 55%, #fda4af 100%)',
-                WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              }}>سلام همسایه! 👋</Typography>
+              <Typography variant="h6" fontWeight={900} sx={{ color: '#ffffff', textShadow: '0 2px 18px rgba(167,139,250,0.45)' }}>
+                سلام همسایه! 👋</Typography>
               <Typography variant="body2" sx={{ color: TXT_SUB, mt: 0.8, lineHeight: 1.9, fontWeight: 500 }}>
                 شمارهٔ موبایلت را بزن؛ رمز ورود یک‌بارمصرف برایت می‌فرستیم.
               </Typography>
@@ -346,7 +344,7 @@ export default function LoginPage() {
                 background: CTA_GRADIENT, color: '#ffffff',
                 boxShadow: '0 12px 30px rgba(124,58,237,0.35)',
                 '&:hover': { background: CTA_GRADIENT, transform: 'translateY(-1px)', boxShadow: '0 16px 40px rgba(124,58,237,0.45)' },
-                '&.Mui-disabled': { background: 'rgba(255,255,255,0.07)', color: 'rgba(248,250,252,0.35)' },
+                '&.Mui-disabled': { background: 'linear-gradient(135deg, rgba(139,92,246,0.35) 0%, rgba(217,70,239,0.25) 100%)', color: 'rgba(255,255,255,0.9)', boxShadow: 'none' },
                 transition: 'all .2s ease',
               }}
             >
@@ -360,10 +358,10 @@ export default function LoginPage() {
                   <Box sx={{
                     width: 34, height: 34, borderRadius: '12px', display: 'flex',
                     alignItems: 'center', justifyContent: 'center',
-                    bgcolor: 'rgba(196,181,253,0.12)', border: '1px solid rgba(196,181,253,0.3)',
-                    '& svg': { fontSize: 17, color: MINT },
+                    bgcolor: 'rgba(196,181,253,0.20)', border: '1px solid rgba(196,181,253,0.55)',
+                    '& svg': { fontSize: 17, color: '#e9d5ff' },
                   }}>{t.icon}</Box>
-                  <Typography variant="caption" sx={{ color: TXT_SUB, fontSize: '0.66rem', fontWeight: 600, textAlign: 'center' }}>
+                  <Typography variant="caption" sx={{ color: '#ffffff', fontSize: '0.68rem', fontWeight: 700, textAlign: 'center' }}>
                     {t.label}
                   </Typography>
                 </Stack>
@@ -376,12 +374,12 @@ export default function LoginPage() {
               startIcon={<AndroidRounded />}
               sx={{
                 borderRadius: '16px', py: 1.35, fontWeight: 800, fontSize: '0.95rem',
-                color: '#ffffff', borderColor: 'rgba(196,181,253,0.55)',
-                bgcolor: 'rgba(255,255,255,0.05)',
+                color: '#ffffff', borderColor: 'rgba(196,181,253,0.8)',
+                bgcolor: 'rgba(196,181,253,0.14)',
                 '&:hover': { borderColor: MINT, bgcolor: 'rgba(196,181,253,0.14)', transform: 'translateY(-1px)' },
                 transition: 'all .2s ease',
               }}>
-              نصب نسخهٔ اندروید (APK v1.8.0)
+              نصب نسخهٔ اندروید (APK v1.12.0)
             </Button>
 
             {/* ورود آزمایشی با نقش‌ها */}
@@ -401,7 +399,7 @@ export default function LoginPage() {
                     onClick={() => { void demoLogin(acc) }}
                     sx={{
                       display: 'inline-flex', alignItems: 'center', gap: 0.9, cursor: busy ? 'wait' : 'pointer',
-                      border: '1px solid rgba(255,255,255,0.14)', bgcolor: 'rgba(255,255,255,0.05)',
+                      border: '1px solid rgba(255,255,255,0.28)', bgcolor: 'rgba(255,255,255,0.10)',
                       borderRadius: '13px', px: 1.5, py: 0.85, transition: 'all .18s ease', p: 0,
                       '&:hover:not(:disabled)': {
                         bgcolor: 'rgba(167,139,250,0.10)', borderColor: 'rgba(167,139,250,0.45)',
@@ -414,7 +412,7 @@ export default function LoginPage() {
                       width: 9, height: 9, borderRadius: '50%', flexShrink: 0, bgcolor: acc.color,
                       boxShadow: `0 0 8px ${acc.color}`,
                     }} />
-                    <Typography component="span" variant="caption" sx={{ color: '#f8fafc', fontWeight: 700, fontSize: '0.72rem' }}>
+                    <Typography component="span" variant="caption" sx={{ color: '#ffffff', fontWeight: 800, fontSize: '0.73rem' }}>
                       {acc.name}
                     </Typography>
                   </Box>
@@ -498,8 +496,8 @@ export default function LoginPage() {
                 onClick={() => setCode(devCode)}
                 sx={{
                   alignSelf: 'center', px: 1.8, py: 0.8, borderRadius: '12px', cursor: 'pointer',
-                  bgcolor: 'rgba(94,234,212,0.08)', border: '1px dashed rgba(167,139,250,0.4)',
-                  color: MINT, fontSize: '0.78rem', fontWeight: 700,
+                  bgcolor: 'rgba(94,234,212,0.14)', border: '1px dashed rgba(167,139,250,0.65)',
+                  color: '#d8fbf4', fontSize: '0.78rem', fontWeight: 800,
                   '&:hover': { bgcolor: 'rgba(167,139,250,0.14)' }, transition: 'all .15s ease',
                 }}
               >
@@ -522,7 +520,7 @@ export default function LoginPage() {
                 background: CTA_GRADIENT, color: '#ffffff',
                 boxShadow: '0 12px 30px rgba(124,58,237,0.35)',
                 '&:hover': { background: CTA_GRADIENT, transform: 'translateY(-1px)', boxShadow: '0 16px 40px rgba(124,58,237,0.45)' },
-                '&.Mui-disabled': { background: 'rgba(255,255,255,0.07)', color: 'rgba(248,250,252,0.35)' },
+                '&.Mui-disabled': { background: 'linear-gradient(135deg, rgba(139,92,246,0.35) 0%, rgba(217,70,239,0.25) 100%)', color: 'rgba(255,255,255,0.9)', boxShadow: 'none' },
                 transition: 'all .2s ease',
               }}
             >
@@ -532,7 +530,7 @@ export default function LoginPage() {
         )}
 
         <Typography variant="caption" sx={{
-          display: 'block', textAlign: 'center', mt: 3, color: TXT_SUB, fontWeight: 500,
+          display: 'block', textAlign: 'center', mt: 3, color: 'rgba(255,255,255,0.95)', fontWeight: 700,
         }}>
           با ورود، شرایط عضویت و قوانین بازار برج را می‌پذیرید.
         </Typography>

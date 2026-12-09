@@ -16,7 +16,17 @@ def make_engine(database_url: str | None = None):
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
         kwargs["poolclass"] = NullPool
-    return create_engine(url, **kwargs)
+    eng = create_engine(url, **kwargs)
+    if url.startswith("sqlite"):
+        # WAL + مهلت قفل: جلوگیری از «database is locked» هنگام هم‌پوشانی job پس‌زمینه و درخواست‌ها
+        @event.listens_for(eng, "connect")
+        def _sqlite_pragmas(dbapi_connection, _record):  # noqa: ANN001
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA journal_mode=WAL")
+            cursor.execute("PRAGMA busy_timeout=15000")
+            cursor.execute("PRAGMA synchronous=NORMAL")
+            cursor.close()
+    return eng
 
 
 engine = make_engine()

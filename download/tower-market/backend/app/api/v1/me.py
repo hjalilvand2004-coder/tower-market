@@ -1,10 +1,10 @@
 """پروفایل من، عضویت‌ها و اعلان‌ها."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Request, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.core.deps import CurrentUser, PageParams
+from app.core.deps import CurrentUser, PageParams, require_active_member
 from app.models import MarketRole, Membership, MembershipStatus, Notification, RoleAssignment, User
 from app.services import membership_service, otp_service
 from app.api.v1.serializers import iso, serialize_membership, serialize_notification, serialize_user
@@ -111,3 +111,19 @@ def set_admin_pin(payload: AdminPinIn, user: CurrentUser, db: Session = Depends(
     otp_service.set_admin_pin(db, user, payload.pin)
     db.commit()
     return {"ok": True}
+
+
+class AliasIn(BaseModel):
+    alias: str
+
+
+@router.patch("/markets/{market_id}/me/alias")
+def set_my_alias(market_id: int, payload: AliasIn, request: Request,
+                 db: Session = Depends(get_db), user: CurrentUser = None):
+    """تعریف اسم مستعار من در این برج — به‌جای نام واقعی در خرید و فروش نمایش داده می‌شود."""
+    require_active_member(market_id=market_id, db=db, user=user)
+    ip = request.client.host if request.client else None
+    m = membership_service.set_alias(db, market_id, user_id=user.id, alias=payload.alias,
+                                     actor=user, ip=ip)
+    db.commit()
+    return {"market_id": market_id, "alias": m.alias, "full_name": user.full_name}

@@ -16,15 +16,26 @@ from app.core.errors import register_error_handlers
 
 
 class SPAStaticFiles(StaticFiles):
-    """سرو‌کردن SPA ری‌اکت — هر مسیر ناشناخته index.html برمی‌گرداند (react-router)."""
+    """سرو‌کردن SPA ری‌اکت — هر مسیر ناشناخته index.html برمی‌گرداند (react-router).
+
+    index.html همیشه بدون کش برمی‌گردد: پس از هر استقرار جدید، مرورگر بلافاصله
+    چانک‌های تازه را می‌گیرد و صفحه‌های دیپ‌لینک (مثل /charges-admin) بعد از
+    ریفرش با خطای «چانک گم‌شده» روبه‌رو نمی‌شوند. فایل‌های hash دار کش طولانی می‌گیرند.
+    """
 
     async def get_response(self, path: str, scope):  # noqa: ANN001, ANN201
         try:
-            return await super().get_response(path, scope)
+            response = await super().get_response(path, scope)
         except StarletteHTTPException as exc:
             if exc.status_code == 404:
-                return await super().get_response("index.html", scope)
-            raise
+                response = await super().get_response("index.html", scope)
+            else:
+                raise
+        if (response.headers.get("content-type") or "").startswith("text/html"):
+            response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+            response.headers["Pragma"] = "no-cache"
+            response.headers["Expires"] = "0"
+        return response
 
 
 def find_frontend_dist() -> str | None:
@@ -56,7 +67,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=s.app_name,
         description="بازار خصوصی ساکنان برج متصل به سامانهٔ مدیریت زنجیرهٔ تأمین",
-        version="1.11.0",
+        version="1.12.0",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
         redoc_url=None,

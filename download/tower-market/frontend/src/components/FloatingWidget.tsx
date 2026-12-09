@@ -73,10 +73,10 @@ export default function FloatingWidget() {
   ]
 
   return (
-    <Box sx={{ position: 'fixed', left: 16, bottom: 16, zIndex: (t) => t.zIndex.appBar + 2 }}>
+    <Box sx={{ position: 'fixed', insetInlineEnd: 16, bottom: 86, zIndex: (t) => t.zIndex.appBar + 2 }}>
       {/* آیتم‌ها — چتر به سمت بالا */}
       <Zoom in={open} unmountOnExit>
-        <Stack sx={{ position: 'absolute', left: 0, bottom: 64, gap: 1.2, alignItems: 'flex-start' }}>
+        <Stack sx={{ position: 'absolute', insetInlineEnd: 0, bottom: 56, gap: 1.2, alignItems: 'flex-end' }}>
           {items.map((it, i) => (
             <Box key={it.key} sx={{ animation: `fadeUp .22s ease ${i * 0.04}s both` }}>
               <Tooltip title={it.label} placement="right">
@@ -127,7 +127,7 @@ export default function FloatingWidget() {
       </Fab>
       {!open && walletQ.data?.wallet.balance_rials != null && (
         <Typography variant="caption" sx={{
-          position: 'absolute', left: 0, bottom: 60, display: { xs: 'none', sm: 'block' },
+          position: 'absolute', insetInlineEnd: 0, bottom: 52, display: { xs: 'none', sm: 'block' },
           px: 1.2, py: 0.3, borderRadius: 999, fontWeight: 650,
           bgcolor: 'rgba(124,58,237,0.10)', color: 'primary.main',
           border: '1px solid rgba(124,58,237,0.18)', whiteSpace: 'nowrap',

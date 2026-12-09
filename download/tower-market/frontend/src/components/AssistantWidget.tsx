@@ -190,7 +190,7 @@ export default function AssistantWidget() {
     <>
       {/* پنل چت */}
       <Box sx={{
-        position: 'fixed', bottom: 92, left: 20, zIndex: 2147483000,
+        position: 'fixed', bottom: 92, insetInlineEnd: 20, zIndex: 2147483000,
         width: { xs: 'calc(100vw - 24px)', sm: 370 }, height: { xs: 'min(520px, 68vh)', sm: 560 },
         display: open ? 'flex' : 'none', flexDirection: 'column',
         borderRadius: '18px', overflow: 'hidden',
@@ -272,12 +272,12 @@ export default function AssistantWidget() {
         </Stack>
       </Box>
 
-      {/* دکمهٔ شناور پایین‌چپ */}
+      {/* دکمهٔ شناور — گوشهٔ پایین-چپ فیزیکی (insetInlineEnd در RTL = چپ) */}
       <Button
         onClick={() => { setOpen(!open); if (!open) setUnread(0) }}
         aria-label="دستیار هوشمند بازار برج"
         sx={{
-          position: 'fixed', bottom: 20, left: 20, zIndex: 2147483000,
+          position: 'fixed', bottom: 20, insetInlineEnd: 20, zIndex: 2147483000,
           width: 58, height: 58, borderRadius: '50%', minWidth: 0, p: 0,
           background: brand.gradientPrimary, color: '#fff',
           boxShadow: '0 10px 30px rgba(124,58,237,0.45)',

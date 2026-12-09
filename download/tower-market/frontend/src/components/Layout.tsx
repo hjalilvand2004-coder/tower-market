@@ -20,6 +20,8 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme as useMuiTheme } from '@mui/material/styles'
 import AccountBalanceWalletRounded from '@mui/icons-material/AccountBalanceWalletRounded'
 import AccountTreeRounded from '@mui/icons-material/AccountTreeRounded'
+import ManageAccountsRounded from '@mui/icons-material/ManageAccountsRounded'
+import HistoryEduRounded from '@mui/icons-material/HistoryEduRounded'
 import AutoModeRounded from '@mui/icons-material/AutoModeRounded'
 import RequestPageRounded from '@mui/icons-material/RequestPageRounded'
 import AccountCircle from '@mui/icons-material/AccountCircle'
@@ -151,6 +153,8 @@ export default function Layout() {
       items: [
         { to: '/super', label: 'برج‌ها و مدیران', icon: <Workspaces /> },
         { to: '/super-integrations', label: 'یکپارچه‌سازی', icon: <Dashboard /> },
+        { to: '/super-users', label: 'مدیریت کاربران', icon: <ManageAccountsRounded /> },
+        { to: '/super-auth-logs', label: 'لاگ ورود و خروج', icon: <HistoryEduRounded /> },
       ] as NavItem[],
     }] : []),
   ]
@@ -272,7 +276,7 @@ export default function Layout() {
               display: { xs: 'none', sm: 'inline-flex' }, px: 0.9, py: 0.25, borderRadius: 8,
               fontSize: '0.62rem', fontWeight: 800, color: brand.selectedInk,
               bgcolor: brand.selectedBg, border: `1px solid ${brand.border}`,
-            }}>v1.11</Box>
+            }}>v1.12</Box>
           </Stack>
           {activeMarket && (
             <Chip size="small" sx={{

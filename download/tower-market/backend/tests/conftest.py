@@ -61,6 +61,9 @@ def world(client):
             db.flush()
             users[phone] = u
 
+        superu = User(phone="09330000009", full_name="ابرمدیر سامانه", is_super_admin=True)
+        db.add(superu)
+        db.flush()
         admin = users["09330000001"]
         s1, s2 = users["09330000002"], users["09330000005"]
         buyer = users["09330000003"]
@@ -145,6 +148,7 @@ def world(client):
             "market_id": market.id, "market2_id": market2.id,
             "category_id": cat.id,
             "admin_phone": admin.phone, "admin_id": admin.id,
+            "super_phone": superu.phone, "super_id": superu.id,
             "seller1_phone": s1.phone, "seller1_id": s1.id, "profile1_id": profiles[1].id,
             "seller2_phone": s2.phone, "seller2_id": s2.id, "profile2_id": profiles[2].id,
             "buyer_phone": buyer.phone, "buyer_id": buyer.id,

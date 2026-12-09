@@ -1,18 +1,18 @@
 """پنل مدیریت برج — همهٔ مسیرها با require_market_admin محافظت می‌شوند."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.deps import PageParams, get_current_user, require_market_admin
-from app.core.errors import NotFound, ValidationError
+from app.core.errors import Conflict, NotFound, ValidationError
 from app.models import (ApprovalRequest, ApprovalStatus, AuditLog, Category, DeliveryMethod,
                         Dispute, DisputeStatus, MarketRules, Membership, MembershipStatus,
                         Order, RoleAssignment, SellerOrder, SellerProfile, Settlement,
                         SettlementStatus, User)
-from app.services import (audit_service, catalog_service, membership_service, offer_service,
-                          order_service, reports_service, seller_service, settlement_service,
-                          dispute_service)
+from app.services import (audit_service, catalog_service, dispute_service, membership_service,
+                          notification_service, offer_service, order_service, reports_service,
+                          seller_service, settlement_service)
 from app.api.v1.serializers import (serialize_approval, serialize_category, serialize_dispute,
                                     serialize_order, serialize_rules, serialize_settlement,
                                     serialize_seller_public, serialize_user)
@@ -73,6 +73,74 @@ def reject_membership(market_id: int, membership_id: int, payload: DecideIn,
     membership_service.decide_membership(db, m, admin, approve=False, note=payload.note)
     db.commit()
     return {"ok": True, "status": m.status}
+
+
+# ── نقش حسابدار (finance_officer) و اسم مستعار — نسخهٔ ۱٫۱۲ ──
+
+FINANCE_ROLES = {"finance_officer"}  # نقش‌های قابل تخصیص توسط مدیر برج — فعلاً حسابدار
+
+
+class FinanceRoleIn(BaseModel):
+    grant: bool
+    reason: str
+
+
+@router.post("/memberships/{membership_id}/finance-role")
+def set_finance_role(market_id: int, membership_id: int, payload: FinanceRoleIn, request: Request,
+                     db: Session = Depends(get_db), _admin: None = Depends(require_market_admin)):
+    """تخصیص یا سلب نقش حسابدار (مسئول مالی) به عضو برج — فقط مدیر برج."""
+    m = db.get(Membership, membership_id)
+    if m is None or m.market_id != market_id or m.status != MembershipStatus.active:
+        raise NotFound("عضویت فعال یافت نشد")
+    role = "finance_officer"
+    if len(payload.reason.strip()) < 5:
+        raise ValidationError("ثبت دلیل تخصیص/سلب نقش الزامی است")
+    ra = db.query(RoleAssignment).filter(
+        RoleAssignment.market_id == market_id, RoleAssignment.user_id == m.user_id,
+        RoleAssignment.role == role).first()
+    if payload.grant:
+        if ra is None:
+            ra = RoleAssignment(market_id=market_id, user_id=m.user_id, role=role,
+                                is_active=True, granted_by_id=_admin.id)
+            db.add(ra)
+        else:
+            ra.is_active = True
+        action = "membership.role_grant"
+    else:
+        if ra is None or not ra.is_active:
+            raise Conflict("این عضو نقش حسابدار ندارد")
+        ra.is_active = False
+        action = "membership.role_revoke"
+    audit_service.log_action(db, action=action, market_id=market_id, actor=_admin,
+                             actor_role="market_admin", entity_type="membership",
+                             entity_id=m.id, after={"role": role, "grant": payload.grant,
+                                                    "reason": payload.reason})
+    notification_service.notify(
+        db, m.user_id, type="membership.role",
+        title="نقش حسابدار برج" if payload.grant else "سلب نقش حسابدار",
+        body=("شما به‌عنوان حسابدار (مسئول مالی) برج منصوب شدید — به مالی برج و شارژ ماهانه دسترسی دارید."
+              if payload.grant else "نقش حسابدار برج از شما سلب شد."),
+        market_id=market_id)
+    db.commit()
+    return {"membership_id": m.id, "user_id": m.user_id, "role": role, "granted": payload.grant}
+
+
+class AliasAdminIn(BaseModel):
+    alias: str
+
+
+@router.post("/memberships/{membership_id}/alias")
+def set_member_alias(market_id: int, membership_id: int, payload: AliasAdminIn, request: Request,
+                     db: Session = Depends(get_db), _admin: None = Depends(require_market_admin)):
+    """تعریف اسم مستعار عضو توسط مدیر برج — در خرید و فروش به‌جای نام واقعی."""
+    m = db.get(Membership, membership_id)
+    if m is None or m.market_id != market_id or m.status != MembershipStatus.active:
+        raise NotFound("عضویت فعال یافت نشد")
+    ip = request.client.host if request.client else None
+    membership_service.set_alias(db, market_id, user_id=m.user_id, alias=payload.alias,
+                                 actor=_admin, ip=ip)
+    db.commit()
+    return {"membership_id": m.id, "user_id": m.user_id, "alias": m.alias}
 
 
 @router.post("/memberships/{membership_id}/{action}")
@@ -345,3 +413,5 @@ def admin_audit(market_id: int, db: Session = Depends(get_db),
         "entity_type": a.entity_type, "entity_id": a.entity_id,
         "before": a.before, "after": a.after, "created_at": a.created_at.isoformat(),
     } for a in rows], "total": total, "page": page.page, "page_size": page.page_size}
+
+

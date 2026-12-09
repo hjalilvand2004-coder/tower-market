@@ -40,6 +40,8 @@ import AdminRulesPage from './pages/admin/AdminRulesPage'
 import AdminAuditPage from './pages/admin/AdminAuditPage'
 
 import SuperMarketsPage from './pages/super/SuperMarketsPage'
+import SuperUsersPage from './pages/super/SuperUsersPage'
+import SuperAuthLogsPage from './pages/super/SuperAuthLogsPage'
 import SuperIntegrationsPage from './pages/super/SuperIntegrationsPage'
 
 /** انتخاب خودکار اولین عضویت فعال — برای نخستین ورود پس از لاگین */
@@ -192,6 +194,9 @@ export const router = createBrowserRouter([
       // ابرمدیر
       { path: '/super', element: <Guard role="super" requireMarket><SuperMarketsPage /></Guard> },
       { path: '/super-integrations', element: <Guard role="super" requireMarket><SuperIntegrationsPage /></Guard> },
+      // مدیریت کاربران و لاگ احراز (v1.12)
+      { path: '/super-users', element: <Guard role="super" requireMarket><SuperUsersPage /></Guard> },
+      { path: '/super-auth-logs', element: <Guard role="super" requireMarket><SuperAuthLogsPage /></Guard> },
     ],
   },
   {
