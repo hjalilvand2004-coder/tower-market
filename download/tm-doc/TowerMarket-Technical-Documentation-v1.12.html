@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>مستند فنی سامانهٔ بازار برج — نسخهٔ ۱٫۱۲</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+@page { size: 720px 1020px; margin: 0; }
+:root {
+  --page-bg: #f1f2f3;
+  --section-bg: #f0f1f2;
+  --card-bg: #e4e7e8;
+  --table-stripe: #edeff0;
+  --header-fill: #3a4a53;
+  --cover-block: #5a7380;
+  --border: #aec2cd;
+  --icon: #548198;
+  --accent: #2684b3;
+  --accent-secondary: #ca3850;
+  --text-primary: #1f2223;
+  --text-muted: #80878a;
+}
+html, body {
+  margin: 0; padding: 0; width: 720px;
+  background: var(--page-bg);
+  color: var(--text-primary);
+  font-family: 'Vazirmatn', sans-serif;
+  line-break: strict; word-break: normal; overflow-wrap: break-word;
+}
+@media screen {
+  html { height: auto; display: flex; justify-content: center; background: #d8dbde; }
+  body { transform-origin: top center; margin: 20px auto; box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+p, td, li { line-break: strict; text-align: justify; }
+.en { direction: ltr; unicode-bidi: isolate; font-family: 'Vazirmatn', sans-serif; }
+
+/* ---------- Cover (fixed page) ---------- */
+.cover {
+  width: 720px; height: 1020px; box-sizing: border-box;
+  break-after: page; position: relative;
+  background: var(--page-bg);
+}
+.cover-bg { position: absolute; inset: 0; z-index: 1; }
+.cover-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(38,132,179,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(38,132,179,.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.cover-arc {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle 500px at 85% 78%, rgba(38,132,179,.05) 0, rgba(38,132,179,.05) 99%, transparent 100%);
+}
+.cover-content { position: absolute; inset: 0; z-index: 3; }
+.cover-kicker {
+  position: absolute; top: 150px; right: 96px;
+  font-size: 15px; font-weight: 500; letter-spacing: 2px;
+  color: var(--text-muted);
+}
+.cover-kicker b { color: var(--accent); font-weight: 700; }
+.cover-title {
+  position: absolute; top: 215px; right: 96px; left: 90px;
+  font-size: 64px; font-weight: 900; line-height: 1.15; color: var(--text-primary);
+}
+.cover-sub {
+  position: absolute; top: 335px; right: 96px; left: 90px;
+  font-size: 20px; font-weight: 500; color: var(--icon);
+}
+.cover-summary {
+  position: absolute; top: 428px; right: 96px; width: 470px;
+  font-size: 15.5px; line-height: 1.9; color: var(--text-primary);
+  opacity: .88; text-align: justify;
+}
+.cover-stats {
+  position: absolute; top: 640px; right: 96px; left: 90px;
+  display: flex; flex-wrap: wrap; gap: 12px; max-width: 100%;
+}
+.cover-stat {
+  flex: 1 1 110px; min-width: 105px; max-width: 100%;
+  background: #fff; border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; box-sizing: border-box;
+}
+.cover-stat .n { font-size: 22px; font-weight: 900; color: var(--accent); }
+.cover-stat .l { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+.cover-meta {
+  position: absolute; top: 830px; right: 96px;
+  font-size: 14px; line-height: 2; color: var(--text-primary);
+}
+.cover-meta span { color: var(--text-muted); }
+.cover-footer {
+  position: absolute; bottom: 44px; right: 96px; left: 90px;
+  display: flex; justify-content: space-between;
+  font-size: 11px; color: var(--text-muted); letter-spacing: 1px;
+}
+
+/* ---------- TOC ---------- */
+.toc-block { padding: 56px 56px 30px 56px; break-after: page; }
+.toc-tag { font-size: 12px; letter-spacing: 3px; color: var(--accent); font-weight: 600; }
+.toc-title { font-size: 30px; font-weight: 900; margin: 8px 0 6px; }
+.toc-title::after { content: ''; display: block; width: 64px; height: 4px; background: var(--accent); border-radius: 2px; margin-top: 10px; margin-bottom: 24px; }
+.toc-row { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--table-stripe); }
+.toc-row .no {
+  width: 34px; height: 26px; border-radius: 7px; background: var(--card-bg);
+  color: var(--header-fill); font-size: 12.5px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.toc-row .t { font-size: 15px; font-weight: 600; }
+.toc-row .d { font-size: 11.5px; color: var(--text-muted); }
+.toc-row .pg { margin-right: auto; color: var(--accent); font-weight: 700; font-size: 13px; min-width: 26px; text-align: center; }
+.toc-note {
+  margin-top: 22px; background: var(--card-bg); border-radius: 10px;
+  padding: 14px 18px; font-size: 12.5px; line-height: 1.9; color: var(--text-primary);
+}
+.toc-note b { color: var(--accent); }
+
+/* ---------- Content flow ---------- */
+.main-content { padding: 56px 56px 44px 56px; }
+.chapter-header { break-after: avoid; break-inside: avoid; margin-top: 26px; margin-bottom: 14px; }
+.chapter-header.first { margin-top: 0; }
+.ch-tag {
+  display: inline-block; font-size: 11px; letter-spacing: 2px; font-weight: 600;
+  color: var(--accent); background: rgba(38,132,179,.08);
+  border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px;
+}
+.ch-title { font-size: 25px; font-weight: 900; margin: 10px 0 6px; line-height: 1.4; }
+.ch-title::after { content: ''; display: block; width: 56px; height: 4px; background: var(--accent); border-radius: 2px; margin-top: 6px; }
+h3.sec {
+  font-size: 16.5px; font-weight: 700; margin: 20px 0 8px; color: var(--header-fill);
+  break-after: avoid;
+}
+p.body { font-size: 13.8px; line-height: 2.0; margin: 0 0 12px; color: var(--text-primary); }
+p.body b { color: var(--header-fill); }
+.small-note { font-size: 11.5px; color: var(--text-muted); line-height: 1.8; margin: 4px 0 12px; }
+
+.card {
+  break-inside: avoid; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 18px; margin-bottom: 12px; max-width: 100%;
+}
+.card .c-title { font-size: 14px; font-weight: 700; color: var(--header-fill); margin-bottom: 6px; }
+.card .c-body { font-size: 12.6px; line-height: 1.9; color: var(--text-primary); text-align: justify; }
+.card.accented { border-right: 3px solid var(--accent); }
+
+.callout {
+  break-inside: avoid; background: var(--card-bg); border-radius: 10px;
+  padding: 13px 18px; margin: 0 0 12px; font-size: 12.6px; line-height: 1.95;
+}
+.callout b { color: var(--accent); }
+
+table.tbl {
+  width: 100%; border-collapse: collapse; margin: 4px 0 14px;
+  font-size: 12.2px; background: #fff; break-inside: auto;
+}
+.tbl thead { display: table-header-group; }
+.tbl tr { break-inside: avoid; }
+.tbl th {
+  background: var(--header-fill); color: #fff; font-weight: 600;
+  padding: 8px 10px; text-align: right; font-size: 12px; border: 1px solid var(--header-fill);
+}
+.tbl td {
+  border: 1px solid var(--border); padding: 7px 10px; vertical-align: top;
+  line-height: 1.8; overflow-wrap: break-word; text-align: right;
+}
+.tbl tbody tr:nth-child(odd) td { background: var(--table-stripe); }
+.tbl td.k { font-weight: 600; color: var(--header-fill); white-space: nowrap; }
+.tbl .en { font-size: 11px; color: var(--icon); }
+
+/* diagram */
+.diagram { break-inside: avoid; margin: 6px 0 14px; }
+.diagram-row { display: flex; flex-wrap: wrap; gap: 10px; max-width: 100%; justify-content: center; }
+.d-node {
+  flex: 1 1 130px; min-width: 120px; max-width: 100%;
+  background: #fff; border: 1.5px solid var(--border); border-radius: 10px;
+  padding: 10px 12px; text-align: center; box-sizing: border-box;
+}
+.d-node .t { font-size: 12.5px; font-weight: 700; color: var(--header-fill); }
+.d-node .d { font-size: 10.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.7; }
+.d-node.core { background: var(--card-bg); border-color: var(--accent); }
+.d-arrow { text-align: center; color: var(--icon); font-size: 15px; line-height: 1.6; margin: 2px 0; }
+.d-caption { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 8px; }
+
+/* stat grid inside chapters */
+.stat-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 14px; max-width: 100%; }
+.stat {
+  flex: 1 1 130px; min-width: 120px; max-width: 100%; box-sizing: border-box;
+  background: #fff; border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; break-inside: avoid;
+}
+.stat .n { font-size: 21px; font-weight: 900; color: var(--accent); }
+.stat .l { font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.6; }
+
+ul.flist { margin: 0 0 12px; padding: 0 18px 0 0; }
+ul.flist li { font-size: 13px; line-height: 1.95; margin-bottom: 5px; break-inside: avoid; text-align: right; }
+ul.flist li b { color: var(--header-fill); }
+
+/* ---------- Ending ---------- */
+.ending {
+  width: 720px; height: 1020px; box-sizing: border-box;
+  break-before: page; position: relative; overflow: hidden;
+  background: var(--header-fill); color: #eef2f5;
+}
+.ending .e-bg {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.ending .e-inner { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 90px; }
+.ending .e-title { font-size: 34px; font-weight: 900; line-height: 1.5; margin-bottom: 18px; }
+.ending .e-body { font-size: 14px; line-height: 2.1; opacity: .85; text-align: justify; margin-bottom: 30px; }
+.ending .e-meta { font-size: 12.5px; line-height: 2.2; opacity: .8; }
+.ending .e-meta .en { opacity: 1; }
+.ending .e-rule { width: 70px; height: 4px; background: #4da8da; border-radius: 2px; margin-bottom: 48px; }
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<div class="cover">
+  <div class="cover-bg">
+    <div class="cover-grid"></div>
+    <div class="cover-arc"></div>
+  </div>
+  <div class="cover-content">
+    <div class="cover-kicker"><b>TOWER MARKET</b> &nbsp;|&nbsp; سند فنی و مستند کارکردها</div>
+    <div class="cover-title">بازار برج</div>
+    <div class="cover-sub">بازار خصوصی ساکنان برج — سامانهٔ خرید، فروش و مدیریت ساختمان</div>
+    <div class="cover-summary">
+      این سند، مرجع کامل مشخصات فنی، کارکردها و قابلیت‌های سامانهٔ «بازار برج» در نسخهٔ ۱٫۱۲ است.
+      معماری و پشتهٔ فناوری، نقش‌ها و کنترل دسترسی، تمام ماژول‌های کارکردی از بازار و فروش تا کیف پول،
+      شارژ ساختمان و مدیریت کاربران، مدل دادهٔ ۸۳ جدولی، قرارداد API، الزامات امنیتی، حالت‌های استقرار
+      و تاریخچهٔ کامل نسخه‌ها در این مستند گردآوری شده است.
+    </div>
+    <div class="cover-stats">
+      <div class="cover-stat"><div class="n">۱٫۱۲٫۰</div><div class="l">نسخهٔ سامانه</div></div>
+      <div class="cover-stat"><div class="n">۸۳</div><div class="l">جدول پایگاه‌داده</div></div>
+      <div class="cover-stat"><div class="n">۲۰</div><div class="l">ماژول API</div></div>
+      <div class="cover-stat"><div class="n">۶۵</div><div class="l">سناریوی آزمون</div></div>
+      <div class="cover-stat"><div class="n">۹</div><div class="l">نقش کاربری</div></div>
+      <div class="cover-stat"><div class="n">۵</div><div class="l">حالت استقرار</div></div>
+    </div>
+    <div class="cover-meta">
+      <div><span>تدوین: </span>تیم توسعهٔ بازار برج</div>
+      <div><span>تاریخ انتشار سند: </span>آذر ۱۴۰۵ — دسامبر ۲۰۲۶</div>
+      <div><span>طبقه‌بندی: </span>مستند داخلی توسعه و استقرار</div>
+    </div>
+    <div class="cover-footer">
+      <span>github.com/hjalilvand2004-coder/tower-market</span>
+      <span>VERSION 1.12.0</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= TOC ================= -->
+<div class="toc-block">
+  <div class="toc-tag">TABLE OF CONTENTS</div>
+  <div class="toc-title">فهرست مطالب</div>
+  <div class="toc-row"><div class="no">۱</div><div class="t">معرفی و نمای کلی سامانه</div><div class="pg">۱</div><div class="d">چیستی، اهداف و معماری کلان</div></div>
+  <div class="toc-row"><div class="no">۲</div><div class="t">پشتهٔ فناوری</div><div class="pg">۲</div><div class="d">بک‌اند، فرانت‌اند، ابزارها</div></div>
+  <div class="toc-row"><div class="no">۳</div><div class="t">احراز هویت، نقش‌ها و کنترل دسترسی</div><div class="pg">۳</div><div class="d">OTP، JWT، ۹ نقش، PIN مدیر</div></div>
+  <div class="toc-row"><div class="no">۴</div><div class="t">ماژول‌های کارکردی</div><div class="pg">۴</div><div class="d">از بازار و فروش تا شارژ و مدیریت کاربران</div></div>
+  <div class="toc-row"><div class="no">۵</div><div class="t">مدل داده و مهاجرت‌ها</div><div class="pg">۷</div><div class="d">۸۳ جدول در ۱۷ حوزه + ۵ مهاجرت Alembic</div></div>
+  <div class="toc-row"><div class="no">۶</div><div class="t">لایهٔ API و قراردادها</div><div class="pg">۹</div><div class="d">۲۰ مسیریاب، پاکت خطا، Idempotency</div></div>
+  <div class="toc-row"><div class="no">۷</div><div class="t">الزامات امنیتی</div><div class="pg">۱۰</div><div class="d">رمزنگاری، محدودسازی، پایش و لاگ</div></div>
+  <div class="toc-row"><div class="no">۸</div><div class="t">استقرار و بسته‌های انتشار</div><div class="pg">۱۱</div><div class="d">داکر، پرتیبل ویندوز/لینوکس، APK</div></div>
+  <div class="toc-row"><div class="no">۹</div><div class="t">تاریخچهٔ نسخه‌ها</div><div class="pg">۱۲</div><div class="d">از ۱٫۱ تا ۱٫۱۲٫۲</div></div>
+  <div class="toc-row"><div class="no">۱۰</div><div class="t">آزمون، کیفیت و عملیات دوره‌ای</div><div class="pg">۱۳</div><div class="d">۶۵ سناریو، Jobها، CI محلی</div></div>
+  <div class="toc-note">
+    <b>مبنای این سند:</b> مستندات از خودِ کد پایه استخراج شده است — رشتهٔ نسخهٔ رسمی سامانه در <span class="en">app/main.py</span> عدد
+    <b>۱٫۱۲٫۰</b> است و آخرین وصلهٔ بستهٔ پرتیبل ویندوز (لانچر <span class="en">START-WINDOWS.bat</span>) با برچسب
+    <b>۱٫۱۲٫۲</b> منتشر شده است. همهٔ اعداد (تعداد جداول، آزمون‌ها و مسیریاب‌ها) مستقیماً از متادیتای پروژه شمارش و تأیید شده‌اند.
+  </div>
+</div>
+<!-- ================= MAIN CONTENT ================= -->
+<div class="main-content">
+
+  <!-- فصل ۱ -->
+  <div class="chapter-header first">
+    <div class="ch-tag">فصل ۱</div>
+    <div class="ch-title">معرفی و نمای کلی سامانه</div>
+  </div>
+  <p class="body">
+    «بازار برج» یک سامانهٔ وب و موبایل یکپارچه برای مدیریت بازار خصوصی ساکنان یک برج مسکونی است؛ جایی که ساکنان می‌توانند
+    به‌همراه خرید از فروشندگانِ همان ساختمان، شارژ units خود را پرداخت کنند، در نظرسنجی‌های برج شرکت کنند و از خدمات
+    خرید تجمیعی و کیف پول داخلی بهره ببرند. سامانه با رویکرد «یک نمونه برای هر برج» طراحی شده است؛ یعنی هر برج
+    (Market) فضای ایزولهٔ خود را با دسته‌بندی‌ها، قواعد، اعضا و کارکنان اختصاصی دارد و چند برج می‌توانند روی یک
+    نمونهٔ واحد میزبانی شوند. رابط کاربری به‌طور کامل فارسی و راست‌به‌چپ است و پول در سراسر سامانه با واحد صحیح
+    «ریال» و نمایش نهایی به «تومان» مدیریت می‌شود.
+  </p>
+  <p class="body">
+    معماری سامانه یک «مونولیت ماژولار» است: یک فرایند واحد بک‌اند <span class="en">FastAPI</span> هم API را ارائه
+    می‌دهد و هم رابط کاربری ساخته‌شده را از همان پورت سرو می‌کند؛ این انتخاب، استقرار پرتیبل و ساده را ممکن کرده است.
+    منطق کسب‌وکار در ۲۴ سرویس دامنه‌محور (از سبد خرید و پرداخت تا اعتبار و شارژ) پیاده‌سازی شده و لایهٔ دسترسی داده با
+    <span class="en">SQLAlchemy 2.0</span> و مهاجرت‌های <span class="en">Alembic</span> مدیریت می‌شود. کارهای دوره‌ای
+    (انقضای سفارش‌های پرداخت‌نشده، ارسال رویدادهای یکپارچه‌سازی و صدور خودکار شارژ ماهانه) درون‌فرایندی و هر ۶۰ ثانیه
+    اجرا می‌شوند و نسخهٔ CLI همان کارها برای زمان‌بند خارجی نیز فراهم است.
+  </p>
+  <div class="stat-grid">
+    <div class="stat"><div class="n">۲۰</div><div class="l">ماژول API در پیشوند <span class="en">/api/v1</span></div></div>
+    <div class="stat"><div class="n">۸۳</div><div class="l">جدول فعال در متادیتای مدل‌ها</div></div>
+    <div class="stat"><div class="n">۴۱</div><div class="l">صفحهٔ فرانت‌اند در ۹ ناحیه</div></div>
+    <div class="stat"><div class="n">۶۵</div><div class="l">آزمون pytest در ۱۲ فایل</div></div>
+  </div>
+  <h3 class="sec">معماری کلان</h3>
+  <div class="diagram">
+    <div class="diagram-row">
+      <div class="d-node"><div class="t">مرورگر — SPA</div><div class="d">React 18 + MUI 6 (RTL)</div></div>
+      <div class="d-node"><div class="t">اپ اندروید</div><div class="d">پوستهٔ WebView — APK</div></div>
+    </div>
+    <div class="d-arrow">▼</div>
+    <div class="diagram-row">
+      <div class="d-node core"><div class="t">بک‌اند FastAPI (پورت ۸۰۷۶ پرتیبل / ۸۰۰۰ داکر)</div><div class="d">API + سرو فرونت‌اند + فایل استاتیک + Jobهای دوره‌ای</div></div>
+    </div>
+    <div class="d-arrow">▼</div>
+    <div class="diagram-row">
+      <div class="d-node"><div class="t">سرویس‌های دامنه</div><div class="d">۲۴ سرویس: سفارش، پرداخت، اعتبار، شارژ</div></div>
+      <div class="d-node"><div class="t">پایگاه‌داده</div><div class="d">SQLite (پرتیبل) / PostgreSQL (تولید)</div></div>
+      <div class="d-node"><div class="t">یکپارچه‌سازی</div><div class="d">Outbox / DLQ + Webhook امضاشده</div></div>
+    </div>
+    <div class="d-caption">نمای ساده‌شدهٔ معماری — جریان درخواست از کلاینت‌ها تا داده و یکپارچه‌سازی</div>
+  </div>
+  <p class="body">
+    نقطهٔ ورود بک‌اند، تابع <span class="en">create_app()</span> است که عنوان API را «بازار خصوصی ساکنان برج» ثبت می‌کند،
+    مستندات تعاملی را روی <span class="en">/api/docs</span> منتشر می‌کند و دارای «محافظ تولید» است: اگر متغیر محیطی
+    <span class="en">environment</span> برابر <span class="en">production</span> باشد، روشن‌بودن دادهٔ دمو یا حالت توسعهٔ
+    OTP جلوی بالا آمدن سرویس را می‌گیرد. سرویس SPA با الگوی بازگشت به <span class="en">index.html</span> پیاده‌سازی شده
+    تا لینک‌های مستقیم مسیرهای <span class="en">React Router</span> در بازخوانی صفحه نشکنند و پاسخ‌های HTML با
+    <span class="en">Cache-Control: no-cache</span> ارسال می‌شوند (رفع خطای ریفرش در نسخهٔ ۱٫۱۲).
+  </p>
+
+  <!-- فصل ۲ -->
+  <div class="chapter-header">
+    <div class="ch-tag">فصل ۲</div>
+    <div class="ch-title">پشتهٔ فناوری</div>
+  </div>
+  <p class="body">
+    پشتهٔ فناوری سامانه با هدف «سادگی استقرار، خوانایی کد و فارسی‌بودن کامل» انتخاب شده است. بک‌اند بر پایهٔ
+    اکوسیستم پایتون و کتابخانه‌های استاندارد ساخت API است و فرانت‌اند بر پایهٔ React با سیستم طراحی اختصاصی
+    «Dreamy Aurora» و تم روشن/تاریک. هیچ وابستگی سنگین خارجی مانند صف پیام یا کش توزیع‌شده در مسیر اجرای عادی نیست؛
+    Redis فقط در سناریوی داکر به‌عنوان زیرساخت جانبی آماده می‌شود.
+  </p>
+  <table class="tbl">
+    <thead><tr><th style="width:22%">لایه</th><th style="width:34%">فناوری</th><th style="width:44%">نقش در سامانه</th></tr></thead>
+    <tbody>
+      <tr><td class="k">زبان و زمان اجرا</td><td><span class="en">Python 3.12</span></td><td>بک‌اند، ابزار آزمون، باینری پرتیبل با PyInstaller</td></tr>
+      <tr><td class="k">چارچوب API</td><td><span class="en">FastAPI ≥ 0.115</span></td><td>۲۰ ماژول مسیریابی، مستندات Swagger روی <span class="en">/api/docs</span></td></tr>
+      <tr><td class="k">اعتبارسنجی و تنظیمات</td><td><span class="en">Pydantic ≥ 2.7 + pydantic-settings</span></td><td>اسکیمای ورودی/خروجی و پیکربندی از <span class="en">.env</span></td></tr>
+      <tr><td class="k">دسترسی داده</td><td><span class="en">SQLAlchemy 2.0</span> (سنکرون)</td><td>مدل‌ها و نشست‌ها؛ پراگماهای WAL و کلید خارجی برای SQLite</td></tr>
+      <tr><td class="k">مهاجرت داده</td><td><span class="en">Alembic ≥ 1.13</span></td><td>۵ مهاجرت تجمعی تا نسخهٔ ۱٫۱۲</td></tr>
+      <tr><td class="k">احراز هویت</td><td><span class="en">PyJWT ≥ 2.8</span> + OTP + PIN</td><td>توکن‌های دسترسی/بازخوانی با امضای HS256</td></tr>
+      <tr><td class="k">کلاینت HTTP</td><td><span class="en">httpx ≥ 0.27</span></td><td>اتصال به تأمین‌کنندهٔ زنجیرهٔ تأمین و درگاه پرداخت</td></tr>
+      <tr><td class="k">فرانت‌اند</td><td><span class="en">React 18.3 + TypeScript 5.6 + Vite 6</span></td><td>SPA تک‌صفحه‌ای با ۴۱ صفحه و ساخت <span class="en">tsc + vite build</span></td></tr>
+      <tr><td class="k">کتابخانهٔ UI</td><td><span class="en">MUI 6.3 + Emotion</span></td><td>کامپوننت‌ها و تم «Dreamy Aurora v5» با حالت روز/شب</td></tr>
+      <tr><td class="k">RTL</td><td><span class="en">stylis-plugin-rtl</span></td><td>معکوس‌سازی کامل استایل‌ها برای فارسی</td></tr>
+      <tr><td class="k">دادهٔ کلاینت</td><td><span class="en">@tanstack/react-query 5</span></td><td>واکشی، کش و اعتبارسنجی مجدد در صفحات</td></tr>
+      <tr><td class="k">مسیریابی</td><td><span class="en">react-router-dom 6</span></td><td>مسیرهای محافظت‌شده بر پایهٔ نقش</td></tr>
+      <tr><td class="k">نمودارها</td><td>SVG دست‌ساز داخلی</td><td>نمودار خطی، میله‌ای و دوناتِ گزارش مالی (بدون وابستگی خارجی)</td></tr>
+      <tr><td class="k">موبایل</td><td><span class="en">APK (WebView)</span></td><td>پوستهٔ اندروید؛ ویژگی‌های جدید بدون به‌روزرسانی از سرور می‌آید</td></tr>
+    </tbody>
+  </table>
+  <h3 class="sec">قراردادهای سراسری داده</h3>
+  <ul class="flist">
+    <li><b>واحد پول:</b> همهٔ مبالغ عدد صحیح ریال با پسوند <span class="en">*_rials</span> ذخیره می‌شوند و در نمایش با نرخ رایج به تومان و قالب <span class="en">fa-IR</span> تبدیل می‌شوند؛ خطای گردکردن اعشاری منتفی است.</li>
+    <li><b>تقویم:</b> تاریخ‌های کاربری با <span class="en">Intl.DateTimeFormat('fa-IR')</span> جلالی نمایش داده می‌شوند و برچسب دورهٔ شارژها به شکل <span class="en">1405-01</span> ذخیره می‌شود.</li>
+    <li><b>شمارهٔ موبایل:</b> کلید هویتی کاربر است (یکتا و نمایه‌گذاری‌شده) و در لاگ‌ها به‌صورت نقض‌شده مانند <span class="en">0912***4567</span> ثبت می‌شود.</li>
+    <li><b>زبان رابط:</b> همهٔ برچسب‌ها فارسی و هاردکد هستند؛ چارچوب چندزبانه تعبیه نشده تا پیچیدگی اضافه نشود.</li>
+  </ul>
+
+  <!-- فصل ۳ -->
+  <div class="chapter-header">
+    <div class="ch-tag">فصل ۳</div>
+    <div class="ch-title">احراز هویت، نقش‌ها و کنترل دسترسی</div>
+  </div>
+  <p class="body">
+    ورود سامانه بدون رمز عبور و مبتنی بر «کد یک‌بارمصرف» (OTP) است: کاربر شمارهٔ موبایل خود را ثبت می‌کند، کد ۶ رقمی
+    دریافت می‌شود و با تأیید آن، جفت توکن دسترسی (۱۲ ساعت) و بازخوانی (۳۰ روز) صادر می‌گردد. مدیران برج در همان گام از
+    «PIN دوم» استفاده می‌کنند که با هش ذخیره می‌شود و نقش دوم برای عملیات مدیریتی است. حداکثر تلاش ناموفق کد ۵ بار است،
+    نرخ درخواست کد ۳ بار در هر ۱۰ دقیقه محدود می‌شود و عمر هر کد ۱۸۰ ثانیه است. در حالت توسعه
+    (<span class="en">OTP_DEV_MODE</span>) کد در پاسخ API برگردانده می‌شود تا آزمون‌ها و ورود نمایشی ممکن باشد؛ محافظ تولید
+    اجازهٔ روشن‌بودن این حالت در محیط واقعی را نمی‌دهد.
+  </p>
+  <p class="body">
+    توکن‌ها با الگوریتم <span class="en">HS256</span> امضا می‌شوند و دارای ادعاهای <span class="en">sub</span>،
+    <span class="en">typ</span>، <span class="en">iat</span>، <span class="en">exp</span> و شناسهٔ یکتای
+    <span class="en">jti</span> هستند. توکن‌های بازخوانی به‌صورت هش‌شده ذخیره می‌شوند و امکان ابطال تکی یا «ابطال همهٔ
+    نشست‌ها» برای هر کاربر وجود دارد. کلاینت فرانت‌اند در پاسخ به خطای ۴۰۱ به‌صورت خودکار و تک‌پروازی توکن را بازخوانی
+    می‌کند و درخواست شکست‌خورده را یک‌بار تکرار می‌کند. هش رمز و PIN با <span class="en">PBKDF2-HMAC-SHA256</span> و
+    ۵۰٬۰۰۰ تکرار و نمک تصادفی انجام می‌شود و مقایسه با <span class="en">compare_digest</span> در برابر حملهٔ زمانی مقاوم است.
+  </p>
+  <h3 class="sec">نقش‌های سامانه</h3>
+  <table class="tbl">
+    <thead><tr><th style="width:30%">نقش</th><th style="width:40%">شناسهٔ سیستمی</th><th style="width:30%">دامنهٔ دسترسی</th></tr></thead>
+    <tbody>
+      <tr><td class="k">ابرمدیر سامانه</td><td><span class="en">is_super_admin</span></td><td>همهٔ برج‌ها، کاربران، یکپارچه‌سازی، لاگ ورود</td></tr>
+      <tr><td class="k">مدیر برج</td><td><span class="en">market_admin</span></td><td>پنل مدیریتی برج، تأییدها، قواعد، ممیزی</td></tr>
+      <tr><td class="k">مسئول مالی (حسابدار)</td><td><span class="en">finance_officer</span></td><td>شارژها، صندوق و گزارش‌های مالی (از ۱٫۱۱)</td></tr>
+      <tr><td class="k">فروشنده</td><td><span class="en">seller</span></td><td>پنل فروشندگی، پیشنهادها، سفارش‌ها، تسویه</td></tr>
+      <tr><td class="k">خریدار (ساکن)</td><td><span class="en">buyer</span></td><td>بازار، سبد، سفارش‌ها، کیف پول، شارژ من</td></tr>
+      <tr><td class="k">نمایندهٔ تحویل</td><td><span class="en">delivery_agent</span></td><td>برداشت و تحویل مرسولات درون‌برج</td></tr>
+      <tr><td class="k">رسیدگی‌کنندهٔ اختلاف</td><td><span class="en">dispute_resolver</span></td><td>پرونده‌های اختلاف بدون تعارض منافع</td></tr>
+      <tr><td class="k">ناظر / بازرس</td><td><span class="en">auditor</span></td><td>بازبینی تجدیدنظرخواهی‌ها</td></tr>
+      <tr><td class="k">مسئول خرید تجمیعی</td><td><span class="en">welfare_manager</span></td><td>کارزارهای رفاه و تخصیص کالا</td></tr>
+    </tbody>
+  </table>
+  <p class="body">
+    عضویت در هر برج یک رکورد مستقل با وضعیت (در انتظار، فعال، رد‌شده، معلق، خاتمه‌یافته) دارد و نقش‌ها به‌صورت
+    «تخصیص نقش» در سطح همان برج ثبت می‌شوند؛ یک کاربر می‌تواند در برج‌های متفاوت نقش‌های ناهمسان داشته باشد.
+    مسیر عضویت یا با درخواست آزاد به مدیر برج است یا با «کد دعوت» یکتای برج (مانند <span class="en">NGIN100</span>)
+    به‌صورت خودکار. از نسخهٔ ۱٫۱۲ مدیر می‌تواند از فرم عضویت، نقش حسابدار را تخصیص یا پس بگیرد و برای هر عضو
+    «نام مستعار» (Alias) تعیین کند؛ نام مستعار یکتا در برج است، ۲ تا ۴۰ نویسه، و در سفارش‌ها و دیدگاه‌ها به‌جای نام واقعی نمایش داده می‌شود. حذف یا تعلیق دسترسی‌ها همه در لاگ ممیزی با علت ثبت می‌شود.
+  </p>
+
+  <!-- فصل ۴ -->
+  <div class="chapter-header">
+    <div class="ch-tag">فصل ۴</div>
+    <div class="ch-title">ماژول‌های کارکردی</div>
+  </div>
+  <p class="body">
+    قابلیت‌های سامانه در دوازده خوشهٔ کارکردی سازمان یافته‌اند که با هم چرخهٔ کامل «عضویت، خرید، تحویل، اعتماد،
+    مالی و مدیریت» را می‌سازند. در ادامه هر خوشه با جزئیات عملیاتی توضیح داده می‌شود.
+  </p>
+
+  <h3 class="sec">۴-۱) بازار، کاتالوگ و پیشنهادها</h3>
+  <p class="body">
+    هستهٔ سامانه، فروشگاه هر برج است. مدیر برج دسته‌بندی‌ها را می‌سازد و مشخص می‌کند کدام دسته‌ها مجازند (در دادهٔ
+    نمونه، سیگار و دخانیات ممنوع است). فروشنده محصول با برند، تصویر و مشخصات ثبت می‌کند و «پیشنهاد» (Offer) با قیمت،
+    سقف/کف سفارش، شرایط نگهداری، سررسید و روش‌های تحویل منتشر می‌کند. هر پیشنهاد پیش از انتشار باید توسط مدیر برج
+    تأیید شود و تاریخچهٔ کامل نسخه‌ها در جدول <span class="en">offer_versions</span> نگهداری می‌شود؛ اگر قاعدهٔ
+    «نیازمند تأیید مجدد پس از ویرایش» فعال باشد، هر ویرایش دوباره به صف تأیید می‌رود. خریداران می‌توانند قیمت‌ها را
+    مقایسه و برای پیشنهاد امتیاز و دیدگاه بگذارند و موجودی به‌صورت «دست‌داشتنی/رزرو‌شده» در انبار داخلی مدیریت می‌شود
+    تا فروش بیش از موجودی رخ ندهد.
+  </p>
+
+  <h3 class="sec">۴-۲) سبد خرید، پرداخت و سفارش</h3>
+  <p class="body">
+    سبد خرید چندفروشنده‌ای است: کاربر در یک پرداخت می‌تواند از چند فروشنده خرید کند و برای هر بخشِ فروشنده، روش تحویل
+    جداگانه (درب منزل، لابی، تحویل حضوری، نمایندهٔ برج) انتخاب نماید. پس از تسویه‌حساب، سفارش مادر و «سفارش‌های
+    فروشنده» جدا ساخته می‌شود تا هر فروشنده فقط سفارش خود را ببیند. پرداخت با درگاه (در حال حاضر آداپتور شبیه‌ساز) یا
+    از کیف پول انجام می‌شود؛ فراخوانی تأیید پرداخت «توان‌دوباره‌پذیر» است و کلید <span class="en">Idempotency-Key</span>
+    جلوی دوبار برداشت را می‌گیرد. سفارش‌های پرداخت‌نشده پس از مهلت قاعدهٔ برج (پیش‌فرض ۳۰ دقیقه) به‌صورت خودکار منقضی
+    می‌شوند و چرخهٔ وضعیت کامل آن‌ها (پرداخت‌نشده، پرداخت‌شده، در حال آماده‌سازی، تکمیل، لغو، منقضی) با نقش‌های مرتبط
+    کنترل می‌شود. خریدار می‌تواند سفارش را لغو کند، «دریافت نشد» را گزارش دهد، اختلاف ثبت کند یا پس از تحویل امتیاز بدهد.
+  </p>
+
+  <h3 class="sec">۴-۳) فروشندگی، تحویل و تسویه</h3>
+  <p class="body">
+    هر عضو می‌تواند درخواست فروشندگی بدهد؛ مدیر برج پروفایل فروشنده را بررسی و تأیید می‌کند و مجوز فروش در سطح
+    «فروشنده × دسته‌بندی» اعطا می‌شود. پنل فروشنده شامل مدیریت محصول و پیشنهاد، ثبت موجودی، تغییر وضعیت سفارش‌ها
+    (پذیرش، رد، آماده‌سازی، آماده، تحویل، شکست تحویل)، واردکردن محصول از کاتالوگ زنجیرهٔ تأمین و مشاهدهٔ تسویه‌حساب‌ها
+    است. کمیسیون برج از قواعد برج (پیش‌فرض ۵ درصد) محاسبه می‌شود و تسویه‌ها توسط مدیر برج نهایی می‌گردند. نمایندگان
+    تحویل نیز داشبورد مخصوص خود را دارند: برداشت مرسول، ثبت تحویل موفق یا ناموفق با کد تحویل یکتا و شمارش تلاش‌ها.
+  </p>
+
+  <h3 class="sec">۴-۴) حاکمیت، اختلافات و نظارت</h3>
+  <p class="body">
+    خوشهٔ حاکمیت (از نسخهٔ ۱٫۷) «قواعد بازی» را مدون می‌کند: منشور سیاست‌ها با نسخه‌بندی و پذیرش‌نامهٔ اعضا، اعلام
+    تعارض منافع، پیام‌های ساخت‌یافتهٔ معامله‌ای و گزارش «دریافت نشد». سامانهٔ پروندهٔ اختلاف با هفت مقولهٔ استاندارد
+    (مالی، اجرای سفارش، کیفیت و ایمنی، رفتاری، حریم خصوصی، مدیریتی، سوءاستفاده) کار می‌کند؛ پرونده به رسیدگی‌کننده‌ای
+    بدون تعارض منافع تخصیص می‌یابد، مدارک ثبت می‌شود، تصمیم صادر می‌شود و مسیر تجدیدنظر با بازبینی دومِ ناظر وجود دارد.
+    اقدامات تعدیل (هشت نوع از تذکر تا تعلیق اضطراری) با امکان لغو، محدودسازی تعامل دو کاربر با هم، لاگ دسترسی‌های
+    حساس، دفتر کل و «تصویب مصرف وجه» نیز در همین خوشه مدیریت می‌شوند. کاربر می‌تواند نشست‌های فعال خود را ببیند و همه را ابطال کند.
+  </p>
+
+  <h3 class="sec">۴-۵) رفاه و خرید تجمیعی</h3>
+  <p class="body">
+    کارزارهای خرید تجمیعی چرخهٔ کامل هفت‌مرحله‌ای دارند: ایجاد کارزار، دریافت استعلام‌قیمت از فروشندگان، ارزیابی
+    پیشنهادها، تأیید، تعهد ساکنان، پرداخت، رسید کالا و تخصیص به شرکت‌کنندگان. اگر حد نصاب تعهد تأمین نشود، کارزار با
+    «لغو به‌علت عدم تحقق» بسته می‌شود و وجوه به‌صورت ردیابی‌پذیر به کسور امانی برمی‌گردد. همهٔ مراحل با وضعیت‌های صریح
+    و ثبت در دفتر کل، شفافیت مالی خرید تجمیعی را تضمین می‌کنند.
+  </p>
+
+  <h3 class="sec">۴-۶) اعتبار چندبعدی و ارتقای نقش</h3>
+  <p class="body">
+    از نسخهٔ ۱٫۹، به هر کاربر «اعتبار» در پنج بعد (پایبندی به تعهد، کیفیت، رفتار، همکاری، مالی) داده می‌شود. امتیازها
+    از رویدادهای عملکردی واقعی (هر رویداد یکتا در سطح تراکنش) با پنجرهٔ ۹۰ روزه و نیم‌عمر ۴۵ روز محاسبه و در
+    «لقطات امتیاز» ذخیره می‌شوند؛ سیاست امتیازدهی نسخه‌بندی‌شده است و مسیر اعتراض تا تصمیم مدیر برج باز است. موازی با آن،
+    سامانهٔ ارتقای نقش پله‌ای، فروشنده را از «آزمایشی» تا «همکار منتخب رفاه» بالا می‌برد: درخواست ارتقا، بازبینی مدیریتی،
+    دورهٔ آموزشی با تأیید، اعطای «قابلیت‌های پرخطر» (هفت کلید مشخص) و ارزیابی تنزل مقام در صورت افت عملکرد.
+  </p>
+
+  <h3 class="sec">۴-۷) نظرسنجی‌های برج</h3>
+  <p class="body">
+    نظرسنجی‌ها با چهار گونه (مشاوره‌ای، تصویبی، رتبه‌بندی گزینه‌ها، ابراز نظر) و سه سطح محرمانگی (نام‌دار، محرمانه،
+    ناشناس) اجرا می‌شوند. در رأی ناشناس، رأی بدون شناسهٔ کاربر ذخیره می‌شود تا حریم رأی‌دهنده تضمین باشد. شرکت‌کنندگان
+    واجد شرایط از ابتدا تعیین می‌شوند، رأی تا پایان مهلت قابل ویرایش است، نتایج با «لقطات» قفل و سپس منتشر می‌شوند و
+    پاسخ‌های متنی توسط مدیر با حفظ محرمانگی پایش می‌گردند. برای پیگیری نتایج، «اقدام پیگیرانه» با وضعیت‌های شش‌مرحله‌ای ثبت می‌شود.
+  </p>
+
+  <h3 class="sec">۴-۸) کیف پول و خرید اعتباری</h3>
+  <p class="body">
+    از نسخهٔ ۱٫۱۰ هر عضو در هر برج یک کیف پول با موجودی، سقف اعتبار و اعتبار مصرف‌شده دارد. شارژ کیف از درگاه (شبیه‌ساز)
+    با توکن یکتای مرجع انجام می‌شود؛ خرید می‌تواند با موجودی یا با اعتبار تا سقف تعیین‌شده تسویه شود، بازپرداخت اعتبار
+    رکورد مستقل دارد و هر سفارش حداکثر یک تراکنش خرید ایجاد می‌کند (یکتایی در سطح برج×کیف‌پول×نوع×سفارش). مدیر برج
+    می‌تواند کیف پول هر کاربر را ببیند، سقف اعتبار را تغییر دهد، کیف را با ذکر دلیل مسدود کند و «اصلاح دستی» با دلیل ثبت
+    نماید. هر تراکنش ماندهٔ پس از عملیات را نیز نگه می‌دارد تا صورت‌حساب قابل حسابرسی باشد.
+  </p>
+
+  <h3 class="sec">۴-۹) شارژ ساختمان و حسابداری برج</h3>
+  <p class="body">
+    خوشهٔ مالی ساختمان (نسخهٔ ۱٫۱۱) برای مسئول مالی طراحی شده است. تعرفهٔ شارژ با دو حالت «مبلغ ثابت» یا «متر‌مربع»
+    (با بازهٔ مساحت) تعریف می‌شود؛ زمان‌بند ماهانه (روز صدور و مهلت پرداخت) به‌صورت خودکار و «تکرارناپذیر» برای هر
+    واحد × دوره صورتحساب صادر می‌کند و صدور دستی نیز ممکن است. ساکن از کیف پول یا درگاه پرداخت می‌کند؛ حسابدار پرداخت
+    نقدی جزئی یا کامل را ثبت، صورتحساب خطا را با دلیل «ابطال» می‌کند و گزارش وضعیت را می‌بیند. در کنار شارژ، دفتر
+    حساب‌های هزینه/درآمد با سند روز، شماره رسید و روش پرداخت (نقد/بانک/سایر) وجود دارد؛ سند خطا با دلیل باطل می‌شود.
+    گزارش‌ها شامل موجودی نقدی، دونات مقوله‌ها، روند ۱۲ دورهٔ جلالی، بدهکار/بستانکار هر واحد، بیشترین واحد عقب‌افتاده و
+    نرخ وصول است و همه به‌صورت نمودارهای SVG در فرانت‌اند نمایش داده می‌شوند.
+  </p>
+
+  <h3 class="sec">۴-۱۰) مدیریت کاربران، لاگ ورود و نام مستعار</h3>
+  <p class="body">
+    خوشهٔ تازهٔ نسخهٔ ۱٫۱۲ سه قابلیت برای شفافیت و نظارت اضافه کرده است. نخست، صفحهٔ «مدیریت کاربران» ابرمدیر که همهٔ
+    کاربران را با نقش‌ها، برج‌ها، آخرین ورود و شمارش ورود (مشتق از لاگ ممیزی) نشان می‌دهد و تعلیق/فعال‌سازی را فقط با
+    دلیل الزامی (حداقل ۵ نویسه) و بدون امکان تعلیق خودِ ابرمدیر اجازه می‌دهد. دوم، «لاگ ورود و خروج» با رویدادهای
+    <span class="en">auth.login</span>، <span class="en">auth.login_failed</span> (شمارهٔ نقض‌شده) و
+    <span class="en">auth.logout</span> شامل نام، موبایل، IP و جزئیات رویداد با فیلتر و جست‌وجو. سوم، «نام مستعار
+    ساکن» در پروفایل شخصی و فرم مدیریتی، با یکتایی در برج و اولویت نمایش در سفارش‌ها و دیدگاه‌ها. صفحهٔ ورود نیز به‌صورت
+    «شفاف» بازطراحی شد: پس‌زمینهٔ سفید خالص، کارت زندهٔ شیشه‌ای و دکمهٔ ورود همیشه‌مشخص برای خوانایی بهتر.
+  </p>
+
+  <h3 class="sec">۴-۱۱) ابرمدیر و یکپارچه‌سازی</h3>
+  <p class="body">
+    ابرمدیر برج‌ها و مدیران آن‌ها را می‌سازد (تخصیص مدیر با شمارهٔ موبایل)، پیکربندی اتصال به سامانهٔ خارجی زنجیرهٔ
+    تأمین را مدیریت می‌کند (کلید API فقط هش‌شده و ماسک‌شده ذخیره می‌شود)، همگام‌سازی کاتالوگ را اجرا می‌کند و «صندوق
+    خروجی» (Outbox) و صف پیام‌های مرده (DLQ) با تعداد تلاش و آخرین خطا را می‌بیند. دیدِ آشتی‌دهی (Reconciliation) تفاوت
+    وضعیت درون‌سامانه و سامانهٔ بیرونی را نشان می‌دهد و اجرای یک‌بارهٔ کارهای دوره‌ای نیز از همین پنل ممکن است.
+    وب‌هوک‌های دریافتی با امضای <span class="en">HMAC-SHA256</span> اعتبارسنجی و با <span class="en">event_id</span> یکتاسازی می‌شوند.
+  </p>
+
+  <h3 class="sec">۴-۱۲) اعلان‌ها، رسانه و ابزارهای رابط</h3>
+  <p class="body">
+    مرکز اعلان‌ها با شمارندهٔ خوانده‌نشده در نوار کناری، بارگذاری تصویر امن (JPEG/PNG/WebP، حداکثر ۲ مگابایت با
+    اعتبارسنجی بایت‌های جادویی، ذخیره در ساختار ماهانه و سرو از <span class="en">/uploads</span>) و دو ابزار شناور در
+    دسترس کاربران است: «دستیار هوشمند» (چت مبتنی بر پایگاه دانش کلمات کلیدی که عملیات‌هایی مانند پیمایش، تغییر تم و
+    پیگیری سفارش را اجرا می‌کند) و «ویجت شناور پایین-چپ» (از ۱٫۱۲ با <span class="en">insetInlineEnd</span> فیزیکی شده)
+    با میان‌برهای کیف پول به‌همراه موجودی زنده، نظرسنجی‌ها، اعتبار من و اعلان‌ها. تم روز/شب با انتخاب کاربر در
+    localStorage ماندگار می‌شود و صفحهٔ «تلاش دوباره» در خطاهای غیرمنتظره نمایش داده می‌شود.
+  </p>
+
+  <!-- فصل ۵ -->
+  <div class="chapter-header">
+    <div class="ch-tag">فصل ۵</div>
+    <div class="ch-title">مدل داده و مهاجرت‌ها</div>
+  </div>
+  <p class="body">
+    لایهٔ دادهٔ سامانه از ۸۳ جدول در ۱۷ فایل مدل تشکیل شده است که مستقیماً از متادیتای <span class="en">SQLAlchemy</span>
+    شمارش و تأیید شده‌اند. طراحی داده کاملاً «نسبت به برج» است: تقریباً همهٔ موجودیت‌ها ستون <span class="en">market_id</span>
+    دارند تا ایزولگی چندبرجی در سطح پرس‌وجو تضمین شود. شمارش صحیح جداول، رکوردهای ممیزی غنی (before/after با JSON)
+    و قیدهای یکتایی دامنه‌دار (مانند یکتایی عضویت کاربر در برج، تراکنش خرید به‌ازای هر سفارش و صورتحساب واحد×دوره)
+    سه ستون اصلی این لایه هستند.
+  </p>
+  <table class="tbl">
+    <thead><tr><th style="width:26%">حوزهٔ داده</th><th style="width:14%">تعداد جدول</th><th style="width:60%">نمونهٔ جداول کلیدی</th></tr></thead>
+    <tbody>
+      <tr><td class="k">کاربر و نشست</td><td>۳</td><td><span class="en">users</span>، <span class="en">otp_requests</span>، <span class="en">refresh_tokens</span></td></tr>
+      <tr><td class="k">برج، عضویت و نقش</td><td>۵</td><td><span class="en">markets</span>، <span class="en">market_rules</span>، <span class="en">units</span>، <span class="en">memberships</span> (ستون alias)، <span class="en">role_assignments</span></td></tr>
+      <tr><td class="k">کاتالوگ و پیشنهاد</td><td>۴</td><td><span class="en">products</span>، <span class="en">product_variants</span>، <span class="en">offers</span>، <span class="en">offer_versions</span>، <span class="en">product_reviews</span></td></tr>
+      <tr><td class="k">سبد، سفارش و پرداخت</td><td>۱۱</td><td><span class="en">carts</span>، <span class="en">orders</span>، <span class="en">seller_orders</span>، <span class="en">order_items</span>، <span class="en">payments</span>، <span class="en">refunds</span>، <span class="en">settlements</span>، <span class="en">idempotency_keys</span>، <span class="en">deliveries</span></td></tr>
+      <tr><td class="k">فروشنده و مجوزها</td><td>۲</td><td><span class="en">seller_profiles</span>، <span class="en">seller_permissions</span> (فروشنده×دسته)</td></tr>
+      <tr><td class="k">موجودی و زنجیرهٔ تأمین</td><td>۴</td><td><span class="en">inventory_balances</span>، <span class="en">inventory_reservations</span>، <span class="en">external_catalog_cache</span>، <span class="en">external_mappings</span></td></tr>
+      <tr><td class="k">یکپارچه‌سازی</td><td>۲</td><td><span class="en">integration_events</span> (Outbox/DLQ)، <span class="en">integration_configs</span></td></tr>
+      <tr><td class="k">حاکمیت و اختلاف</td><td>۲۰</td><td><span class="en">policy_versions</span>، <span class="en">dispute_cases</span>، <span class="en">case_evidence</span>، <span class="en">case_appeals</span>، <span class="en">moderation_actions</span>، <span class="en">welfare_campaigns</span>، <span class="en">ledger_entries</span></td></tr>
+      <tr><td class="k">اعتبار و ارتقا</td><td>۱۰</td><td><span class="en">scoring_policy_versions</span>، <span class="en">performance_events</span>، <span class="en">score_snapshots</span>، <span class="en">promotion_applications</span>، <span class="en">capability_grants</span></td></tr>
+      <tr><td class="k">نظرسنجی</td><td>۸</td><td><span class="en">surveys</span>، <span class="en">survey_ballots</span> (رأی ناشناس بدون شناسه)، <span class="en">survey_result_snapshots</span></td></tr>
+      <tr><td class="k">کیف پول</td><td>۳</td><td><span class="en">wallet_accounts</span>، <span class="en">wallet_topups</span>، <span class="en">wallet_transactions</span> (با ماندهٔ پس از هر تراکنش)</td></tr>
+      <tr><td class="k">شارژ و مالی برج</td><td>۶</td><td><span class="en">charge_tariffs</span>، <span class="en">charge_schedules</span>، <span class="en">charge_assessments</span>، <span class="en">charge_payments</span>، <span class="en">finance_accounts</span>، <span class="en">finance_entries</span></td></tr>
+      <tr><td class="k">ممیزی، اعلان و دیگر</td><td>بقیه</td><td><span class="en">audit_logs</span>، <span class="en">notifications</span>، <span class="en">disputes</span>، <span class="en">approval_requests</span>، <span class="en">categories</span></td></tr>
+    </tbody>
+  </table>
+  <h3 class="sec">مهاجرت‌های Alembic</h3>
+  <table class="tbl">
+    <thead><tr><th style="width:30%">شناسهٔ مهاجرت</th><th style="width:16%">نسخه</th><th style="width:54%">محتوا</th></tr></thead>
+    <tbody>
+      <tr><td><span class="en">1d53a29f3d2b</span></td><td>۱٫۸ و قبل‌تر</td><td>شِمای کامل اولیه (اسکلت MVP)</td></tr>
+      <tr><td><span class="en">a91f22c4d710</span></td><td>۱٫۹</td><td>۱۸ جدول اعتبار، ارتقا و نظرسنجی</td></tr>
+      <tr><td><span class="en">b7e4019c5523</span></td><td>۱٫۱۰</td><td>۳ جدول کیف پول و خرید اعتباری</td></tr>
+      <tr><td><span class="en">c3d5022e8811a</span></td><td>۱٫۱۱</td><td>۶ جدول شارژ/مالی + ستون <span class="en">units.area_m2</span></td></tr>
+      <tr><td><span class="en">d7f6a1b2c3d4</span></td><td>۱٫۱۲</td><td>ستون نام مستعار <span class="en">memberships.alias</span></td></tr>
+    </tbody>
+  </table>
+  <p class="body">
+    در محیط توسعه، ساخت خودکار جداول با <span class="en">auto_create_tables</span> فعال است؛ اما در استقرار تولیدی این
+    گزینه خاموش و مهاجرت‌ها با <span class="en">alembic upgrade head</span> اعمال می‌شوند (در داکر، پیش از اجرای سرور).
+    برای پایگاه‌دادهٔ SQLite پراگماهای <span class="en">WAL</span> و <span class="en">busy_timeout</span> فعال است تا
+    هم‌زمانی خواندن/نوشتن در نسخهٔ پرتیبل مشکل‌ساز نشود.
+  </p>
+
+  <!-- فصل ۶ -->
+  <div class="chapter-header">
+    <div class="ch-tag">فصل ۶</div>
+    <div class="ch-title">لایهٔ API و قراردادها</div>
+  </div>
+  <p class="body">
+    تمام مسیرهای API زیر پیشوند <span class="en">/api/v1</span> قرار دارند و مستندات تعاملی Swagger روی
+    <span class="en">/api/docs</span> در دسترس است. پاسخ خطاها پاکت استاندارد
+    <span class="en">{"error": {"code", "message", "details"}}</span> دارند و کدهای معنادار مانند
+    <span class="en">validation_error</span>، <span class="en">permission_denied</span>، <span class="en">rate_limited</span>
+    و <span class="en">internal_error</span> برمی‌گردانند. صفحه‌بندی همهٔ فهرست‌ها با پارامترهای
+    <span class="en">page</span> و <span class="en">page_size</span> (سقف ۱۰۰) انجام می‌شود و عملیات‌های حساس مالی
+    با هدر <span class="en">Idempotency-Key</span> از دوباره‌اجرایی شدن محافظت می‌شوند. در ادامه بیست ماژول مسیریابی
+    با مسئولیت هر یک فهرست شده است.
+  </p>
+  <table class="tbl">
+    <thead><tr><th style="width:22%">ماژول</th><th style="width:30%">پیش‌شمارهٔ مسیر</th><th style="width:48%">مسئولیت</th></tr></thead>
+    <tbody>
+      <tr><td class="k">auth</td><td><span class="en">/auth</span></td><td>درخواست/تأیید OTP، PIN مدیر، ورود، خروج، بازخوانی توکن</td></tr>
+      <tr><td class="k">me</td><td><span class="en">/me</span></td><td>پروفایل، عضویت‌ها، درخواست عضویت و کد دعوت، اعلان‌ها، PIN، نام مستعار</td></tr>
+      <tr><td class="k">misc</td><td><span class="en">/health، /public/stats، /uploads</span></td><td>سلامت سرویس، آمار زندهٔ صفحهٔ فرود، بارگذاری تصویر امن</td></tr>
+      <tr><td class="k">markets</td><td><span class="en">/markets/{id}</span></td><td>خانهٔ برج، دسته‌ها، فروشندگان، جست‌وجوی پیشنهادها، دیدگاه‌ها</td></tr>
+      <tr><td class="k">cart</td><td><span class="en">/cart، /checkout</span></td><td>مدیریت سبد چندفروشنده‌ای و تسویه‌حساب</td></tr>
+      <tr><td class="k">orders</td><td><span class="en">/me/orders</span></td><td>سفارش‌های خریدار، لغو، اختلاف، دیدگاه پس از تحویل</td></tr>
+      <tr><td class="k">payments</td><td><span class="en">/payments</span></td><td>تأیید توان‌دوباره‌پذیر پرداخت و پیگیری وضعیت</td></tr>
+      <tr><td class="k">seller</td><td><span class="en">/seller</span></td><td>درخواست و پروفایل فروشندگی، محصول/پیشنهاد، موجودی، سفارش‌ها، تسویه</td></tr>
+      <tr><td class="k">agent</td><td><span class="en">/agent</span></td><td>برداشت/تحویل/شکست مرسولات نمایندهٔ تحویل</td></tr>
+      <tr><td class="k">admin</td><td><span class="en">/markets/{id}/admin</span></td><td>داشبورد، گزارش فروش، عضویت‌ها، نقش مالی و alias، تأییدها، قواعد، دسته‌ها، سفارش‌ها، تسویه، اختلاف، ممیزی</td></tr>
+      <tr><td class="k">superadmin</td><td><span class="en">/admin</span></td><td>برج‌ها و مدیران، یکپارچه‌سازی، Jobها، مدیریت کاربران و لاگ ورود (۱٫۱۲)</td></tr>
+      <tr><td class="k">governance</td><td><span class="en">/policies، /me، /admin</span></td><td>منشور و پذیرش، تعارض منافع، پیام ساخت‌یافته، تعدیل، دفتر کل، نشست‌ها</td></tr>
+      <tr><td class="k">disputes</td><td><span class="en">/dispute-cases</span></td><td>چرخهٔ کامل پروندهٔ اختلاف با تخصیص، تصمیم، تجدیدنظر</td></tr>
+      <tr><td class="k">welfare</td><td><span class="en">/welfare-campaigns</span></td><td>چرخهٔ هفت‌مرحله‌ای خرید تجمیعی</td></tr>
+      <tr><td class="k">integrations</td><td><span class="en">/integrations</span></td><td>وب‌هوک امضاشده، کاتالوگ زنجیرهٔ تأمین، تازه‌سازی موجودی</td></tr>
+      <tr><td class="k">reputation</td><td><span class="en">/reputation</span></td><td>اعتبار ۵بعدی، روند، سیاست‌ها، نشان‌ها، اعتراض</td></tr>
+      <tr><td class="k">progression</td><td><span class="en">/progression</span></td><td>ارتقای پله‌ای نقش، آموزش، قابلیت‌های پرخطر، تنزل</td></tr>
+      <tr><td class="k">surveys</td><td><span class="en">/surveys</span></td><td>ساخت/انتشار نظرسنجی، رأی و ویرایش، نتایج و اقدام پیگیرانه</td></tr>
+      <tr><td class="k">wallet</td><td><span class="en">/wallet</span></td><td>شارژ، تراکنش‌ها، بازپرداخت، پرداخت سفارش با کیف، کنترل مدیریتی</td></tr>
+      <tr><td class="k">charges</td><td><span class="en">/charges، /finance</span></td><td>تعرفه و زمان‌بند شارژ، صدور و پرداخت، دفتر مالی و گزارش‌ها</td></tr>
+    </tbody>
+  </table>
+
+  <!-- فصل ۷ -->
+  <div class="chapter-header">
+    <div class="ch-tag">فصل ۷</div>
+    <div class="ch-title">الزامات امنیتی</div>
+  </div>
+  <p class="body">
+    امنیت سامانه در چهار لایهٔ هویت، دسترسی، داده و پایش طراحی شده است و هر کنترل با آزمون اختصاصی پوشش داده شده است.
+    لیست زیر خلاصهٔ کنترل‌های فعال در نسخهٔ ۱٫۱۲ است.
+  </p>
+  <ul class="flist">
+    <li><b>هویت:</b> ورود فقط با OTP (کد ۶ رقمی، عمر ۱۸۰ ثانیه، ۵ تلاش، سقف ۳ درخواست در ۱۰ دقیقه) و PIN دوم برای مدیران؛ همه با هش PBKDF2 و ۵۰٬۰۰۰ تکرار.</li>
+    <li><b>توکن:</b> HS256 با jti یکتا؛ توکن بازخوانی هش‌شده و قابل ابطال؛ ابطال گروهی همهٔ نشست‌های کاربر توسط خودش یا ابرمدیر.</li>
+    <li><b>دسترسی:</b> وابسته‌سازی نقش‌محور (<span class="en">require_market_admin</span>، <span class="en">require_finance_officer</span> و) + ایزولگی برج با <span class="en">market_id</span> در هر پرس‌وجو؛ آزمون کنترل دسترسی اختصاصی دارد.</li>
+    <li><b>دادهٔ کاربر:</b> شمارهٔ موبایل در لاگ نقض می‌شود؛ رأی ناشناس نظرسنجی بدون شناسه ذخیره می‌شود؛ کلید API خارجی هش و ماسک می‌شود.</li>
+    <li><b>رسانه:</b> بارگذاری تصویر با فهرست سفید نوع فایل، بررسی بایت‌های جادویی، سقف ۲ مگابایت و نام‌گذاری ایمن در <span class="en">data/uploads/YYYY/MM</span>.</li>
+    <li><b>یکپارچه‌سازی:</b> وب‌هوک با امضای HMAC و حذف تکرار با <span class="en">event_id</span>؛ خطاها به DLQ با شمارش تلاش می‌روند.</li>
+    <li><b>پایش:</b> لاگ ممیزی ساخت‌یافته برای ورود/خروج، تأییدها، تغییر نقش و وضعیت کاربر (با before/after)؛ لاگ دسترسی حساس برای عملیات مدیریتی ویژه.</li>
+    <li><b>محافظ تولید:</b> در محیط production روشن‌بودن دادهٔ دمو یا حالت توسعهٔ OTP مانع راه‌اندازی می‌شود؛ الزام <span class="en">SECRET_KEY</span> قوی و خاموش‌بودن <span class="en">AUTO_CREATE_TABLES</span> در مستندات استقرار آمده است.</li>
+  </ul>
+
+  <!-- فصل ۸ -->
+  <div class="chapter-header">
+    <div class="ch-tag">فصل ۸</div>
+    <div class="ch-title">استقرار و بسته‌های انتشار</div>
+  </div>
+  <p class="body">
+    سامانه در پنج حالت منتشر می‌شود که از «اجرای بدون نصب روی ویندوز» تا «استقرار تولیدی با PostgreSQL» را پوشش
+    می‌دهد. در همهٔ حالت‌ها یک فرایند واحد هم API و هم رابط کاربری را سرو می‌کند و پورت پیش‌فرض نسخهٔ پرتیبل ۸۰۷۶ است.
+  </p>
+  <table class="tbl">
+    <thead><tr><th style="width:24%">حالت استقرار</th><th style="width:20%">بستهٔ انتشار</th><th style="width:56%">مشخصات اجرا</th></tr></thead>
+    <tbody>
+      <tr><td class="k">پرتیبل ویندوز</td><td><span class="en">TowerMarket-Portable-Windows.zip</span></td><td>پایتون جاسازی‌شدهٔ ۳٫۱۲ در پوشهٔ <span class="en">python/</span>، کتابخانه‌ها در <span class="en">pkgs/</span> با <span class="en">python312._pth</span>؛ لانچر <span class="en">START-WINDOWS.bat v1.12.2</span> با مسیرهای مطلق، پیش‌بررسی فایل‌ها، تشخیص اشغال پورت با netstat و جایگزین پایتون سیستم؛ پورت ۸۰۷۶ و باز شدن خودکار مرورگر</td></tr>
+      <tr><td class="k">پرتیبل لینوکس</td><td><span class="en">TowerMarket-Portable-Linux.zip</span></td><td>باینری یک‌فایلی PyInstaller + اسکریپت <span class="en">start.sh</span>؛ همان پورت ۸۰۷۶ و ساختار دادهٔ مشترک</td></tr>
+      <tr><td class="k">داکر / تولید</td><td><span class="en">docker-compose.yml</span></td><td>سه سرویس db (PostgreSQL 16)، redis 7 و api؛ اجرای مهاجرت و seed پیش از uvicorn؛ خاموش‌بودن OTP توسعه؛ حجم دائمی برای بارگذاری‌ها</td></tr>
+      <tr><td class="k">اپ اندروید</td><td><span class="en">TowerMarket-Mobile-1.12.0.apk</span></td><td>پوستهٔ WebView به نشانی سرور؛ محتوا و ویژگی‌ها بدون به‌روزرسانی APK از سرور می‌آید</td></tr>
+      <tr><td class="k">سورس توسعه</td><td><span class="en">tower-market-src.zip</span></td><td>کد کامل بدون node_modules؛ اجرای توسعه با پورت ۸۰۰۰ بک‌اند و ۵۱۷۳ فرانت</td></tr>
+    </tbody>
+  </table>
+  <h3 class="sec">پیکربندی کلیدی (متغیرهای محیطی)</h3>
+  <table class="tbl">
+    <thead><tr><th style="width:34%">متغیر</th><th style="width:20%">پیش‌فرض</th><th style="width:46%">توضیح</th></tr></thead>
+    <tbody>
+      <tr><td><span class="en">PORT</span></td><td>۸۰۷۶ پرتیبل / ۸۰۰۰ داکر</td><td>پورت سرویس یکپارچهٔ API + فرانت</td></tr>
+      <tr><td><span class="en">DATABASE_URL</span></td><td><span class="en">sqlite:///./data/tower.db</span></td><td>در تولید، رشتهٔ اتصال PostgreSQL</td></tr>
+      <tr><td><span class="en">SECRET_KEY</span> / <span class="en">JWT_ALGORITHM</span></td><td>تغییردهید / HS256</td><td>امضای توکن‌ها؛ در تولید کلید ۶۴ نویسه‌ای الزامی است</td></tr>
+      <tr><td><span class="en">ACCESS_TOKEN_EXPIRE_MINUTES</span> / <span class="en">REFRESH_TOKEN_EXPIRE_DAYS</span></td><td>۷۲۰ / ۳۰</td><td>عمر توکن دسترسی و بازخوانی</td></tr>
+      <tr><td><span class="en">OTP_DEV_MODE</span></td><td><span class="en">True</span></td><td>بازگرداندن کد OTP در پاسخ API — فقط توسعه</td></tr>
+      <tr><td><span class="en">AUTO_SEED_DEMO</span></td><td><span class="en">False</span></td><td>ساخت دادهٔ نمایشی یکتا در اجرای اول (پرتیبل روشن است)</td></tr>
+      <tr><td><span class="en">AUTO_CREATE_TABLES</span></td><td><span class="en">True</span></td><td>ساخت جداول بدون Alembic — در تولید خاموش شود</td></tr>
+      <tr><td><span class="en">PAYMENT_PROVIDER</span> / <span class="en">SUPPLY_PROVIDER</span></td><td><span class="en">mock</span></td><td>آداپتور درگاه پرداخت و زنجیرهٔ تأمین</td></tr>
+      <tr><td><span class="en">MAX_UPLOAD_MB</span> / <span class="en">UPLOAD_DIR</span></td><td>۲ / <span class="en">data/uploads</span></td><td>سقف و مسیر رسانه‌ها</td></tr>
+      <tr><td><span class="en">CORS_ORIGINS</span> / <span class="en">API_PREFIX</span></td><td><span class="en">["*"]</span> / <span class="en">/api/v1</span></td><td>محدودهٔ CORS و پیشوند مسیرها</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <b>نکتهٔ استقرار پرتیبل ویندوز:</b> zip باید پیش از اجرا کامل استخراج شود و اجرای bat از داخل خود zip فاقد اعتبار است.
+    اگر نام پوشهٔ مقصد پرانتز دارد (مانند <span class="en">TowerMarket-Portable-Windows (1)</span>) پوشه را به مسیری ساده
+    مانند <span class="en">C:\TowerMarket</span> منتقل کنید؛ لانچر ۱٫۱۲٫۲ با حذف کامل پرانتزها از اسکریپت، کرش فوری
+    پنجره در این حالت را رفع کرده است. در صورت اشغال بودن پورت ۸۰۷۶ توسط نمونهٔ قدیمی، پیام هشدار و راه‌کار
+    <span class="en">set PORT=8077</span> نمایش داده می‌شود.
+  </div>
+
+  <!-- فصل ۹ -->
+  <div class="chapter-header">
+    <div class="ch-tag">فصل ۹</div>
+    <div class="ch-title">تاریخچهٔ نسخه‌ها</div>
+  </div>
+  <p class="body">
+    مسیر تحول سامانه در نسخه‌های پیاپی بر سه محور «توسعهٔ بازار»، «حاکمیت و اعتماد» و «مالی و نظارت» بنا شده است.
+    جدول زیر خلاصهٔ هر نسخه بر اساس سابقهٔ مخزن است.
+  </p>
+  <table class="tbl">
+    <thead><tr><th style="width:14%">نسخه</th><th style="width:26%">عنوان</th><th style="width:60%">مهم‌ترین افزوده‌ها</th></tr></thead>
+    <tbody>
+      <tr><td class="k">۱٫۱</td><td>پرتیبل‌سازی</td><td>بستهٔ قابل حمل و سرو یکپارچهٔ فرانت از بک‌اند</td></tr>
+      <tr><td class="k">۱٫۲</td><td>ورود Aurora</td><td>صفحهٔ ورود شیشه‌ای و تجربهٔ ورود OTP</td></tr>
+      <tr><td class="k">۱٫۳</td><td>لالی لوکس + ورود نمایشی</td><td>قالب سبز لالی و ورود آزمایشی نقش‌ها</td></tr>
+      <tr><td class="k">۱٫۴</td><td>تم روز/شب و محتوا</td><td>دو تم پایدار، تصویر محصول و دیدگاه‌ها</td></tr>
+      <tr><td class="k">۱٫۵</td><td>Aurora Premium</td><td>صفحهٔ معرفی <span class="en">/intro</span> و دستیار هوشمند شناور</td></tr>
+      <tr><td class="k">۱٫۶</td><td>صفحهٔ پرداخت</td><td>تسویه‌حساب چندفروشنده‌ای و APK اندروید WebView</td></tr>
+      <tr><td class="k">۱٫۷</td><td>حاکمیت</td><td>منشور نسخه‌بندی‌شده، پروندهٔ اختلاف، تعدیل، دفتر کل، خرید تجمیعی</td></tr>
+      <tr><td class="k">۱٫۸</td><td>تجربهٔ فرود</td><td>بازطراحی صفحهٔ فرود، آمار زنده و سنجش‌های محصول</td></tr>
+      <tr><td class="k">۱٫۹</td><td>اعتبار و مشارکت</td><td>اعتبار ۵بعدی با نیم‌عمر، ارتقای پله‌ای نقش، نظرسنجی سه‌سطحی</td></tr>
+      <tr><td class="k">۱٫۱۰</td><td>کیف پول و اعتبار خرید</td><td>کیف پول هر برج، خرید اعتباری با سقف، تم Aurora v5، ویجت شناور</td></tr>
+      <tr><td class="k">۱٫۱۱</td><td>شارژ و مالی برج</td><td>تعرفهٔ ثابت/مترمربع، صدور خودکار ماهانه، پرداخت نقدی، دفتر هزینه/درآمد، گزارش‌های نموداری جلالی، نقش حسابدار</td></tr>
+      <tr><td class="k">۱٫۱۲</td><td>کاربران، لاگ ورود و نام مستعار</td><td>مدیریت کاربران ابرمدیر، لاگ ورود/خروج با IP، نام مستعار ساکن، تخصیص نقش حسابدار از فرم عضویت، صفحهٔ ورود شفاف، ویجت پایین-چپ فیزیکی، رفع خطای ریفرش (no-cache + WAL) و ErrorBoundary</td></tr>
+      <tr><td class="k">۱٫۱۲٫۲</td><td>وصلهٔ لانچر ویندوز</td><td>حذف پرانتز از bat (رفع کرش فوری پنجره)، جریان فقط-goto، مسیر مطلق، پیش‌بررسی فایل‌ها، تشخیص اشغال پورت ۸۰۷۶، نمایش کد خروج و راهنمای دوزبانه</td></tr>
+    </tbody>
+  </table>
+
+  <!-- فصل ۱۰ -->
+  <div class="chapter-header">
+    <div class="ch-tag">فصل ۱۰</div>
+    <div class="ch-title">آزمون، کیفیت و عملیات دوره‌ای</div>
+  </div>
+  <p class="body">
+    پوشش آزمون سامانه ۶۵ تابع آزمون در ۱۲ فایل pytest است که همگی «سبز» گزارش شده‌اند و در کنار آن‌ها یک آزمون
+    دودستی سرتاسری (e2e) با ۶ سناریوی زنده برای نسخهٔ ۱٫۱۲ اجرا شده است. آزمون‌ها نه‌تنها مسیرهای موفق، بلکه
+    سناریوهای رقابت و تقلب را نیز پوشش می‌دهند تا رفتار سامانه در شرایط واقعی قابل اتکا باشد.
+  </p>
+  <ul class="flist">
+    <li><b>کنترل دسترسی:</b> تلاش دسترسی بدون نقش/برج نادرست باید با خطای مجوز شکست بخورد.</li>
+    <li><b>چرخهٔ سفارش:</b> از سبد تا پرداخت، آماده‌سازی، تحویل و لغو/انقضا؛ انقضای خودکار پرداخت‌نشده‌ها.</li>
+    <li><b>موجودی و رقابت:</b> فروش بیش از موجودی و شرایط مسابقهٔ هم‌زمان باید مسدود شود.</li>
+    <li><b>پرداخت و تکرارپذیری:</b> فراخوانی دوبارهٔ همان callback نباید دوبار مبلغ برداشت کند.</li>
+    <li><b>یکپارچه‌سازی:</b> امضای وب‌هوک نامعتبر رد می‌شود و خطاها به DLQ می‌روند.</li>
+    <li><b>کیف پول و شارژ:</b> سقف اعتبار، بازپرداخت، تکرارناپذیری صدور صورتحساب دوره و پرداخت نقدی/جزئی.</li>
+    <li><b>نسخهٔ ۱٫۱۲:</b> نام مستعار (یکتایی و اعتبارسنجی)، تعلیق کاربر با دلیل الزامی و لاگ ورود.</li>
+  </ul>
+  <p class="body">
+    عملیات دوره‌ای شامل سه کار داخلی است که هر ۶۰ ثانیه اجرا می‌شوند: انقضای سفارش‌های پرداخت‌نشده، ارسال رویدادهای
+    صندوق خروجی یکپارچه‌سازی و صدور خودکار شارژهای سررسید. نسخهٔ خطی همین کارها با
+    <span class="en">python -m app.jobs.run_once</span> برای زمان‌بند خارجی (cron) فراهم است. ابزارهای توسعه در
+    <span class="en">Makefile</span> تجمیع شده‌اند: اجرای بک‌اند/فرانت، ساخت فرانت، آزمون، seed، مهاجرت و بالا/پایین
+    آوردن پشتهٔ داکر.
+  </p>
+  <div class="callout">
+    <b>حساب‌های نمایشی:</b> با فعال‌بودن دادهٔ دمو، برج «برج نگین» با کد عضویت <span class="en">NGIN100</span> ساخته
+    می‌شود؛ ابرمدیر با شمارهٔ <span class="en">09120000000</span> و PIN مدیر <span class="en">123456</span>، مدیر برج با
+    <span class="en">09120000001</span>، فروشنده با <span class="en">09120000002</span>، خریداران با
+    <span class="en">09120000003/04</span>، نمایندهٔ تحویل با <span class="en">09120000005</span>، رسیدگی‌کننده/مسئول مالی
+    با <span class="en">09120000006</span> و ناظر/مسئول رفاه با <span class="en">09120000007</span>. در حالت توسعه، کد OTP
+    در پاسخ API برگردانده می‌شود و صفحهٔ ورود دکمهٔ «ورود نمایشی» برای همهٔ نقش‌ها دارد.
+  </div>
+
+</div>
+
+<!-- ================= ENDING ================= -->
+<div class="ending">
+  <div class="e-bg"></div>
+  <div class="e-inner">
+    <div class="e-rule"></div>
+    <div class="e-title">بازار برج — نسخهٔ ۱٫۱۲<br>سامانهٔ مالکیت‌شدهٔ ساکنان، از بازار تا مالی</div>
+    <div class="e-body">
+      این مستند تصویر کامل فنی سامانه را در نسخهٔ ۱٫۱۲ ارائه کرد: معماری مونولیت ماژولار بر پایهٔ FastAPI و React،
+      دوازده خوشهٔ کارکردی پوشش‌دهندهٔ کل چرخهٔ معامله، حاکمیت، اعتماد و مالی برج، مدل دادهٔ ۸۳ جدولی با ممیزی کامل،
+      بیست ماژول API با قراردادهای استاندارد، کنترل‌های امنیتی چندلایه و پنج حالت استقرار از پرتیبل ویندوز تا داکر تولیدی.
+      برای جزئیات بیشتر، مستندات تعاملی API روی مسیر <span class="en">/api/docs</span> هر نمونهٔ در حال اجرا در دسترس است.
+    </div>
+    <div class="e-meta">
+      <div>مخزن کد: <span class="en">github.com/hjalilvand2004-coder/tower-market</span></div>
+      <div>انتشار: <span class="en">Releases / v1.12.0</span> شامل بسته‌های ویندوز، لینوکس، اندروید و سورس</div>
+      <div>تدوین سند: آذر ۱۴۰۵ — دسامبر ۲۰۲۶</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
