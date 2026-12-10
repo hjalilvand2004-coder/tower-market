@@ -78,6 +78,14 @@ export default function Layout() {
     enabled: !!user,
     refetchInterval: 60_000,
   })
+  // گره‌هایی که کاربر اپراتور آن‌هاست — پنل عملیات فروشگاه برج (v1.13)
+  const myNodesQuery = useQuery({
+    queryKey: ['my-nodes'],
+    queryFn: () => api<{ items: { id: number }[] }>('/nodes/mine'),
+    enabled: !!user && !!activeMarket,
+    staleTime: 120_000,
+  })
+  const isNodeOperator = (myNodesQuery.data?.items?.length ?? 0) > 0
 
   const marketRoles = activeMarket ? rolesForMarket(activeMarket.market_id) : []
   const isAdmin = marketRoles.includes('market_admin')
@@ -118,6 +126,8 @@ export default function Layout() {
           { to: '/apply', label: 'فروشندهٔ خرد شوید', icon: <Workspaces /> },
         ]),
         ...(isAgent ? [{ to: '/agent', label: 'تحویل‌های من', icon: <ShoppingBag /> }] : []),
+        ...(isNodeOperator ? [{ to: '/node-ops', label: 'عملیات فروشگاه برج', icon: <Storefront /> }] : []),
+        ...(isSeller ? [{ to: '/seller-nodes', label: 'گره‌های همکاری', icon: <Storefront /> }] : []),
       ],
     },
     ...((isFinance || isAdmin) ? [{
@@ -138,6 +148,7 @@ export default function Layout() {
         { to: '/admin-governance', label: 'حکمرانی و رسیدگی', icon: <Balance /> },
         { to: '/admin-growth', label: 'رشد و مشارکت', icon: <MilitaryTechRounded /> },
         { to: '/admin-rules', label: 'قوانین بازار', icon: <Dashboard /> },
+        { to: '/admin-nodes', label: 'گره‌های عملیاتی', icon: <Storefront /> },
       ] as NavItem[],
     }] : []),
     {

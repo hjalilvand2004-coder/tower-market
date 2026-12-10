@@ -242,6 +242,63 @@ class LedgerAccount(StrEnum):
     tower_revenue = "tower_revenue"      # درآمد مصوب برج (جدا از وجوه فوق)
     campaign_escrow = "campaign_escrow"  # وجه کمپین‌های رفاهی
     external_bank = "external_bank"      # حساب بیرونی (درگاه/بانک)
+    node_service_revenue = "node_service_revenue"  # درآمد خدمت گره عملیاتی — ردیف مستقل از کمیسیون برج (v1.13)
+
+
+# ── گره انجام سفارش و نگهداری — نسخهٔ ۱٫۱۳ ──
+
+class NodeService(StrEnum):
+    delivery_point = "delivery_point"          # نقطه تحویل — بسته آماده را می‌گیرد و به خریدار می‌دهد
+    custody = "custody"                        # نگهدارنده موقت — کالا تا فروش/دریافت نگهداری می‌شود
+    in_person_sales = "in_person_sales"        # عامل فروش حضوری — فروش کالای فروشنده در فروشگاه
+    welfare_distribution = "welfare_distribution"  # نقطه توزیع خرید تجمیعی
+
+
+class NodeFeePayer(StrEnum):
+    seller = "seller"  # از تسویهٔ فروشنده کسر می‌شود
+    buyer = "buyer"    # پیش از پرداخت به خریدار افشا و در مبلغ سفارش محاسبه می‌شود
+
+
+class NodeFeeMode(StrEnum):
+    fixed = "fixed"      # مبلغ ثابت بابت خدمت
+    percent = "percent"  # درصد از خالص اقلام گروه با سقف مصوب
+
+
+class AgreementStatus(StrEnum):
+    active = "active"                # پذیرفته‌شده و معتبر برای سفارش‌های جدید
+    terminated = "terminated"        # متوقف‌شده — فقط برای سفارش‌های بازِ پیش از توقف معتبر است
+    superseded = "superseded"        # با نسخهٔ تازه‌تر جایگزین شده
+
+
+class GroupStatus(StrEnum):
+    pending = "pending"          # در انتظار اجرا
+    preparing = "preparing"      # فروشنده/گره در حال آماده‌سازی این گروه
+    ready = "ready"              # آمادهٔ دریافت خریدار در گره (کد دریافت فعال)
+    delivered = "delivered"      # تحویل‌شده با کد
+    cancelled = "cancelled"      # لغو گروه — بقیهٔ گروه‌ها بی‌تأثیر
+    failed = "failed"            # شکست اجرا (با دلیل)
+
+
+class MovementType(StrEnum):
+    send_to_node = "send_to_node"        # ارسال از فروشنده به گره
+    return_to_seller = "return_to_seller"  # عودت به فروشنده
+
+
+class MovementStatus(StrEnum):
+    in_transit = "in_transit"    # در مسیر — نه در مبدا قابل‌فروش است نه در مقصد
+    confirmed = "confirmed"      # دریافت تأیید شد (با ثبت کسری در صورت وجود)
+    rejected = "rejected"        # دریافت رد شد — کالا به موجودی فروشنده برمی‌گردد
+    cancelled = "cancelled"      # لغو ارسال در مسیر — برگشت به مبدا
+
+
+class CustodyEventType(StrEnum):
+    receive = "receive"                  # دریافت سالم در گره
+    shortage = "shortage"                # کسری هنگام دریافت — منتسب به بازهٔ حمل
+    count = "count"                      # شمارش دوره‌ای — مغایرت برای بررسی انسانی
+    return_to_owner = "return_to_owner"  # عودت به فروشنده
+    deliver_out = "deliver_out"          # خروج با تحویل به خریدار
+    quarantine = "quarantine"            # جداسازی کالای مشکوک تا بررسی
+    release_quarantine = "release_quarantine"  # بازگشت از قرنطینه پس از بررسی
 
 
 # ── رشد و مشارکت نسخهٔ ۱٫۹ — اعتبار چندبعدی، ارتقای مرحله‌ای، نظرسنجی ──

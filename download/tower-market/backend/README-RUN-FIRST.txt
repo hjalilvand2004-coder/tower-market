@@ -1,4 +1,4 @@
-Tower Market — Portable Windows Package (v1.12)
+Tower Market — Portable Windows Package (v1.13)
 راهنمای اجرا / How to run
 ==================================================
 

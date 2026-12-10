@@ -1,5 +1,6 @@
-/** جزئیات سفارش: پرداخت، پیگیری زیرسفارش‌ها، کد تحویل، لغو، شکایت، نظر */
+/** جزئیات سفارش: پرداخت، پیگیری زیرسفارش‌ها، گروه‌های اجرا، کد تحویل، لغو، شکایت، نظر */
 import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
@@ -89,6 +90,50 @@ function SubOrderCard({ sub, order, onAction }: { sub: SellerOrder; order: Order
           {sub.delivery?.unit_number ? ` — واحد ${sub.delivery.unit_number}` : ''}
           {sub.delivery?.slot ? ` — ${sub.delivery.slot}` : ''}
         </Typography>
+
+        {/* گروه‌های اجرا — نسخهٔ ۱٫۱۳: هر بخش مسیر و کد دریافت مستقل دارد */}
+        {(sub.groups ?? []).length > 0 && (
+          <Box sx={{ mt: 1 }}>
+            {(sub.groups ?? []).map((g) => (
+              <Box key={g.id} sx={{ py: 1, px: 1.5, my: 0.5, borderRadius: 2, bgcolor: 'action.hover' }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap gap={0.5}>
+                  <Typography variant="body2" fontWeight={700}>
+                    {g.service === 'delivery_point'
+                      ? `دریافت از فروشگاه برج — ${g.node?.name ?? ''}`
+                      : 'تحویل مستقیم فروشنده'}
+                    {g.node?.location_text ? ` (${g.node.location_text})` : ''}
+                  </Typography>
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <StatusChip status={g.status} small />
+                    {g.fee_rials > 0 && (
+                      <Chip size="small" variant="outlined"
+                        label={`${g.fee_payer === 'buyer' ? 'هزینهٔ شما' : 'هزینهٔ فروشنده'}: ${g.fee_rials.toLocaleString('fa-IR')} ریال`} />
+                    )}
+                  </Stack>
+                </Stack>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.3 }}>
+                  اقلام: {g.items.map((i) => `${i.title} × ${i.qty.toLocaleString('fa-IR')}`).join(' ، ')}
+                </Typography>
+                {g.status === 'ready' && g.pickup_code && (
+                  <Alert severity="info" sx={{ mt: 0.8 }}>
+                    کد دریافت این بخش: <b dir="ltr">{g.pickup_code}</b> — هنگام دریافت از فروشگاه برج اعلام کنید.
+                    ثبت دریافت به‌معنای تأیید سلامت کالا یا اسقاط حق اعتراض نیست.
+                  </Alert>
+                )}
+                {g.cancel_reason && <Alert severity="warning" sx={{ mt: 0.8 }}>{g.cancel_reason}</Alert>}
+                {['pending', 'preparing'].includes(g.status) && order.payment &&
+                  ['success', 'partially_refunded'].includes(order.payment.status) && (
+                  <Button size="small" color="error" variant="outlined" sx={{ mt: 0.8 }}
+                    onClick={() => act.mutate({
+                      path: `/me/seller-orders/${sub.id}/groups/${g.id}/cancel`, body: {},
+                    })}>
+                    لغو این بخش
+                  </Button>
+                )}
+              </Box>
+            ))}
+          </Box>
+        )}
 
         {sub.status === 'ready' && sub.delivery?.delivery_code && (
           <Alert severity="info" sx={{ mt: 1 }}>
@@ -236,6 +281,9 @@ export default function OrderDetail() {
           <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1}>
             <Typography variant="body2">جمع اقلام: <Money value={order.subtotal_rials} /></Typography>
             <Typography variant="body2">هزینهٔ تحویل: <Money value={order.delivery_total_rials} /></Typography>
+            {!!order.node_fee_total_rials && order.node_fee_total_rials > 0 && (
+              <Typography variant="body2">خدمات فروشگاه برج: <Money value={order.node_fee_total_rials} /></Typography>
+            )}
             <Typography variant="subtitle1">مبلغ کل: <Money value={order.total_rials} bold /></Typography>
           </Stack>
           <Divider sx={{ my: 1.5 }} />

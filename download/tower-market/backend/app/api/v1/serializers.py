@@ -13,7 +13,9 @@ from app.models import (ApprovalRequest, Category, Delivery, DeliveryStatus, Dis
                         MarketRules, Membership, Notification, Offer, OfferStatus, Order, OrderItem,
                         Payment, ProductReview, SellerOrder, SellerProfile, SellerPermission,
                         Settlement, Unit, User)
+from app.models.fulfillment import (FulfillmentGroup, FulfillmentItem, FulfillmentNode)
 from app.services import inventory_service
+from app.services.fulfillment_service import delivery_options as _offer_delivery_options
 
 
 def iso(dt) -> str | None:
@@ -120,6 +122,8 @@ def serialize_offer(db: Session, offer: Offer) -> dict:
         "category_id": product.category_id,
         "seller": {"id": profile.id, "display_name": profile.display_name} if profile else None,
         "seller_rating": seller_rating_stats(db, profile.id if profile else None),
+        # گزینه‌های «دریافت از فروشگاه برج» — فروشنده/اجراکننده/هزینه پیش از پرداخت (v1.13)
+        "node_delivery_options": _offer_delivery_options(db, offer),
         "published_at": iso(offer.published_at),
     }
 
@@ -191,12 +195,40 @@ def serialize_delivery(db: Session, delivery: Delivery, *, viewer: str) -> dict:
     }
 
 
+def serialize_fulfillment_group(db: Session, group, *, viewer: str = "buyer") -> dict:
+    node = db.get(FulfillmentNode, group.node_id) if group.node_id else None
+    items = db.query(OrderItem).join(FulfillmentItem, FulfillmentItem.order_item_id == OrderItem.id) \
+        .filter(FulfillmentItem.group_id == group.id).all()
+    show_code = viewer == "buyer" and group.status == "ready" and group.pickup_code is not None
+    return {
+        "id": group.id,
+        "seller_order_id": group.seller_order_id,
+        "service": group.service,
+        "seq": group.seq,
+        "status": group.status,
+        "node": {"id": node.id, "name": node.name, "location_text": node.location_text,
+                 "open_hours": node.open_hours} if node else None,
+        "items": [{"order_item_id": i.id, "title": i.title, "qty": i.qty,
+                   "total_price_rials": i.total_price_rials} for i in items],
+        "fee_rials": group.fee_rials,
+        "fee_payer": group.fee_payer,
+        "pickup_code": group.pickup_code if show_code else None,
+        "due_at": iso(group.due_at),
+        "ready_at": iso(group.ready_at),
+        "delivered_at": iso(group.delivered_at),
+        "cancel_reason": group.cancel_reason,
+        "created_at": iso(group.created_at),
+    }
+
+
 def serialize_seller_order(db: Session, sub: SellerOrder, *, viewer: str = "seller") -> dict:
     profile = db.get(SellerProfile, sub.seller_profile_id)
     order = db.get(Order, sub.order_id)
     items = db.query(OrderItem).filter(OrderItem.seller_order_id == sub.id).all()
     delivery = db.query(Delivery).filter(Delivery.seller_order_id == sub.id).first()
     has_review = db.query(ProductReview).filter(ProductReview.seller_order_id == sub.id).first() is not None
+    groups = db.query(FulfillmentGroup).filter(
+        FulfillmentGroup.seller_order_id == sub.id).order_by(FulfillmentGroup.seq).all()
     return {
         "id": sub.id,
         "order_id": sub.order_id,
@@ -213,6 +245,7 @@ def serialize_seller_order(db: Session, sub: SellerOrder, *, viewer: str = "sell
         "seller": {"id": profile.id, "display_name": profile.display_name} if profile else None,
         "items": [serialize_order_item(i) for i in items],
         "delivery": serialize_delivery(db, delivery, viewer=viewer) if delivery else None,
+        "groups": [serialize_fulfillment_group(db, g, viewer=viewer) for g in groups],
         "accepted_at": iso(sub.accepted_at),
         "ready_at": iso(sub.ready_at),
         "delivered_at": iso(sub.delivered_at),
@@ -234,6 +267,7 @@ def serialize_order(db: Session, order: Order, *, viewer: str = "buyer") -> dict
         "status": order.status,
         "subtotal_rials": order.subtotal_rials,
         "delivery_total_rials": order.delivery_total_rials,
+        "node_fee_total_rials": order.node_fee_total_rials,
         "total_rials": order.total_rials,
         "currency": order.currency,
         "buyer_note": order.buyer_note,

@@ -7,7 +7,7 @@ from app.core.db import get_db
 from app.core.deps import CurrentUser, PageParams, require_seller
 from app.core.errors import Conflict, NotFound, PermissionDenied
 from app.models import (MarketRules, Offer, OfferStatus, SellerOrder, SellerProfile,
-                        Settlement, User)
+                        SellerNodeAgreementVersion, Settlement, User)
 from app.services import (catalog_service, membership_service, offer_service, order_service,
                           settlement_service)
 from app.api.v1.serializers import (serialize_offer, serialize_order, serialize_seller_order,
@@ -293,3 +293,131 @@ def seller_summary(db: Session = Depends(get_db), user: CurrentUser = None):
         out.append({"market_id": p.market_id, "display_name": p.display_name,
                     **settlement_service.seller_summary(db, p)})
     return {"items": out}
+
+
+# ---------------- گره انجام سفارش — توافق نسخه‌دار و نگهداری کالا (v1.13) ----------------
+@router.get("/markets/{market_id}/seller/fulfillment-nodes")
+def my_fulfillment_nodes(market_id: int, db: Session = Depends(get_db),
+                         user: CurrentUser = None,
+                         profile: SellerProfile = Depends(require_seller)):
+    """گره‌های فعال بازار + وضعیت توافق من؛ استفاده از گره کاملاً اختیاری است."""
+    from app.models import NodeCapability, FulfillmentNode
+    from app.services import fulfillment_service
+    nodes = db.query(FulfillmentNode).filter(
+        FulfillmentNode.market_id == market_id,
+        FulfillmentNode.is_active == True).all()  # noqa: E712
+    items = []
+    for node in nodes:
+        caps = db.query(NodeCapability).filter(
+            NodeCapability.node_id == node.id,
+            NodeCapability.allowed == True).all()  # noqa: E712
+        versions = db.query(SellerNodeAgreementVersion).filter(
+            SellerNodeAgreementVersion.seller_profile_id == profile.id,
+            SellerNodeAgreementVersion.node_id == node.id) \
+            .order_by(SellerNodeAgreementVersion.version_no.desc()).all()
+        latest = versions[0] if versions else None
+        items.append({
+            "id": node.id, "name": node.name, "location_text": node.location_text,
+            "open_hours": node.open_hours,
+            "services": [{"service": c.service, "category_id": c.category_id,
+                          "fee_payer": c.fee_payer, "fee_mode": c.fee_mode,
+                          "fee_amount_rials": c.fee_amount_rials,
+                          "fee_percent": c.fee_percent, "fee_cap_rials": c.fee_cap_rials}
+                         for c in caps],
+            "my_agreement": {
+                "id": latest.id, "version_no": latest.version_no, "status": latest.status,
+                "accepted_at": latest.accepted_at.isoformat() if latest.accepted_at else None,
+                "terms": latest.terms,
+            } if latest else None,
+            "active_agreement": (fulfillment_service.active_agreement(db, profile.id, node.id)
+                                 is not None),
+        })
+    return {"items": items}
+
+
+@router.post("/seller/node-agreements/{agreement_id}/accept")
+def accept_agreement(agreement_id: int, db: Session = Depends(get_db), user: CurrentUser = None):
+    from app.services import fulfillment_service
+    version = _own_agreement(db, agreement_id, user)
+    fulfillment_service.accept_agreement(db, version, user)
+    db.commit()
+    return {"id": version.id, "version_no": version.version_no, "status": version.status}
+
+
+class TerminateIn(BaseModel):
+    reason: str
+
+
+@router.post("/seller/node-agreements/{agreement_id}/terminate")
+def terminate_agreement(agreement_id: int, payload: TerminateIn,
+                        db: Session = Depends(get_db), user: CurrentUser = None):
+    """توقف همکاری برای سفارش‌های آینده — سفارش‌ها و موجودی باز تا تحویل/عودت معتبر می‌مانند."""
+    from app.services import fulfillment_service
+    version = _own_agreement(db, agreement_id, user)
+    fulfillment_service.terminate_agreement(db, version, user, reason=payload.reason)
+    db.commit()
+    return {"id": version.id, "status": version.status}
+
+
+def _own_agreement(db: Session, agreement_id: int, user: User) -> SellerNodeAgreementVersion:
+    from app.models import SellerNodeAgreementVersion
+    version = db.get(SellerNodeAgreementVersion, agreement_id)
+    if version is None:
+        raise NotFound("توافق یافت نشد")
+    profile = db.get(SellerProfile, version.seller_profile_id)
+    if profile is None or profile.user_id != user.id:
+        raise PermissionDenied("این توافق متعلق به شما نیست")
+    return version
+
+
+class SendStockIn(BaseModel):
+    offer_id: int
+    node_id: int
+    qty: int = Field(ge=1)
+    batch_ref: str | None = None
+    note: str | None = None
+
+
+@router.post("/markets/{market_id}/seller/stock/send")
+def send_stock(market_id: int, payload: SendStockIn, db: Session = Depends(get_db),
+               user: CurrentUser = None, profile: SellerProfile = Depends(require_seller)):
+    """ارسال کالا به گره — مبدا بلافاصله کم می‌شود؛ مقصد پس از تأیید دریافت."""
+    from app.services import fulfillment_service
+    offer = _own_offer(db, payload.offer_id, profile)
+    node = fulfillment_service.get_node(db, market_id, payload.node_id)
+    movement = fulfillment_service.send_to_node(
+        db, offer, node, qty=payload.qty, actor=user,
+        batch_ref=payload.batch_ref, note=payload.note)
+    db.commit()
+    return {"id": movement.id, "status": movement.status, "qty": movement.qty}
+
+
+@router.get("/seller/stock/movements")
+def my_stock_movements(db: Session = Depends(get_db), user: CurrentUser = None,
+                       page: PageParams = None):
+    from app.models import StockMovement
+    profile_ids = [p.id for p in db.query(SellerProfile).filter(
+        SellerProfile.user_id == user.id).all()]
+    q = db.query(StockMovement).filter(StockMovement.owner_seller_profile_id.in_(profile_ids))
+    total = q.count()
+    rows = q.order_by(StockMovement.id.desc()).offset(page.offset).limit(page.page_size).all()
+    return {"items": [{
+        "id": m.id, "offer_id": m.offer_id, "node_id": m.node_id, "type": m.type,
+        "qty": m.qty, "qty_confirmed": m.qty_confirmed, "shortage_qty": m.shortage_qty,
+        "status": m.status, "batch_ref": m.batch_ref, "note": m.note,
+        "received_at": m.received_at.isoformat() if m.received_at else None,
+    } for m in rows], "total": total, "page": page.page, "page_size": page.page_size}
+
+
+@router.get("/seller/stock/positions")
+def my_stock_positions(db: Session = Depends(get_db), user: CurrentUser = None):
+    """موجودی نزد گره‌ها — مالکیت همیشه با فروشنده است."""
+    from app.models import CustodyPosition
+    profile_ids = [p.id for p in db.query(SellerProfile).filter(
+        SellerProfile.user_id == user.id).all()]
+    rows = db.query(CustodyPosition).filter(
+        CustodyPosition.owner_seller_profile_id.in_(profile_ids)).all()
+    return {"items": [{
+        "id": p.id, "node_id": p.node_id, "offer_id": p.offer_id,
+        "qty": p.qty, "quarantined_qty": p.quarantined_qty,
+    } for p in rows]}

@@ -7,8 +7,14 @@ from app.models.cart import Cart, CartItem
 from app.models.catalog import Offer, OfferVersion, Product, ProductReview, ProductVariant
 from app.models.comms import Dispute, Notification
 from app.models.delivery import Delivery
+from app.models.fulfillment import (CustodyEvent, CustodyPosition, FulfillmentGroup,
+                                    FulfillmentItem, FulfillmentNode, NodeCapability,
+                                    NodeOperator, SellerNodeAgreementVersion, StockMovement)
 from app.models.enums import (  # noqa: F401 — دسترسی راحت
-    AssessmentStatus, AppealStatus, ApprovalStatus, ApprovalType, CapabilityKey, CartStatus, CaseCategory, ChargeMethod, ChargeSource, EntryStatus, FinanceKind,
+    AgreementStatus, AssessmentStatus, AppealStatus, ApprovalStatus, ApprovalType, CapabilityKey,
+    CartStatus, CaseCategory, ChargeMethod, ChargeSource, CustodyEventType, EntryStatus,
+    FinanceKind, GroupStatus, MovementStatus, MovementType, NodeFeeMode, NodeFeePayer,
+    NodeService,
     CasePriority, CaseStatus, DeliveryMethod, DeliveryStatus, DisputeStatus, FeedbackStatus,
     FollowupStatus, IntegrationDirection, IntegrationEventStatus, LedgerAccount, MarketRole,
     MarketRoleExtended, MembershipStatus, MessageTemplate, ModerationActionType,
@@ -62,4 +68,6 @@ __all__ = [
     "WalletAccount", "WalletTopup", "WalletTransaction",
     "ChargeTariff", "ChargeSchedule", "ChargeAssessment", "ChargePayment",
     "FinanceAccount", "FinanceEntry",
+    "FulfillmentNode", "NodeOperator", "NodeCapability", "SellerNodeAgreementVersion",
+    "FulfillmentGroup", "FulfillmentItem", "StockMovement", "CustodyPosition", "CustodyEvent",
 ]

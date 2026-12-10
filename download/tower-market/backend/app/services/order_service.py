@@ -68,7 +68,8 @@ def release_sub_order(db: Session, sub: SellerOrder) -> None:
         release_item(db, item)
 
 
-def _maybe_complete_order(db: Session, order: Order) -> None:
+def maybe_complete_order(db: Session, order: Order) -> None:
+    """تکمیل سفارش وقتی همهٔ زیرسفارش‌ها تحویل شده‌اند — عمومی تا گروه‌های گره هم صدا بزنند."""
     subs = db.query(SellerOrder).filter(SellerOrder.order_id == order.id).all()
     if subs and all(s.status == SellerOrderStatus.delivered for s in subs):
         order.status = OrderStatus.completed
@@ -295,7 +296,7 @@ def confirm_delivery(db: Session, sub: SellerOrder, *, code: str, actor: User) -
     delivery.delivered_at = now_utc()
 
     order = db.get(Order, sub.order_id)
-    _maybe_complete_order(db, order)
+    maybe_complete_order(db, order)
     notification_service.notify(
         db, order.buyer_id, type="seller_order.delivered", title="تحویل شد",
         body=f"زیرسفارش {sub.sub_number} تحویل داده شد.",

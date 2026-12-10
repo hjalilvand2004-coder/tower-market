@@ -14,9 +14,11 @@ from datetime import datetime, timedelta, timezone
 
 from app.core.db import SessionLocal, init_db
 from app.core.security import hash_secret, now_utc
-from app.models import (Category, DeliveryMethod, ExternalCatalogCache, InventoryBalance,
+from app.models import (AgreementStatus, Category, DeliveryMethod, ExternalCatalogCache,
+                        FulfillmentNode, InventoryBalance,
                         Market, MarketRole, MarketRules, Membership, MembershipStatus,
-                        Offer, OfferStatus, Product, ProductSource, RoleAssignment,
+                        NodeCapability, NodeOperator, NodeService, Offer, OfferStatus, Product,
+                        ProductSource, RoleAssignment, SellerNodeAgreementVersion,
                         SellerPermission, SellerProfile, SellerProfileStatus, SupplySource,
                         TrainingCompletion, Unit, User)
 
@@ -137,6 +139,38 @@ def seed() -> None:
         db.add(offer)
         db.flush()
         db.add(InventoryBalance(offer_id=offer.id, market_id=market.id, on_hand=20, reserved=0))
+
+        # ---------- گره انجام سفارش: فروشگاه برج (نسخهٔ ۱٫۱۳) ----------
+        node = FulfillmentNode(
+            market_id=market.id, name="فروشگاه برج نگین",
+            location_text="لابی، طبقهٔ همکف — کنار نگهبانی",
+            open_hours={"start": "08:00", "end": "22:00"},
+            max_daily_parcels=40, created_by_id=tower_admin.id,
+        )
+        db.add(node)
+        db.flush()
+        db.add(NodeCapability(
+            node_id=node.id, service=NodeService.delivery_point, category_id=None,
+            allowed=True, fee_payer="buyer", fee_mode="percent",
+            fee_percent=3, fee_cap_rials=500_000,
+            notes="دریافت بسته از فروشندگان و تحویل به ساکنان — مبلغ ثابت هر مرسوله طبق توافق",
+        ))
+        db.add(NodeOperator(node_id=node.id, user_id=superadmin.id,
+                            granted_by_id=tower_admin.id, created_at=now_utc()))
+        agreement = SellerNodeAgreementVersion(
+            market_id=market.id, seller_profile_id=profile.id, node_id=node.id,
+            version_no=1, status=AgreementStatus.active,
+            terms={"services": {"delivery_point": {
+                "fee_payer": "buyer", "fee_mode": "fixed",
+                "fee_amount_rials": 200_000, "fee_cap_rials": 500_000,
+                "responsibilities": "نگهداری بسته تا تحویل، ثبت دریافت و کسری، تحویل با کد",
+                "exit_conditions": "توقف همکاری برای سفارش‌های آینده با ثبت دلیل؛ سفارش‌های باز تا تحویل معتبرند",
+            }}},
+            accepted_at=now_utc(), accepted_by_id=seller_user.id,
+            created_by_id=tower_admin.id,
+        )
+        db.add(agreement)
+        db.flush()
 
         # ---------- محصول وارد‌شده از کاتالوگ (عرضهٔ پیش‌نویس برای دمو) ----------
         product_oil = Product(

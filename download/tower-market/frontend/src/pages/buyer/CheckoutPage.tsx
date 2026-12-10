@@ -1,9 +1,10 @@
-/** تسویهٔ حساب — روش تحویل هر فروشنده + انتخاب روش پرداخت: درگاه یا کیف پول (نقدی + اعتباری) — v1.10 */
+/** تسویهٔ حساب — روش تحویل هر فروشنده + انتخاب مسیر اجرای هر قلم (گره انجام سفارش v1.13) + روش پرداخت */
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
+import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
@@ -12,6 +13,7 @@ import Typography from '@mui/material/Typography'
 import AccountBalanceWalletRounded from '@mui/icons-material/AccountBalanceWalletRounded'
 import CreditScoreRounded from '@mui/icons-material/CreditScoreRounded'
 import PaymentRounded from '@mui/icons-material/PaymentRounded'
+import StorefrontMunRounded from '@mui/icons-material/StorefrontRounded'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -20,6 +22,32 @@ import type { CartSummary } from '../../api/types'
 import { EmptyBox, LoadingBox, Money, PageContainer, PageHeader } from '../../components/common'
 import { DELIVERY_METHOD_LABELS } from '../../lib/format'
 import { useAuth } from '../../state/auth'
+
+interface NodeOption {
+  node_id: number
+  name: string
+  location_text: string | null
+  fee_payer: string
+  fee_amount_rials: number
+  agreement_version: number
+}
+
+interface CartItemWithNodes {
+  cart_item_id: number
+  offer_id: number
+  qty: number
+  unit_price_rials: number
+  total_price_rials: number
+  in_stock: boolean
+  available_qty: number
+  supply_source: string
+  node_options?: NodeOption[]
+}
+
+interface CartSummaryWithNodes extends CartSummary {
+  sellers: { seller_profile_id: number; items: CartItemWithNodes[]
+    subtotal_rials: number; delivery_fee_rials: number }[]
+}
 
 interface CheckoutResponse {
   id: number; order_number: string; status: string; total_rials: number
@@ -44,11 +72,12 @@ export default function CheckoutPage() {
   const [methods, setMethods] = useState<Record<number, string>>({})
   const [units, setUnits] = useState<Record<number, string>>({})
   const [addresses, setAddresses] = useState<Record<number, string>>({})
+  const [nodeSel, setNodeSel] = useState<Record<number, number | null>>({})  // cart_item_id → node_id
   const [payWith, setPayWith] = useState<'gateway' | 'wallet'>('gateway')
 
   const q = useQuery({
     queryKey: ['cart', mid],
-    queryFn: () => api<CartSummary>(`/markets/${mid}/cart`),
+    queryFn: () => api<CartSummaryWithNodes>(`/markets/${mid}/cart`),
     enabled: !!mid,
   })
   const walletQ = useQuery({
@@ -56,6 +85,14 @@ export default function CheckoutPage() {
     queryFn: () => api<WalletBrief>(`/markets/${mid}/me/wallet`),
     enabled: !!mid,
   })
+
+  const nodeFeeTotal = (q.data?.sellers ?? []).flatMap((g) => g.items)
+    .reduce((sum, it) => {
+      const sel = nodeSel[it.cart_item_id]
+      if (!sel) return sum
+      const opt = (it.node_options ?? []).find((o) => o.node_id === sel)
+      return sum + (opt && opt.fee_payer === 'buyer' ? opt.fee_amount_rials : 0)
+    }, 0)
 
   const pay = useMutation({
     mutationFn: async () => {
@@ -66,8 +103,11 @@ export default function CheckoutPage() {
         address_text: addresses[g.seller_profile_id] || undefined,
         unit_number: units[g.seller_profile_id] || undefined,
       }))
+      const item_paths = cart.sellers.flatMap((g) => g.items.map((it) => ({
+        offer_id: it.offer_id, node_id: nodeSel[it.cart_item_id] ?? null,
+      })))
       const order = await api<CheckoutResponse>(`/markets/${mid}/checkout`,
-        { body: { deliveries, buyer_note: buyerNote || undefined } })
+        { body: { deliveries, item_paths, buyer_note: buyerNote || undefined } })
       if (payWith === 'wallet') {
         // پرداخت از کیف پول — ابتدا موجودی نقدی، مابه‌التفاوت از سقف اعتبار
         await api<{ order_status: string }>(`/markets/${mid}/orders/${order.id}/pay-with-wallet`,
@@ -93,32 +133,63 @@ export default function CheckoutPage() {
   }
 
   const w = walletQ.data?.wallet
-  const total = cart.total_rials
+  const total = cart.total_rials + nodeFeeTotal
   const walletCovers = !!w && w.status === 'active' && w.balance_rials >= total
   const creditCovers = !!w && w.status === 'active'
     && w.balance_rials + w.credit_available_rials >= total && w.balance_rials < total
 
   return (
     <PageContainer maxWidth="md">
-      <PageHeader title="تسویهٔ حساب" subtitle="روش تحویل را برای هر فروشنده انتخاب کنید و روش پرداخت را بگزینید." />
+      <PageHeader title="تسویهٔ حساب"
+        subtitle="برای هر قلم، فروشنده و مسیر اجرا را ببینید؛ تحویل مستقیم یا دریافت از فروشگاه برج — هزینهٔ نهایی پیش از پرداخت." />
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>{error}</Alert>}
 
       {cart.sellers.map((g) => (
         <Card key={g.seller_profile_id} sx={{ mb: 2 }}>
           <CardContent>
-            <Typography fontWeight={700} sx={{ mb: 1 }}>
+            <Typography fontWeight={700} sx={{ mb: 0.5 }}>
               فروشنده #{g.seller_profile_id.toLocaleString('fa-IR')}
             </Typography>
             <Divider sx={{ mb: 1.5 }} />
-            {g.items.map((it) => (
-              <Stack key={it.cart_item_id} direction="row" justifyContent="space-between" sx={{ py: 0.5 }}>
-                <Typography variant="body2">عرضهٔ #{it.offer_id.toLocaleString('fa-IR')} × {it.qty.toLocaleString('fa-IR')}</Typography>
-                <Money value={it.total_price_rials} />
-              </Stack>
-            ))}
+            {g.items.map((it) => {
+              const opts = it.node_options ?? []
+              const sel = nodeSel[it.cart_item_id] ?? null
+              const selOpt = opts.find((o) => o.node_id === sel)
+              return (
+                <Box key={it.cart_item_id} sx={{ py: 1, borderBottom: '1px dashed', borderColor: 'divider' }}>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap>
+                    <Typography variant="body2" fontWeight={600}>
+                      {it.qty.toLocaleString('fa-IR')} × عرضهٔ #{it.offer_id.toLocaleString('fa-IR')}
+                    </Typography>
+                    <Money value={it.total_price_rials} />
+                  </Stack>
+                  {opts.length > 0 && (
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} sx={{ mt: 0.8 }}>
+                      <TextField select size="small" fullWidth label="مسیر اجرای این قلم"
+                        value={sel === null ? '' : String(sel)}
+                        onChange={(e) => setNodeSel((s) => ({
+                          ...s, [it.cart_item_id]: e.target.value === '' ? null : Number(e.target.value),
+                        }))}>
+                        <MenuItem value="">تحویل مستقیم فروشنده</MenuItem>
+                        {opts.map((o) => (
+                          <MenuItem key={o.node_id} value={String(o.node_id)}>
+                            {`دریافت از «${o.name}»${o.fee_payer === 'buyer' && o.fee_amount_rials > 0
+                              ? ` — هزینهٔ ${toman(o.fee_amount_rials)}` : ' — بدون هزینهٔ شما'}`}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                      {selOpt && (
+                        <Chip size="small" icon={<StorefrontMunRounded />}
+                          label={`اجراکننده: ${selOpt.name}${selOpt.location_text ? ` (${selOpt.location_text})` : ''}`} />
+                      )}
+                    </Stack>
+                  )}
+                </Box>
+              )
+            })}
             <Divider sx={{ my: 1.5 }} />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.6}>
-              <TextField select size="small" fullWidth label="روش تحویل"
+              <TextField select size="small" fullWidth label="روش تحویل (برای اقلام مستقیم)"
                 value={methods[g.seller_profile_id] ?? 'lobby'}
                 onChange={(e) => setMethods((m) => ({ ...m, [g.seller_profile_id]: e.target.value }))}>
                 {Object.entries(DELIVERY_METHOD_LABELS).map(([k, v]) => (
@@ -197,7 +268,13 @@ export default function CheckoutPage() {
           )}
 
           <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap>
-            <Typography variant="subtitle1">مبلغ قابل پرداخت: <Money value={total} bold sx={{ fontSize: 17 }} /></Typography>
+            <Box>
+              <Typography variant="body2" color="text.secondary">
+                جمع اقلام + تحویل: <Money value={cart.total_rials} />
+                {nodeFeeTotal > 0 && <> — هزینهٔ خدمات فروشگاه برج (پرداخت شما): <Money value={nodeFeeTotal} /></>}
+              </Typography>
+              <Typography variant="subtitle1">مبلغ قابل پرداخت: <Money value={total} bold sx={{ fontSize: 17 }} /></Typography>
+            </Box>
             <Button variant="contained" size="large"
               startIcon={payWith === 'wallet' ? <AccountBalanceWalletRounded /> : <PaymentRounded />}
               disabled={pay.isPending || (payWith === 'wallet' && !walletCovers && !creditCovers)}
@@ -207,7 +284,7 @@ export default function CheckoutPage() {
             </Button>
           </Stack>
           <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-            پس از پرداخت موفق، فروشنده‌ها سفارش شما را می‌پذیرند و کد تحویل در صفحهٔ سفارش ظاهر می‌شود.
+            پس از پرداخت موفق، فروشنده‌ها سفارش شما را می‌پذیرند و کد دریافت هر بخش (مستقیم یا از فروشگاه برج) در صفحهٔ سفارش ظاهر می‌شود.
           </Typography>
         </CardContent>
       </Card>

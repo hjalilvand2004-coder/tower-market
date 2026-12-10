@@ -14,10 +14,11 @@ from app.core.config import get_settings
 from app.core.errors import Conflict, NotFound, ValidationError
 from app.core.security import now_utc
 from app.models import (Cart, CartItem, CartStatus, Delivery, DeliveryMethod, DeliveryStatus,
-                        MarketRules, Membership, MembershipStatus, Offer, OfferStatus, Order,
-                        OrderItem, OrderStatus, SellerOrder, SellerOrderStatus, SellerProfile,
-                        SellerProfileStatus, SupplyItemStatus, SupplySource)
-from app.services import (audit_service, cart_service, governance_service,
+                        MarketRules, Membership, MembershipStatus, NodeService, Offer,
+                        OfferStatus, Order, OrderItem, OrderStatus, SellerOrder,
+                        SellerOrderStatus, SellerProfile, SellerProfileStatus,
+                        SupplyItemStatus, SupplySource)
+from app.services import (audit_service, cart_service, fulfillment_service, governance_service,
                           integration_service, inventory_service, membership_service,
                           notification_service, payment_service)
 
@@ -27,7 +28,8 @@ def _generate_order_number() -> str:
 
 
 def checkout(db: Session, market, buyer, *, items: list[dict] | None = None,
-             deliveries: list[dict] | None = None, buyer_note: str | None = None) -> Order:
+             deliveries: list[dict] | None = None, buyer_note: str | None = None,
+             item_paths: list[dict] | None = None) -> Order:
     rules = market.rules
     if rules is None:
         rules = MarketRules(market_id=market.id)
@@ -45,6 +47,14 @@ def checkout(db: Session, market, buyer, *, items: list[dict] | None = None,
         items = [{"offer_id": ci.offer_id, "qty": ci.qty} for ci in cart_items]
     else:
         cart = cart_service.get_active_cart(db, market.id, buyer.id, create=False)
+
+    # مسیر اجرای هر قلم (گره انجام سفارش) — انتخاب صریح خریدار پیش از پرداخت (v1.13)
+    if item_paths:
+        path_map = {int(p.get("offer_id") or 0): (int(p["node_id"]) if p.get("node_id") else None)
+                    for p in item_paths}
+        for raw in items:
+            if int(raw.get("offer_id") or 0) in path_map:
+                raw["node_id"] = path_map[int(raw.get("offer_id") or 0)]
 
     # ---------- ۲) اعتبارسنجی عرضه‌ها و گروه‌بندی بر اساس فروشنده
     offers_by_seller: dict[int, list[dict]] = {}
@@ -64,10 +74,27 @@ def checkout(db: Session, market, buyer, *, items: list[dict] | None = None,
         if offer.max_order_qty and qty > offer.max_order_qty:
             raise ValidationError(f"حداکثر خرید برای «عرضه {offer.id}» {offer.max_order_qty} است")
 
-        offers_by_seller.setdefault(offer.seller_profile_id, []).append({"offer": offer, "qty": qty})
+        offers_by_seller.setdefault(offer.seller_profile_id, []).append(
+            {"offer": offer, "qty": qty, "node_id": int(raw["node_id"]) if raw.get("node_id") else None})
 
     if not offers_by_seller:
         raise ValidationError("هیچ قلمی برای ثبت سفارش وجود ندارد")
+
+    # ---------- ۲.۲) اعتبارسنجی زودهنگام مسیر گره — پیش از هر رزرو (fail-fast)
+    from app.models import FulfillmentNode
+    for lines in offers_by_seller.values():
+        for line in lines:
+            if not line.get("node_id"):
+                continue
+            node = db.get(FulfillmentNode, int(line["node_id"]))
+            if node is None or not node.is_active or node.market_id != market.id:
+                raise ValidationError("گره انتخابی برای یکی از اقلام فعال نیست")
+            if fulfillment_service._capability_for_offer(
+                    db, node.id, NodeService.delivery_point, line["offer"]) is None:
+                raise ValidationError(f"گره «{node.name}» برای دستهٔ یکی از اقلام مجاز نیست")
+            if fulfillment_service.active_agreement(db, line["offer"].seller_profile_id, node.id) is None:
+                raise ValidationError(
+                    f"توافق نسخه‌دار فروشنده با گره «{node.name}» برای سفارش‌های جدید معتبر نیست")
 
     # ---------- ۲.۵) گِیت حکمرانی: پذیرش منشور نسخه‌دار + محدودیت تعامل محرمانه (v1.7.0)
     missing = governance_service.ensure_policy_accepted(db, market.id, buyer, ["conduct", "financial"])
@@ -96,13 +123,19 @@ def checkout(db: Session, market, buyer, *, items: list[dict] | None = None,
 
         for seq, (seller_profile_id, lines) in enumerate(ordered_sellers(offers_by_seller), start=1):
             profile = db.get(SellerProfile, seller_profile_id)
+            node_lines = [l for l in lines if l.get("node_id")]
             dinfo = delivery_map.get(seller_profile_id)
             if dinfo is None:
-                raise ValidationError(f"اطلاعات تحویل برای فروشنده «{profile.display_name}» مشخص نشده است")
-            method = dinfo.get("method") or DeliveryMethod.door
+                if len(node_lines) == len(lines):
+                    dinfo = {}  # همهٔ اقلام از گره دریافت می‌شوند — نشانی درب لازم نیست
+                else:
+                    raise ValidationError(f"اطلاعات تحویل برای فروشنده «{profile.display_name}» مشخص نشده است")
+            method = dinfo.get("method") or (rules.delivery_methods or ["door"])[0]
             if method not in rules.delivery_methods:
                 raise ValidationError("روش تحویل انتخابی در این بازار فعال نیست")
             for line in lines:
+                if line.get("node_id"):
+                    continue  # مسیر گروه‌های گره مستقل از روش تحویل زیرسفارش است
                 if method not in (line["offer"].delivery_methods or []):
                     raise ValidationError(
                         f"فروشندهٔ «{profile.display_name}» روش تحویل انتخابی را برای یکی از اقلام پشتیبانی نمی‌کند")
@@ -131,6 +164,7 @@ def checkout(db: Session, market, buyer, *, items: list[dict] | None = None,
             db.add(sub)
             db.flush()
 
+            line_records = []
             for line in lines:
                 offer = line["offer"]
                 qty = line["qty"]
@@ -163,6 +197,7 @@ def checkout(db: Session, market, buyer, *, items: list[dict] | None = None,
                 )
                 db.add(item)
                 db.flush()
+                line_records.append({**line, "item_id": item.id})
 
                 inventory_service.create_reservation(
                     db, market_id=market.id, offer_id=offer.id, order_item_id=item.id,
@@ -186,7 +221,12 @@ def checkout(db: Session, market, buyer, *, items: list[dict] | None = None,
             order.subtotal_rials += items_total
             order.delivery_total_rials += fee
 
-        order.total_rials = order.subtotal_rials + order.delivery_total_rials
+            # گروه‌های اجرا (گره انجام سفارش) — نرخ خدمت همین‌جا snapshot می‌شود (v1.13)
+            order.node_fee_total_rials += fulfillment_service.create_groups_for_sub(
+                db, sub, line_records)
+
+        order.total_rials = (order.subtotal_rials + order.delivery_total_rials
+                             + order.node_fee_total_rials)
         db.flush()
 
         # ---------- ۵) پرداخت (در انتظار) با مهلت انقضا

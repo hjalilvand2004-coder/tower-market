@@ -25,6 +25,7 @@ class Order(Base, TimestampMixin):
 
     subtotal_rials: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
     delivery_total_rials: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    node_fee_total_rials: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)  # هزینهٔ خدمت گره — پرداخت‌کنندهٔ خریدار (v1.13)
     total_rials: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
     currency: Mapped[str] = mapped_column(String(10), default="IRR", nullable=False)
 

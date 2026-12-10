@@ -415,3 +415,166 @@ def admin_audit(market_id: int, db: Session = Depends(get_db),
     } for a in rows], "total": total, "page": page.page, "page_size": page.page_size}
 
 
+
+
+# ---------------- گره انجام سفارش (فروشگاه برج) — v1.13 ----------------
+@router.get("/fulfillment-nodes")
+def list_nodes(market_id: int, db: Session = Depends(get_db), _ra=Depends(require_market_admin)):
+    """گره‌های عملیاتی برج با خدمات، اپراتورها و وضعیت توافق‌ها."""
+    from app.models import (NodeCapability, NodeOperator, SellerNodeAgreementVersion,
+                            FulfillmentNode, AgreementStatus)
+    from app.services import fulfillment_service
+    nodes = db.query(FulfillmentNode).filter(
+        FulfillmentNode.market_id == market_id).order_by(FulfillmentNode.id).all()
+    items = []
+    for node in nodes:
+        caps = db.query(NodeCapability).filter(NodeCapability.node_id == node.id).all()
+        operators = db.query(NodeOperator).join(User, User.id == NodeOperator.user_id).filter(
+            NodeOperator.node_id == node.id).all()
+        active_agreements = db.query(SellerNodeAgreementVersion).filter(
+            SellerNodeAgreementVersion.node_id == node.id,
+            SellerNodeAgreementVersion.status == AgreementStatus.active).count()
+        items.append({
+            "id": node.id, "name": node.name, "location_text": node.location_text,
+            "open_hours": node.open_hours, "max_daily_parcels": node.max_daily_parcels,
+            "is_active": node.is_active,
+            "capabilities": [{
+                "id": c.id, "service": c.service, "category_id": c.category_id,
+                "allowed": c.allowed, "capacity_limit": c.capacity_limit,
+                "fee_payer": c.fee_payer, "fee_mode": c.fee_mode,
+                "fee_amount_rials": c.fee_amount_rials, "fee_percent": c.fee_percent,
+                "fee_cap_rials": c.fee_cap_rials,
+            } for c in caps],
+            "operators": [{"id": o.id, "user_id": o.user_id, "is_active": o.is_active,
+                           "full_name": u.full_name} for o, u in
+                          [(op, db.get(User, op.user_id)) for op in operators]],
+            "active_agreements_count": active_agreements,
+        })
+    return {"items": items}
+
+
+class NodeIn(BaseModel):
+    name: str
+    location_text: str | None = None
+    open_hours: dict | None = None
+    max_daily_parcels: int | None = None
+
+
+@router.post("/fulfillment-nodes")
+def create_node(market_id: int, payload: NodeIn, db: Session = Depends(get_db),
+                admin: User = Depends(get_current_user), _ra=Depends(require_market_admin)):
+    from app.services import fulfillment_service
+    node = fulfillment_service.create_node(
+        db, market_id, admin, name=payload.name, location_text=payload.location_text,
+        open_hours=payload.open_hours, max_daily_parcels=payload.max_daily_parcels)
+    db.commit()
+    return {"id": node.id, "name": node.name}
+
+
+@router.patch("/fulfillment-nodes/{node_id}")
+def update_node(market_id: int, node_id: int, payload: dict,
+                db: Session = Depends(get_db), admin: User = Depends(get_current_user),
+                _ra=Depends(require_market_admin)):
+    from app.services import fulfillment_service
+    node = fulfillment_service.get_node(db, market_id, node_id)
+    fulfillment_service.update_node(db, node, admin, data=payload)
+    db.commit()
+    return {"id": node.id, "name": node.name, "is_active": node.is_active}
+
+
+class CapabilityIn(BaseModel):
+    service: str
+    category_id: int | None = None
+    allowed: bool = True
+    capacity_limit: int | None = None
+    fee_payer: str = "seller"
+    fee_mode: str = "fixed"
+    fee_amount_rials: int = 0
+    fee_percent: int = 0
+    fee_cap_rials: int | None = None
+    notes: str | None = None
+
+
+@router.put("/fulfillment-nodes/{node_id}/capabilities")
+def upsert_capability(market_id: int, node_id: int, payload: CapabilityIn,
+                      db: Session = Depends(get_db), admin: User = Depends(get_current_user),
+                      _ra=Depends(require_market_admin)):
+    from app.services import fulfillment_service
+    node = fulfillment_service.get_node(db, market_id, node_id)
+    cap = fulfillment_service.upsert_capability(
+        db, node, admin, service=payload.service, category_id=payload.category_id,
+        data=payload.model_dump(exclude={"service", "category_id"}))
+    db.commit()
+    return {"id": cap.id, "service": cap.service, "category_id": cap.category_id}
+
+
+class OperatorIn(BaseModel):
+    user_id: int
+
+
+@router.post("/fulfillment-nodes/{node_id}/operators")
+def add_node_operator(market_id: int, node_id: int, payload: OperatorIn,
+                      db: Session = Depends(get_db), admin: User = Depends(get_current_user),
+                      _ra=Depends(require_market_admin)):
+    """هر اپراتور با حساب شخصی — حساب مشترک برای صندوق/عملیات مجاز نیست."""
+    from app.services import fulfillment_service
+    node = fulfillment_service.get_node(db, market_id, node_id)
+    op = fulfillment_service.add_operator(db, node, admin, user_id=payload.user_id)
+    db.commit()
+    return {"id": op.id, "user_id": op.user_id}
+
+
+class AgreementIn(BaseModel):
+    seller_profile_id: int
+    node_id: int
+    terms: dict  # {"services": {"delivery_point": {"fee_mode": "percent", "fee_percent": 3, ...}}}
+
+
+@router.post("/node-agreements")
+def create_agreement(market_id: int, payload: AgreementIn, db: Session = Depends(get_db),
+                     admin: User = Depends(get_current_user), _ra=Depends(require_market_admin)):
+    """ایجاد نسخهٔ تازهٔ توافق — نسخهٔ قبلی superseded می‌شود و برای سفارش‌های باز معتبر می‌ماند."""
+    from app.services import fulfillment_service
+    version = fulfillment_service.create_agreement_version(
+        db, market_id, admin, seller_profile_id=payload.seller_profile_id,
+        node_id=payload.node_id, terms=payload.terms)
+    db.commit()
+    return {"id": version.id, "version_no": version.version_no, "status": version.status}
+
+
+@router.get("/node-agreements")
+def list_agreements(market_id: int, db: Session = Depends(get_db),
+                    _ra=Depends(require_market_admin),
+                    node_id: int | None = None, seller_profile_id: int | None = None):
+    from app.models import SellerNodeAgreementVersion
+    q = db.query(SellerNodeAgreementVersion).filter(SellerNodeAgreementVersion.market_id == market_id)
+    if node_id:
+        q = q.filter(SellerNodeAgreementVersion.node_id == node_id)
+    if seller_profile_id:
+        q = q.filter(SellerNodeAgreementVersion.seller_profile_id == seller_profile_id)
+    rows = q.order_by(SellerNodeAgreementVersion.id.desc()).limit(100).all()
+    return {"items": [{
+        "id": v.id, "seller_profile_id": v.seller_profile_id, "node_id": v.node_id,
+        "version_no": v.version_no, "status": v.status, "terms": v.terms,
+        "accepted_at": v.accepted_at.isoformat() if v.accepted_at else None,
+        "terminated_at": v.terminated_at.isoformat() if v.terminated_at else None,
+        "terminate_reason": v.terminate_reason,
+    } for v in rows]}
+
+
+class AgreementTerminateIn(BaseModel):
+    reason: str
+
+
+@router.post("/node-agreements/{agreement_id}/terminate")
+def terminate_agreement(market_id: int, agreement_id: int, payload: AgreementTerminateIn,
+                        db: Session = Depends(get_db), admin: User = Depends(get_current_user),
+                        _ra=Depends(require_market_admin)):
+    from app.models import SellerNodeAgreementVersion
+    from app.services import fulfillment_service
+    version = db.get(SellerNodeAgreementVersion, agreement_id)
+    if version is None or version.market_id != market_id:
+        raise NotFound("توافق یافت نشد")
+    fulfillment_service.terminate_agreement(db, version, admin, reason=payload.reason)
+    db.commit()
+    return {"id": version.id, "status": version.status}

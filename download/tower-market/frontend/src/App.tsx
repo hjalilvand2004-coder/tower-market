@@ -125,6 +125,9 @@ import MyReputationPage from './pages/growth/MyReputationPage'
 import ProgressionPage from './pages/growth/ProgressionPage'
 import SurveysPage from './pages/growth/SurveysPage'
 import AdminGrowthPage from './pages/admin/AdminGrowthPage'
+import SellerNodesPage from './pages/seller/SellerNodesPage'
+import NodeOpsPage from './pages/buyer/NodeOpsPage'
+import AdminNodesPage from './pages/admin/AdminNodesPage'
 
 export const router = createBrowserRouter([
   {
@@ -180,6 +183,10 @@ export const router = createBrowserRouter([
       { path: '/seller-settlements', element: <Guard role="seller" requireMarket><SellerSettlementsPage /></Guard> },
       { path: '/agent', element: <Guard role="delivery_agent" requireMarket><SellerOrdersPage agent /></Guard> },
 
+      // گره انجام سفارش — فروشگاه برج به‌عنوان مکان عملیاتی اختیاری (v1.13)
+      { path: '/seller-nodes', element: <Guard role="seller" requireMarket><SellerNodesPage /></Guard> },
+      { path: '/node-ops', element: <Guard requireMarket><NodeOpsPage /></Guard> },
+
       // مدیر برج
       { path: '/admin', element: <Guard role="market_admin" requireMarket><AdminDashboard /></Guard> },
       { path: '/admin-memberships', element: <Guard role="market_admin" requireMarket><AdminMembershipsPage /></Guard> },
@@ -190,6 +197,7 @@ export const router = createBrowserRouter([
       { path: '/admin-growth', element: <Guard role="market_admin" requireMarket><AdminGrowthPage /></Guard> },
       { path: '/admin-rules', element: <Guard role="market_admin" requireMarket><AdminRulesPage /></Guard> },
       { path: '/admin-audit', element: <Guard role="market_admin" requireMarket><AdminAuditPage /></Guard> },
+      { path: '/admin-nodes', element: <Guard role="market_admin" requireMarket><AdminNodesPage /></Guard> },
 
       // ابرمدیر
       { path: '/super', element: <Guard role="super" requireMarket><SuperMarketsPage /></Guard> },

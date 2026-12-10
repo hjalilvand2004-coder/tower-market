@@ -56,6 +56,30 @@ def cancel_seller_order(order_id: int, seller_order_id: int,
     return serialize_order(db, order)
 
 
+class GroupCancelIn(BaseModel):
+    reason: str | None = None
+
+
+@router.post("/me/seller-orders/{seller_order_id}/groups/{group_id}/cancel")
+def cancel_fulfillment_group(seller_order_id: int, group_id: int, payload: GroupCancelIn,
+                             db: Session = Depends(get_db), user: CurrentUser = None):
+    """لغو یک گروه اجرا (مثلاً دریافت از فروشگاه) — بقیهٔ گروه‌ها و زیرسفارش بی‌تأثیر می‌مانند."""
+    from app.models import FulfillmentGroup
+    from app.services import fulfillment_service
+    sub = db.get(SellerOrder, seller_order_id)
+    if sub is None:
+        raise NotFound("زیرسفارش یافت نشد")
+    order = db.get(Order, sub.order_id)
+    if order is None or order.buyer_id != user.id:
+        raise NotFound("زیرسفارش یافت نشد")
+    group = db.get(FulfillmentGroup, group_id)
+    if group is None or group.seller_order_id != sub.id:
+        raise NotFound("گروه اجرا یافت نشد")
+    fulfillment_service.cancel_group_by_buyer(db, group, user, reason=payload.reason)
+    db.commit()
+    return serialize_order(db, order)
+
+
 class DisputeIn(BaseModel):
     title: str
     description: str | None = None

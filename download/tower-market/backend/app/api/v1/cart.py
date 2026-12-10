@@ -68,9 +68,16 @@ class DeliveryIn(BaseModel):
     slot: str | None = None
 
 
+class ItemPathIn(BaseModel):
+    """مسیر اجرای هر قلم: node_id خالی = تحویل مستقیم فروشنده (v1.13)."""
+    offer_id: int
+    node_id: int | None = None
+
+
 class CheckoutIn(BaseModel):
     items: list[dict] | None = None  # خالی = از سبد خرید
     deliveries: list[DeliveryIn]
+    item_paths: list[ItemPathIn] | None = None  # انتخاب «دریافت از فروشگاه برج» برای هر قلم
     buyer_note: str | None = None
 
 
@@ -88,6 +95,7 @@ def checkout(market_id: int, payload: CheckoutIn, request: Request,
             items=payload.items,
             deliveries=[d.model_dump() for d in payload.deliveries],
             buyer_note=payload.buyer_note,
+            item_paths=[p.model_dump() for p in (payload.item_paths or [])],
         )
         return serialize_order(db, order)
 

@@ -148,12 +148,31 @@ export interface SellerOrder {
   seller: { id: number; display_name: string } | null
   items: OrderItem[]
   delivery: DeliveryInfo | null
+  groups?: FulfillmentGroup[]
   accepted_at: string | null
   ready_at: string | null
   delivered_at: string | null
   close_reason: string | null
   created_at: string
   warnings?: string[]
+}
+
+export interface FulfillmentGroup {
+  id: number
+  seller_order_id: number
+  service: string
+  seq: number
+  status: string
+  node: { id: number; name: string; location_text: string | null; open_hours: Record<string, string> | null } | null
+  items: { order_item_id: number; title: string; qty: number; total_price_rials: number }[]
+  fee_rials: number
+  fee_payer: string | null
+  pickup_code: string | null
+  due_at: string | null
+  ready_at: string | null
+  delivered_at: string | null
+  cancel_reason: string | null
+  created_at: string
 }
 
 export interface PaymentInfo {
@@ -171,6 +190,7 @@ export interface Order {
   status: string
   subtotal_rials: number
   delivery_total_rials: number
+  node_fee_total_rials?: number
   total_rials: number
   buyer_note: string | null
   buyer?: { id: number; phone: string; full_name: string | null; is_super_admin: boolean } | null

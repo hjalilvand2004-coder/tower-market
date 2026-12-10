@@ -43,6 +43,13 @@ def create_for_seller_order(db: Session, sub: SellerOrder) -> Settlement | None:
 def settle(db: Session, settlement: Settlement, admin: User) -> Settlement:
     if settlement.status == SettlementStatus.settled:
         raise Conflict("این تسویه قبلاً انجام شده است")
+
+    # دستمزد خدمت گره که فروشنده پرداخت‌کننده است — ردیف مستقل، جدا از کمیسیون برج (v1.13)
+    from app.services import fulfillment_service
+    node_fees = fulfillment_service.seller_paid_node_fees(db, settlement.seller_order_id)
+    if node_fees > 0:
+        settlement.net_rials = max(0, settlement.net_rials - node_fees)
+
     settlement.status = SettlementStatus.settled
     settlement.settled_at = now_utc()
     settlement.settled_by_id = admin.id
@@ -51,14 +58,16 @@ def settle(db: Session, settlement: Settlement, admin: User) -> Settlement:
     if profile:
         notification_service.notify(
             db, profile.user_id, type="settlement.done", title="تسویه انجام شد",
-            body=f"تسویهٔ مبلغ {settlement.net_rials} ریال به شما انجام شد.",
+            body=f"تسویهٔ مبلغ {settlement.net_rials} ریال به شما انجام شد"
+                 + (f" (پس از کسر {node_fees} ریال دستمزد خدمت گره)." if node_fees else "."),
             market_id=settlement.market_id,
         )
     db.flush()
     audit_service.log_action(db, action="settlement.done", market_id=settlement.market_id,
                              actor=admin, actor_role="market_admin",
                              entity_type="settlement", entity_id=settlement.id,
-                             after={"net_rials": settlement.net_rials})
+                             after={"net_rials": settlement.net_rials,
+                                    "node_fee_rials": node_fees})
     return settlement
 
 

@@ -5,7 +5,7 @@ from app.core.errors import Conflict, NotFound, ValidationError
 from app.core.security import now_utc
 from app.models import (Cart, CartItem, CartStatus, Offer, OfferStatus, SellerProfile,
                         SellerProfileStatus, SupplySource)
-from app.services import inventory_service
+from app.services import fulfillment_service, inventory_service
 
 
 def get_active_cart(db: Session, market_id: int, user_id: int, *, create: bool = True) -> Cart | None:
@@ -102,6 +102,8 @@ def cart_summary(db: Session, cart: Cart) -> dict:
             "unit_price_rials": offer.price_rials, "total_price_rials": line_total,
             "in_stock": in_stock, "available_qty": available,
             "supply_source": offer.supply_source,
+            # گزینه‌های «دریافت از فروشگاه برج» با هزینهٔ افشاشده — انتخاب پیش از پرداخت (v1.13)
+            "node_options": fulfillment_service.delivery_options(db, offer),
         })
         sp["subtotal_rials"] += line_total
         fee = offer.delivery_fee_rials
