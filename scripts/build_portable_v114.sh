@@ -4,7 +4,7 @@
 # portable_server.py + frontend_dist + START-WINDOWS.bat + README-RUN-FIRST.txt + data/
 set -euo pipefail
 
-V="1.14.0"
+V="1.14.1"
 PYVER="3.12.8"
 REPO="/home/z/my-project/download/tower-market"
 WORK="/tmp/tmportable"
@@ -21,8 +21,12 @@ curl -fsSL -o "$WORK/py.zip" "https://www.python.org/ftp/python/${PYVER}/python-
 unzip -q "$WORK/py.zip" -d "$BUNDLE/python"
 
 echo "== 2) فعال‌سازی site-packages در ._pth =="
+# «..» پوشهٔ ریشهٔ بسته (کنار portable_server.py) را هم به sys.path می‌دهد —
+# پایتون embeddable با ._pth در حالت ایزوله اجرا می‌شود و پوشهٔ اسکریپت را
+# خودش اضافه نمی‌کند؛ این خط + bootstrap داخل portable_server.py هر دو ضمانت‌اند (v1.14.1).
 cat > "$BUNDLE/python/python312._pth" <<'EOF'
 python312.zip
+..
 .
 Lib\site-packages
 import site
@@ -55,9 +59,9 @@ echo "== 6) فرانت ساخته‌شده =="
 cp -r "$REPO/frontend/dist" "$BUNDLE/frontend_dist"
 
 echo "== 7) لانچر و راهنما =="
-sed -e "s/v1\.13\.0/v${V}/" -e "s/v1\.13/v${V%.*}/" \
+sed -e "s/v1\.13\.0/v${V}/" -e "s/v1\.13/v${V}/" \
     "$REPO/backend/START-WINDOWS.bat" > "$BUNDLE/START-WINDOWS.bat"
-sed -e "s/v1\.13/v${V%.*}/g" -e "s/1\.13\.0/${V}/g" \
+sed -e "s/v1\.13/v${V}/g" -e "s/1\.13\.0/${V}/g" \
     "$REPO/backend/README-RUN-FIRST.txt" > "$BUNDLE/README-RUN-FIRST.txt"
 
 echo "== 8) ساخت zip =="
@@ -71,4 +75,12 @@ for f in "python/python.exe" "python/Lib/site-packages/fastapi" \
   if [ ! -e "$BUNDLE/$f" ]; then echo "MISSING: $f"; exit 1; fi
   echo "OK: $f"
 done
+# ضمانت اصلاح v1.14.1 — bootstrap sys.path داخل portable_server بسته باید باشد
+if ! grep -q "sys.path.insert" "$BUNDLE/portable_server.py"; then
+  echo "MISSING: sys.path bootstrap در portable_server.py"; exit 1
+fi
+if ! grep -q '^\.\.$' "$BUNDLE/python/python312._pth"; then
+  echo "MISSING: خط «..» در python312._pth"; exit 1
+fi
+echo "OK: sys.path bootstrap + ._pth (..)"
 echo "DONE: $OUT"
