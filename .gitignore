@@ -24,3 +24,4 @@ download/TowerMarket-Mobile-*.apk.idsig
 download/tower-market/backend/build/
 download/tower-market/backend/dist/
 *.spec
+download/*.zip

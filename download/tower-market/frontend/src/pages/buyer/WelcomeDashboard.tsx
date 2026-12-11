@@ -129,7 +129,8 @@ function useLift() {
 
 export default function WelcomeDashboard() {
   const { user, activeMarket } = useAuth()
-  const { brand } = useThemeMode()
+  // mode برای انتخاب تصویر برج بر اساس تم (روز/شب)
+  const { brand, mode } = useThemeMode()
   const lift = useLift()
 
   const q = useQuery({
@@ -345,9 +346,9 @@ export default function WelcomeDashboard() {
           </Stack>
         </Box>
 
-        {/* تصویر برج + مسیرهای اطراف */}
+        {/* تصویر برج + مسیرهای اطراف — تصویر وابسته به تم: روز imageborj، شب imageborj2 */}
         <Box sx={{ position: 'relative', minHeight: { xs: 250, md: 250 }, mt: { xs: 1, md: -2 }, display: 'grid', alignItems: 'end', justifyItems: 'center' }}>
-          <Box component="img" src="/imageborj.png" alt={`تصویر ${tower}`}
+          <Box component="img" src={mode === 'night' ? '/imageborj2.png' : '/imageborj.png'} alt={`تصویر ${tower}`}
             sx={{
               width: { xs: '72%', md: '34%' }, maxWidth: 400, display: 'block',
               maskImage: 'radial-gradient(ellipse at 50% 62%, black 62%, transparent 78%)',

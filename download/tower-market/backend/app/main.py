@@ -67,7 +67,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=s.app_name,
         description="بازار خصوصی ساکنان برج متصل به سامانهٔ مدیریت زنجیرهٔ تأمین",
-        version="1.14.1",
+        version="1.14.2",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
         redoc_url=None,
