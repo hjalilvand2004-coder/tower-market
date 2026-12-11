@@ -52,6 +52,7 @@ interface PublicStats {
 }
 
 const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.8.0/TowerMarket-Mobile-1.8.0.apk'
+const APP_VERSION = 'v1.14.3'
 
 const FEATURES = [
   { icon: <VerifiedUserRounded />, tint: '#8b5cf6', title: 'فقط ساکنان تأییدشده', text: 'عضویت با کد اختصاصی برج و تأیید مدیر ساختمان؛ هیچ غریبه‌ای راه ندارد. خرید و فروش در جمع امن همسایه‌ها انجام می‌شود.' },
@@ -225,9 +226,11 @@ export default function IntroPage() {
 
   const sectionTitle = (t: string, sub: string) => (
     <>
-      <Typography variant="h4" sx={{ fontSize: { xs: '1.35rem', md: '1.75rem' }, textAlign: 'center', mb: 0.8, fontWeight: 800 }}>
+      <Typography variant="h4" sx={{ fontSize: { xs: '1.35rem', md: '1.75rem' }, textAlign: 'center', mb: 1.4, fontWeight: 800 }}>
         {t}
       </Typography>
+      {/* نشانگر گرادیانی زیر عنوان — لهجهٔ زندهٔ برند */}
+      <Box sx={{ width: 76, height: 4, borderRadius: 3, mx: 'auto', mb: 1.6, background: brand.gradientPrimary, boxShadow: '0 3px 14px rgba(168,85,247,0.40)' }} />
       <Typography variant="body1" sx={{ color: brand.inkSecondary, textAlign: 'center', mb: 4, fontSize: { xs: '0.88rem', md: '1rem' }, maxWidth: 620, mx: 'auto' }}>
         {sub}
       </Typography>
@@ -243,18 +246,23 @@ export default function IntroPage() {
       <Box aria-hidden sx={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
         <Box sx={{
           position: 'absolute', width: 680, height: 680, top: -240, insetInlineStart: -200, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(167,139,250,0.30) 0%, rgba(167,139,250,0) 65%)',
+          background: 'radial-gradient(circle, rgba(167,139,250,0.44) 0%, rgba(167,139,250,0) 65%)',
           filter: 'blur(70px)', animation: 'auroraFloat 18s ease-in-out infinite',
         }} />
         <Box sx={{
           position: 'absolute', width: 560, height: 560, top: 320, insetInlineEnd: -220, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(244,114,182,0.22) 0%, rgba(244,114,182,0) 65%)',
+          background: 'radial-gradient(circle, rgba(244,114,182,0.34) 0%, rgba(244,114,182,0) 65%)',
           filter: 'blur(70px)', animation: 'auroraFloat 22s ease-in-out infinite reverse',
         }} />
         <Box sx={{
           position: 'absolute', width: 480, height: 480, bottom: -160, insetInlineStart: '30%', borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(56,189,248,0.14) 0%, rgba(56,189,248,0) 65%)',
+          background: 'radial-gradient(circle, rgba(56,189,248,0.26) 0%, rgba(56,189,248,0) 65%)',
           filter: 'blur(80px)', animation: 'auroraFloat 26s ease-in-out infinite',
+        }} />
+        <Box sx={{
+          position: 'absolute', width: 420, height: 420, top: '46%', insetInlineStart: '55%', borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(251,191,36,0.16) 0%, rgba(251,191,36,0) 65%)',
+          filter: 'blur(76px)', animation: 'auroraFloat 24s ease-in-out infinite reverse',
         }} />
         {/* بافت نقطه‌ای */}
         <Box sx={{
@@ -283,7 +291,7 @@ export default function IntroPage() {
             <VerifiedUserRounded />
           </Box>
           <Typography sx={{ fontWeight: 800, fontSize: '1rem' }}>بازار برج</Typography>
-          <Box sx={{ px: 0.9, py: 0.25, borderRadius: 8, fontSize: '0.64rem', fontWeight: 800, color: brand.selectedInk, bgcolor: brand.selectedBg, border: `1px solid ${brand.border}` }}>v1.12</Box>
+          <Box sx={{ px: 0.9, py: 0.25, borderRadius: 8, fontSize: '0.64rem', fontWeight: 800, color: '#ffffff', bgcolor: 'rgba(217,70,239,0.22)', border: '1px solid rgba(240,171,252,0.8)' }}>{APP_VERSION}</Box>
           <Stack direction="row" spacing={2.4} sx={{ display: { xs: 'none', lg: 'flex' }, mr: 2 }}>
             {[
               ['#features', 'امکانات'], ['#governance', 'حکمرانی'], ['#welfare', 'مرکز رفاه'],
@@ -318,8 +326,11 @@ export default function IntroPage() {
             {chip('سامانهٔ رفاهی و بازار خصوصی ساکنان برج')}
             <Typography sx={{
               fontSize: { xs: '2rem', md: '3.05rem' }, fontWeight: 800, mt: 2.2, mb: 1.8, lineHeight: 1.35,
-              background: brand.gradientPrimary, WebkitBackgroundClip: 'text', backgroundClip: 'text',
+              background: brand.gradientPrimary, backgroundSize: '220% 220%',
+              WebkitBackgroundClip: 'text', backgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
+              animation: 'heroSheen 9s ease-in-out infinite',
+              '@keyframes heroSheen': { '0%,100%': { backgroundPosition: '0% 50%' }, '50%': { backgroundPosition: '100% 50%' } },
             }}>
               بازار برج؛ خرید و فروش امن<br />همین داخل ساختمان خودتان
             </Typography>
@@ -390,14 +401,20 @@ export default function IntroPage() {
             {FEATURES.map((f) => (
               <Card key={f.title} sx={{
                 flex: { xs: '1 1 100%', sm: '1 1 44%', md: '1 1 30%' },
+                position: 'relative', overflow: 'hidden',
                 transition: 'transform .2s ease, box-shadow .2s ease',
-                '&:hover': { transform: 'translateY(-4px)', boxShadow: brand.shadowHover },
+                '&::before': {
+                  content: '""', position: 'absolute', top: 0, left: 0, right: 0, height: 3,
+                  background: brand.gradientPrimary, opacity: 0, transition: 'opacity .2s ease',
+                },
+                '&:hover': { transform: 'translateY(-4px)', boxShadow: brand.shadowHover, '&::before': { opacity: 1 } },
               }}>
                 <CardContent sx={{ p: 2.7 }}>
                   <Box sx={{
                     width: 44, height: 44, borderRadius: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1.8,
-                    background: `linear-gradient(140deg, ${f.tint}2e, ${f.tint}12)`, color: mode === 'day' ? f.tint : `${f.tint}dd`,
-                    border: `1px solid ${f.tint}44`, '& svg': { fontSize: 22 },
+                    background: `linear-gradient(140deg, ${f.tint} 0%, ${f.tint}b3 100%)`, color: '#ffffff',
+                    border: '1px solid rgba(255,255,255,0.40)', '& svg': { fontSize: 22 },
+                    boxShadow: `0 8px 20px ${f.tint}55`,
                   }}>{f.icon}</Box>
                   <Typography sx={{ fontWeight: 800, mb: 0.9, fontSize: '1rem' }}>{f.title}</Typography>
                   <Typography variant="body2" sx={{ color: brand.inkSecondary, lineHeight: 2 }}>{f.text}</Typography>
@@ -416,14 +433,20 @@ export default function IntroPage() {
             {GOVERNANCE.map((f) => (
               <Card key={f.title} sx={{
                 flex: { xs: '1 1 100%', sm: '1 1 44%', md: '1 1 23%' },
+                position: 'relative', overflow: 'hidden',
                 transition: 'transform .2s ease, box-shadow .2s ease',
-                '&:hover': { transform: 'translateY(-4px)', boxShadow: brand.shadowHover },
+                '&::before': {
+                  content: '""', position: 'absolute', top: 0, left: 0, right: 0, height: 3,
+                  background: brand.gradientPrimary, opacity: 0, transition: 'opacity .2s ease',
+                },
+                '&:hover': { transform: 'translateY(-4px)', boxShadow: brand.shadowHover, '&::before': { opacity: 1 } },
               }}>
                 <CardContent sx={{ p: 2.5 }}>
                   <Box sx={{
                     width: 42, height: 42, borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1.6,
-                    background: `linear-gradient(140deg, ${f.tint}2e, ${f.tint}12)`, color: mode === 'day' ? f.tint : `${f.tint}dd`,
-                    border: `1px solid ${f.tint}44`, '& svg': { fontSize: 21 },
+                    background: `linear-gradient(140deg, ${f.tint} 0%, ${f.tint}b3 100%)`, color: '#ffffff',
+                    border: '1px solid rgba(255,255,255,0.40)', '& svg': { fontSize: 21 },
+                    boxShadow: `0 8px 20px ${f.tint}55`,
                   }}>{f.icon}</Box>
                   <Typography sx={{ fontWeight: 800, mb: 0.8, fontSize: '0.95rem' }}>{f.title}</Typography>
                   <Typography variant="body2" sx={{ color: brand.inkSecondary, lineHeight: 1.95 }}>{f.text}</Typography>
@@ -498,7 +521,8 @@ export default function IntroPage() {
                 <Stack direction="row" alignItems="center" spacing={1.2} sx={{ mb: 1.2 }}>
                   <Box sx={{
                     width: 38, height: 38, borderRadius: '11px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    background: brand.gradientSoft, color: mode === 'day' ? '#7c3aed' : '#a78bfa', '& svg': { fontSize: 20 },
+                    background: brand.gradientPrimary, color: '#ffffff', '& svg': { fontSize: 20 },
+                    boxShadow: '0 8px 20px rgba(168,85,247,0.42)',
                   }}>{r.icon}</Box>
                   <Typography sx={{ fontWeight: 800, fontSize: '0.92rem' }}>{r.title}</Typography>
                 </Stack>
@@ -543,6 +567,12 @@ export default function IntroPage() {
             ? 'linear-gradient(128deg, #7c3aed 0%, #db2777 100%)'
             : 'linear-gradient(128deg, #1e1b4b 0%, #4c1d95 55%, #6d28d9 100%)',
           color: '#ffffff',
+          '&::after': {
+            content: '""', position: 'absolute', top: 0, bottom: 0, width: '36%',
+            background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.20), transparent)',
+            animation: 'cardSheen 4.4s ease-in-out infinite',
+          },
+          '@keyframes cardSheen': { '0%': { left: '-42%' }, '55%,100%': { left: '115%' } },
         }}>
           <Box aria-hidden sx={{
             position: 'absolute', inset: 0, opacity: 0.35,
@@ -635,7 +665,7 @@ export default function IntroPage() {
                 background: brand.gradientPrimary, '& svg': { color: '#fff', fontSize: 15 },
               }}><VerifiedUserRounded /></Box>
               <Typography variant="caption" sx={{ color: brand.inkSecondary }}>
-                بازار برج — بازار خصوصی کنترل‌شده و مرکز رفاه ساکنان • نسخهٔ ۱٫۸٫۰
+                بازار برج — بازار خصوصی کنترل‌شده و مرکز رفاه ساکنان • نسخهٔ ۱٫۱۴٫۳
               </Typography>
             </Stack>
             <Stack direction="row" spacing={2.4} flexWrap="wrap" useFlexGap justifyContent="center">

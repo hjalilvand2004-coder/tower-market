@@ -19,11 +19,11 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../state/auth'
 
+const APP_VERSION = 'v1.14.3'
 const MINT = '#c4b5fd'
-const CTA_GRADIENT = 'linear-gradient(135deg, #8b5cf6 0%, #d946ef 55%, #f472b6 100%)'
+const CTA_GRADIENT = 'linear-gradient(135deg, #a78bfa 0%, #e879f9 48%, #fb7185 100%)'
 const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.12.0/TowerMarket-Mobile-1.12.0.apk'
-const TXT = '#f8fafc'                          // متن اصلی — سفید کامل
-const TXT_SUB = 'rgba(237,240,246,0.92)'      // متن فرعی — روشن و زنده (v1.12)
+const TXT_SUB = 'rgba(244,247,255,0.96)'      // متن فرعی — روشن، زنده و پرکنتراست (v1.14.3)
 
 /* ---------- ورودی کد شش‌خانه‌ای ---------- */
 function OtpBoxes({ value, onChange, disabled, autoFocus }: {
@@ -77,8 +77,9 @@ function OtpBoxes({ value, onChange, disabled, autoFocus }: {
             width: { xs: 42, sm: 48 }, height: { xs: 52, sm: 58 }, textAlign: 'center',
             fontSize: { xs: 22, sm: 26 }, fontWeight: 800, fontFamily: 'Vazirmatn, sans-serif',
             color: '#ffffff', borderRadius: '14px', outline: 'none', caretColor: MINT,
-            bgcolor: c ? 'rgba(196,181,253,0.16)' : 'rgba(255,255,255,0.07)',
-            border: '1.5px solid', borderColor: c ? 'rgba(196,181,253,0.9)' : 'rgba(255,255,255,0.26)',
+            bgcolor: c ? 'rgba(196,181,253,0.26)' : 'rgba(255,255,255,0.09)',
+            border: '1.5px solid', borderColor: c ? '#e9d5ff' : 'rgba(255,255,255,0.30)',
+            boxShadow: c ? '0 0 14px rgba(196,181,253,0.40)' : 'none',
             transition: 'all .18s ease', '&:focus': {
               borderColor: MINT, bgcolor: 'rgba(196,181,253,0.16)',
               boxShadow: '0 0 0 4px rgba(196,181,253,0.22)',
@@ -98,28 +99,55 @@ function Aurora() {
     <Box aria-hidden sx={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
       {blob({
         width: 560, height: 560, top: '-15%', insetInlineStart: '-12%',
-        background: 'radial-gradient(circle, rgba(167,139,250,0.40) 0%, rgba(167,139,250,0) 65%)',
+        background: 'radial-gradient(circle, rgba(167,139,250,0.55) 0%, rgba(167,139,250,0) 65%)',
         animation: 'drift1 16s ease-in-out infinite alternate',
       })}
       {blob({
         width: 480, height: 480, bottom: '-18%', insetInlineEnd: '-10%',
-        background: 'radial-gradient(circle, rgba(244,114,182,0.32) 0%, rgba(244,114,182,0) 65%)',
+        background: 'radial-gradient(circle, rgba(244,114,182,0.45) 0%, rgba(244,114,182,0) 65%)',
         animation: 'drift2 20s ease-in-out infinite alternate',
       })}
       {blob({
-        width: 380, height: 380, top: '38%', insetInlineEnd: '8%',
-        background: 'radial-gradient(circle, rgba(56,189,248,0.14) 0%, rgba(56,189,248,0) 65%)',
+        width: 420, height: 420, top: '36%', insetInlineEnd: '6%',
+        background: 'radial-gradient(circle, rgba(56,189,248,0.28) 0%, rgba(56,189,248,0) 65%)',
         animation: 'drift3 24s ease-in-out infinite alternate',
       })}
+      {blob({
+        width: 360, height: 360, top: '58%', insetInlineStart: '4%',
+        background: 'radial-gradient(circle, rgba(251,191,36,0.20) 0%, rgba(251,191,36,0) 65%)',
+        animation: 'drift2 26s ease-in-out infinite alternate-reverse',
+      })}
+      {/* حلقهٔ مخروطی چرخان — درخشش رویایی پشت کارت */}
+      <Box sx={{
+        position: 'absolute', width: 560, height: 560, top: '50%', left: '50%',
+        transform: 'translate(-50%,-50%)',
+        background: 'conic-gradient(from 0deg, rgba(167,139,250,0.16), rgba(244,114,182,0.14), rgba(56,189,248,0.12), rgba(167,139,250,0.16))',
+        borderRadius: '50%', filter: 'blur(46px)', opacity: 0.9,
+        animation: 'spinSlow 36s linear infinite',
+      }} />
       {/* حلقه‌های ظریف پشت کارت */}
       <Box sx={{
         position: 'absolute', width: 520, height: 520, borderRadius: '50%', top: '50%', left: '50%',
-        transform: 'translate(-50%,-50%)', border: '1px solid rgba(167,139,250,0.10)',
+        transform: 'translate(-50%,-50%)', border: '1px solid rgba(221,214,254,0.16)',
       }} />
       <Box sx={{
         position: 'absolute', width: 680, height: 680, borderRadius: '50%', top: '50%', left: '50%',
-        transform: 'translate(-50%,-50%)', border: '1px dashed rgba(94,234,212,0.06)',
+        transform: 'translate(-50%,-50%)', border: '1px dashed rgba(216,180,254,0.14)',
       }} />
+      {/* ستاره‌های چشمک‌زن */}
+      {[
+        { top: '12%', left: '16%', s: 3, d: '0s' }, { top: '22%', left: '82%', s: 4, d: '.7s' },
+        { top: '68%', left: '10%', s: 2.5, d: '1.3s' }, { top: '78%', left: '76%', s: 3.5, d: '2s' },
+        { top: '38%', left: '90%', s: 2.5, d: '2.6s' }, { top: '6%', left: '55%', s: 3, d: '3.1s' },
+        { top: '86%', left: '42%', s: 2.5, d: '1.8s' }, { top: '48%', left: '5%', s: 3.5, d: '3.7s' },
+      ].map((st, i) => (
+        <Box key={i} sx={{
+          position: 'absolute', top: st.top, left: st.left, width: st.s, height: st.s,
+          borderRadius: '50%', bgcolor: '#f5f3ff',
+          boxShadow: '0 0 8px rgba(233,213,255,0.95), 0 0 16px rgba(196,181,253,0.6)',
+          animation: `twinkle 3.2s ease-in-out ${st.d} infinite`,
+        }} />
+      ))}
       {/* بافت نقطه‌ای محوشده */}
       <Box sx={{
         position: 'absolute', inset: 0, opacity: 0.5,
@@ -133,6 +161,8 @@ function Aurora() {
         '@keyframes drift1': { from: { transform: 'translate(0,0) scale(1)' }, to: { transform: 'translate(70px,60px) scale(1.15)' } },
         '@keyframes drift2': { from: { transform: 'translate(0,0) scale(1)' }, to: { transform: 'translate(-60px,-50px) scale(1.2)' } },
         '@keyframes drift3': { from: { transform: 'translate(0,0) scale(1)' }, to: { transform: 'translate(-40px,50px) scale(0.9)' } },
+        '@keyframes spinSlow': { from: { transform: 'translate(-50%,-50%) rotate(0deg)' }, to: { transform: 'translate(-50%,-50%) rotate(360deg)' } },
+        '@keyframes twinkle': { '0%,100%': { opacity: 0.25, transform: 'scale(0.8)' }, '50%': { opacity: 1, transform: 'scale(1.15)' } },
         '@keyframes rise': { from: { opacity: 0, transform: 'translateY(22px)' }, to: { opacity: 1, transform: 'translateY(0)' } },
         '@keyframes pop': { from: { opacity: 0, transform: 'scale(.92)' }, to: { opacity: 1, transform: 'scale(1)' } },
       }} />
@@ -255,22 +285,29 @@ export default function LoginPage() {
     <Box sx={{
       minHeight: '100dvh', position: 'relative', overflow: 'hidden',
       display: 'flex', alignItems: 'center', justifyContent: 'center', p: { xs: 2, sm: 3 },
-      background: 'radial-gradient(1100px 700px at 75% -10%, #1a1342 0%, #0f0c29 48%, #050514 100%)',
+      background: [
+        // آرورای لایه‌لایهٔ پررنگ — بنفش، سرخابی، نیلی و آبی فیروزه‌ای روی زمینهٔ عمیق
+        'radial-gradient(1250px 800px at 82% -14%, rgba(139,92,246,0.60) 0%, transparent 62%)',
+        'radial-gradient(950px 640px at -10% 24%, rgba(217,70,239,0.38) 0%, transparent 58%)',
+        'radial-gradient(820px 580px at 56% 114%, rgba(79,70,229,0.42) 0%, transparent 60%)',
+        'radial-gradient(640px 440px at 10% 90%, rgba(14,165,233,0.26) 0%, transparent 62%)',
+        'linear-gradient(160deg, #1a1140 0%, #100b2d 50%, #070518 100%)',
+      ].join(', '),
     }}>
       <Aurora />
 
       <Box sx={{
         position: 'relative', width: '100%', maxWidth: 430, borderRadius: '30px',
         p: { xs: 3.2, sm: 4.5 }, color: '#ffffff',
-        bgcolor: 'rgba(255,255,255,0.10)', backdropFilter: 'blur(30px) saturate(1.7)',
-        WebkitBackdropFilter: 'blur(30px) saturate(1.7)',
-        border: '1px solid rgba(255,255,255,0.20)',
-        boxShadow: '0 30px 90px rgba(2,10,35,0.55), 0 0 0 1px rgba(167,139,250,0.10), inset 0 1px 0 rgba(255,255,255,0.22)',
+        bgcolor: 'rgba(255,255,255,0.13)', backdropFilter: 'blur(32px) saturate(1.9)',
+        WebkitBackdropFilter: 'blur(32px) saturate(1.9)',
+        border: '1px solid rgba(233,213,255,0.38)',
+        boxShadow: '0 34px 100px rgba(3,6,30,0.62), 0 0 70px rgba(168,85,247,0.28), inset 0 1px 0 rgba(255,255,255,0.32)',
         animation: 'rise .5s ease both',
-        // خط هیکل بالای کارت
+        // خط هیکل بالای کارت — درخشش سرخابی/بنفش زنده
         '&::before': {
-          content: '""', position: 'absolute', top: 0, left: 24, right: 24, height: 1,
-          background: 'linear-gradient(90deg, transparent, rgba(167,139,250,0.55), transparent)',
+          content: '""', position: 'absolute', top: 0, left: 24, right: 24, height: 1.5,
+          background: 'linear-gradient(90deg, transparent, rgba(232,121,249,0.9), rgba(196,181,253,0.9), transparent)',
         },
       }}>
         {/* برند */}
@@ -292,8 +329,8 @@ export default function LoginPage() {
             <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: 0.3 }}>بازار برج</Typography>
             <Box sx={{
             px: 1.1, py: 0.3, borderRadius: 10, fontSize: '0.68rem', fontWeight: 800,
-            color: '#ffffff', bgcolor: 'rgba(167,139,250,0.42)', border: '1px solid rgba(221,214,254,0.75)',
-          }}>v1.12</Box>
+            color: '#ffffff', bgcolor: 'rgba(232,121,249,0.34)', border: '1px solid rgba(240,171,252,0.95)',
+          }}>{APP_VERSION}</Box>
           </Stack>
         </Stack>
 
@@ -344,7 +381,7 @@ export default function LoginPage() {
                 background: CTA_GRADIENT, color: '#ffffff',
                 boxShadow: '0 12px 30px rgba(124,58,237,0.35)',
                 '&:hover': { background: CTA_GRADIENT, transform: 'translateY(-1px)', boxShadow: '0 16px 40px rgba(124,58,237,0.45)' },
-                '&.Mui-disabled': { background: 'linear-gradient(135deg, rgba(139,92,246,0.35) 0%, rgba(217,70,239,0.25) 100%)', color: 'rgba(255,255,255,0.9)', boxShadow: 'none' },
+                '&.Mui-disabled': { background: 'linear-gradient(135deg, rgba(167,139,250,0.45) 0%, rgba(232,121,249,0.35) 100%)', color: 'rgba(255,255,255,0.92)', boxShadow: 'none' },
                 transition: 'all .2s ease',
               }}
             >
@@ -358,8 +395,9 @@ export default function LoginPage() {
                   <Box sx={{
                     width: 34, height: 34, borderRadius: '12px', display: 'flex',
                     alignItems: 'center', justifyContent: 'center',
-                    bgcolor: 'rgba(196,181,253,0.20)', border: '1px solid rgba(196,181,253,0.55)',
-                    '& svg': { fontSize: 17, color: '#e9d5ff' },
+                    bgcolor: 'rgba(167,139,250,0.32)', border: '1px solid rgba(221,214,254,0.9)',
+                    boxShadow: '0 4px 14px rgba(139,92,246,0.30)',
+                    '& svg': { fontSize: 17, color: '#f5f3ff' },
                   }}>{t.icon}</Box>
                   <Typography variant="caption" sx={{ color: '#ffffff', fontSize: '0.68rem', fontWeight: 700, textAlign: 'center' }}>
                     {t.label}
@@ -374,9 +412,9 @@ export default function LoginPage() {
               startIcon={<AndroidRounded />}
               sx={{
                 borderRadius: '16px', py: 1.35, fontWeight: 800, fontSize: '0.95rem',
-                color: '#ffffff', borderColor: 'rgba(196,181,253,0.8)',
-                bgcolor: 'rgba(196,181,253,0.14)',
-                '&:hover': { borderColor: MINT, bgcolor: 'rgba(196,181,253,0.14)', transform: 'translateY(-1px)' },
+                color: '#ffffff', borderColor: 'rgba(233,213,255,0.95)', borderWidth: '1.5px',
+                bgcolor: 'rgba(167,139,250,0.28)',
+                '&:hover': { borderColor: '#f5f3ff', bgcolor: 'rgba(167,139,250,0.36)', transform: 'translateY(-1px)', boxShadow: '0 10px 26px rgba(167,139,250,0.38)' },
                 transition: 'all .2s ease',
               }}>
               نصب نسخهٔ اندروید (APK v1.12.0)
@@ -399,11 +437,11 @@ export default function LoginPage() {
                     onClick={() => { void demoLogin(acc) }}
                     sx={{
                       display: 'inline-flex', alignItems: 'center', gap: 0.9, cursor: busy ? 'wait' : 'pointer',
-                      border: '1px solid rgba(255,255,255,0.28)', bgcolor: 'rgba(255,255,255,0.10)',
+                      border: `1px solid ${acc.color}99`, bgcolor: acc.tint,
                       borderRadius: '13px', px: 1.5, py: 0.85, transition: 'all .18s ease', p: 0,
                       '&:hover:not(:disabled)': {
-                        bgcolor: 'rgba(167,139,250,0.10)', borderColor: 'rgba(167,139,250,0.45)',
-                        transform: 'translateY(-1px)',
+                        bgcolor: `${acc.color}30`, borderColor: acc.color,
+                        transform: 'translateY(-1px)', boxShadow: `0 6px 18px ${acc.color}55`,
                       },
                       '&:disabled': { opacity: 0.45 },
                     }}
@@ -520,7 +558,7 @@ export default function LoginPage() {
                 background: CTA_GRADIENT, color: '#ffffff',
                 boxShadow: '0 12px 30px rgba(124,58,237,0.35)',
                 '&:hover': { background: CTA_GRADIENT, transform: 'translateY(-1px)', boxShadow: '0 16px 40px rgba(124,58,237,0.45)' },
-                '&.Mui-disabled': { background: 'linear-gradient(135deg, rgba(139,92,246,0.35) 0%, rgba(217,70,239,0.25) 100%)', color: 'rgba(255,255,255,0.9)', boxShadow: 'none' },
+                '&.Mui-disabled': { background: 'linear-gradient(135deg, rgba(167,139,250,0.45) 0%, rgba(232,121,249,0.35) 100%)', color: 'rgba(255,255,255,0.92)', boxShadow: 'none' },
                 transition: 'all .2s ease',
               }}
             >

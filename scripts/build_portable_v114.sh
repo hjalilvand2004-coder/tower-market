@@ -4,7 +4,7 @@
 # portable_server.py + frontend_dist + START-WINDOWS.bat + README-RUN-FIRST.txt + data/
 set -euo pipefail
 
-V="1.14.2"
+V="1.14.3"
 PYVER="3.12.8"
 REPO="/home/z/my-project/download/tower-market"
 WORK="/tmp/tmportable"
