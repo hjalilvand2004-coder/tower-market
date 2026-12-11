@@ -31,6 +31,7 @@ import LightModeRounded from '@mui/icons-material/LightModeRounded'
 import NotificationsIcon from '@mui/icons-material/Notifications'
 import Logout from '@mui/icons-material/Logout'
 import MenuIcon from '@mui/icons-material/Menu'
+import HomeRounded from '@mui/icons-material/HomeRounded'
 import ShoppingCart from '@mui/icons-material/ShoppingCart'
 import ShoppingBag from '@mui/icons-material/ShoppingBag'
 import Storefront from '@mui/icons-material/Storefront'
@@ -99,6 +100,8 @@ export default function Layout() {
     {
       title: 'فروشگاه',
       items: [
+        // داشبورد خوش‌آمد — صفحهٔ اول پس از ورود (v1.14)
+        { to: '/dashboard', label: 'خانه', icon: <HomeRounded /> },
         ...(activeMarket
           ? [{ to: '/market', label: 'فروشگاه برج', icon: <Storefront /> }]
           : []),
@@ -254,7 +257,7 @@ export default function Layout() {
           </ListItemButton>
         </List>
         <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', mt: 1.5, color: 'text.secondary', opacity: 0.75 }}>
-          نسخهٔ ۱٫۱۱ — بازار برج
+          نسخهٔ ۱٫۱۴ — بازار برج
         </Typography>
       </Box>
     </Box>
@@ -287,7 +290,7 @@ export default function Layout() {
               display: { xs: 'none', sm: 'inline-flex' }, px: 0.9, py: 0.25, borderRadius: 8,
               fontSize: '0.62rem', fontWeight: 800, color: brand.selectedInk,
               bgcolor: brand.selectedBg, border: `1px solid ${brand.border}`,
-            }}>v1.12</Box>
+            }}>v1.14</Box>
           </Stack>
           {activeMarket && (
             <Chip size="small" sx={{

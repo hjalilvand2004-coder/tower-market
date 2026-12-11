@@ -12,6 +12,7 @@ import LoginPage from './pages/auth/LoginPage'
 import JoinPage from './pages/auth/JoinPage'
 
 import MarketHome from './pages/buyer/MarketHome'
+import WelcomeDashboard from './pages/buyer/WelcomeDashboard'
 import OfferDetail from './pages/buyer/OfferDetail'
 import SellerPage from './pages/buyer/SellerPage'
 import CartPage from './pages/buyer/CartPage'
@@ -95,11 +96,11 @@ function Guard({ children, role, anyRole, requireMarket = false }: {
   return <>{children}</>
 }
 
-/** ورودی ریشه: کاربر واردشده → فروشگاه؛ مهمان → صفحهٔ معرفی جامع (لندینگ) */
+/** ورودی ریشه: کاربر واردشده → داشبورد خوش‌آمد (v1.14)؛ مهمان → صفحهٔ معرفی جامع (لندینگ) */
 function PublicEntry() {
   const { user, loading } = useAuth()
   if (loading) return <LoadingBox />
-  if (user) return <Navigate to="/market" replace />
+  if (user) return <Navigate to="/dashboard" replace />
   return <IntroPage />
 }
 
@@ -150,6 +151,8 @@ export const router = createBrowserRouter([
       { path: '/notifications', element: <NotificationsPage /> },
 
       // خریدار — همهٔ این‌ها در بافت «برج فعال» معنا دارند
+      // داشبورد خوش‌آمد — صفحهٔ اول پس از ورود برای همهٔ نقش‌ها (v1.14)
+      { path: '/dashboard', element: <Guard requireMarket><WelcomeDashboard /></Guard> },
       { path: '/market', element: <Guard requireMarket><MarketHome /></Guard> },
       { path: '/offers/:offerId', element: <Guard requireMarket><OfferDetail /></Guard> },
       { path: '/sellers/:sellerId', element: <Guard requireMarket><SellerPage /></Guard> },

@@ -25,6 +25,14 @@ def me(user: CurrentUser, db: Session = Depends(get_db)):
     return {"user": serialize_user(user, own=True), "roles": roles}
 
 
+@router.get("/me/dashboard")
+def my_dashboard(user: CurrentUser, db: Session = Depends(get_db),
+                 market_id: int | None = None):
+    """داشبورد خوش‌آمد — آمار واقعی نقش‌محور برای صفحهٔ اول پس از لاگین (v1.14)."""
+    from app.services import dashboard_service
+    return dashboard_service.build_dashboard(db, user, market_id=market_id)
+
+
 @router.get("/me/memberships")
 def my_memberships(user: CurrentUser, db: Session = Depends(get_db)):
     rows = db.query(Membership).filter(Membership.user_id == user.id) \
