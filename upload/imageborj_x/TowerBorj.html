@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#082337">
+  <title>بازار برج | برج آفتاب</title>
+
+  <style>
+    /* اختیاری: فونت را کنار index.html قرار دهید. */
+    @font-face {
+      font-family: Vazirmatn;
+      src: url("./Vazirmatn.woff2") format("woff2");
+      font-display: swap;
+      font-weight: 100 900;
+    }
+
+    :root {
+      --ink: #102b43;
+      --muted: #52677a;
+      --teal: #167e83;
+      --nav: #082337;
+      --paper: #fcfaf6;
+      --line: #eee6d9;
+      --bg: #f5f0e7;
+      --shadow: 0 2px 5px #422f1414, 0 1px 2px #422f1408;
+      --radius: 15px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 20% 0%, #fffdf9, transparent 58%), var(--bg);
+      font: 400 13px/1.75 Vazirmatn, Tahoma, sans-serif;
+    }
+    h1, h2, h3, p { margin: 0; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    :focus-visible { outline: 3px solid #e5a54d; outline-offset: 4px; }
+    .icon {
+      width: 24px; height: 24px; flex: none;
+      fill: none; stroke: currentColor; stroke-width: 1.65;
+      stroke-linecap: round; stroke-linejoin: round;
+      vertical-align: middle;
+    }
+    .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .skip {
+      position: fixed; top: 8px; right: 8px; z-index: 10;
+      padding: 8px 16px; background: white; transform: translateY(-150%);
+    }
+    .skip:focus { transform: none; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 162px minmax(0, 1fr);
+      max-width: 1600px;
+      min-height: 100vh;
+      margin: auto;
+    }
+    .sidebar {
+      position: sticky; top: 0; height: 100dvh; overflow-y: auto;
+      display: flex; flex-direction: column;
+      padding: 18px 8px 12px;
+      color: #f9f8f3;
+      background: linear-gradient(160deg, #071d30, #0a2b41 55%, #061f32);
+      box-shadow: -3px 0 12px #14222b22;
+    }
+    .brand {
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 86px; margin-bottom: 10px;
+    }
+    .brand-mark { width: 53px; height: 74px; color: #ffbc5f; }
+    .brand strong, .brand small { display: block; }
+    .brand strong { font-size: 16px; }
+    .brand small { font: 10px/1.65 system-ui, sans-serif; }
+    .nav { display: grid; gap: 4px; }
+    .nav a {
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: 51px; gap: 7px; padding: 8px 10px;
+      border-radius: 12px; font-size: 11px;
+    }
+    .nav a:hover, .nav a[aria-current] { background: #ffffff18; }
+    .nav a[aria-current="page"] {
+      justify-content: center; flex-direction: column; gap: 1px;
+      min-height: 63px;
+    }
+    .nav hr { border: 0; border-top: 1px solid #ffffff36; margin: 12px 5px; }
+    .nav-bottom { margin-top: auto; padding-top: 18px; }
+    .nav-icon, .bell { position: relative; }
+    .badge {
+      position: absolute; top: -6px; right: -7px;
+      min-width: 16px; height: 16px; padding-inline: 3px;
+      display: grid; place-items: center;
+      border-radius: 12px; background: #f56455; color: white;
+      font-size: 10px; line-height: 1;
+    }
+
+    main { min-width: 0; padding: 7px 20px 14px 14px; }
+    .panel {
+      background: var(--paper); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; min-height: 71px; padding: 8px 18px;
+    }
+    .welcome h1 { font-size: clamp(15px, 1.8vw, 21px); }
+    .welcome p { display: flex; align-items: center; gap: 7px; color: var(--muted); }
+    .sun { color: #ed6852; width: 22px; height: 22px; }
+    .quick { display: flex; align-items: center; gap: 16px; }
+    .quick a { display: flex; align-items: center; gap: 9px; }
+    .quick a:hover { color: var(--teal); }
+    .quick .separator { width: 1px; height: 34px; background: #dbe0e1; }
+    .quick small { display: block; color: var(--muted); }
+    .quick b { display: block; font-size: 11px; }
+    .wallet-icon, .avatar {
+      display: grid; place-items: center; border-radius: 50%;
+      width: 36px; height: 36px; background: #deeee8;
+    }
+    .avatar { width: 47px; height: 47px; background: #eee5d8; font-weight: 800; }
+    .quick .bell { padding: 3px; margin-inline: 2px; }
+    .profile-chevron { width: 14px; height: 14px; }
+
+    .hero {
+      position: relative; overflow: hidden; isolation: isolate;
+      min-height: 288px; margin-top: 8px;
+      background: radial-gradient(ellipse at 50% 60%, #edf4ef 0%, #fcfaf6 57%);
+    }
+    .hero-title { position: absolute; z-index: 2; top: 17px; right: 5.7%; }
+    .hero-title h2 { font-size: clamp(15px, 1.8vw, 20px); }
+    .hero-title p { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .tower {
+      position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%);
+      width: 40%; max-width: 390px; height: 96%;
+      display: grid; align-content: end; justify-items: center;
+    }
+    .tower-art { width: 100%; height: 100%; display: block; }
+    .tower:not(.has-image) .tower-art {
+      background: radial-gradient(ellipse at 50% 85%, #cbded6, #e4efed 67%, transparent 68%);
+    }
+    .tower.has-image .tower-fallback { display: none; }
+    .address {
+      position: absolute; bottom: 1px; z-index: 2;
+      display: inline-flex; align-items: center; gap: 6px;
+      max-width: 98%; padding: 5px 15px;
+      border-radius: 100px; color: #fff; background: #093b49;
+      box-shadow: 0 4px 12px #082f4026;
+      font-size: clamp(9px, 1.05vw, 12px); white-space: nowrap;
+    }
+    .address .icon { width: 16px; height: 16px; }
+    .address:hover { background: #12606b; }
+    .connectors {
+      position: absolute; inset: 26% 20% 9%; width: 60%; height: 65%;
+      pointer-events: none; color: #349397;
+    }
+    .hero-link {
+      position: absolute; z-index: 2;
+      display: flex; align-items: center; gap: 12px; width: 24%;
+    }
+    .hero-link:hover strong { color: var(--teal); }
+    .hero-link.east { right: 7.1%; flex-direction: row-reverse; justify-content: start; }
+    .hero-link.west { left: 5.7%; justify-content: start; text-align: right; }
+    .hero-link.first { top: 31%; }
+    .hero-link.second { top: 66%; }
+    .hero-link strong { display: block; font-size: 12px; }
+    .hero-link small { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .hero-token {
+      width: clamp(42px, 5.7vw, 62px); aspect-ratio: 1; flex: none;
+      display: grid; place-items: center;
+      border: 1px solid var(--line); border-radius: 50%;
+      background: #fcfaf5; box-shadow: var(--shadow);
+      color: var(--token, var(--ink));
+    }
+    .hero-token .icon { width: 55%; height: 55%; }
+
+    .cards {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px; margin-top: 10px;
+    }
+    .card {
+      display: flex; flex-direction: column; min-width: 0; min-height: 126px;
+      padding: 14px 12px 8px; gap: 7px;
+      transition: transform .2s, box-shadow .2s;
+    }
+    a.card:hover { transform: translateY(-3px); box-shadow: 0 7px 18px #3427111d; }
+    .card-head { display: flex; align-items: flex-start; gap: 9px; }
+    .card h3 { font-size: clamp(11px, 1.27vw, 15px); line-height: 1.6; }
+    .card p { color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .card-icon {
+      display: grid; place-items: center; flex: none;
+      width: clamp(39px, 5.4vw, 58px); aspect-ratio: 1;
+      background: var(--tint, #e1efe8); color: var(--accent, #126b6e);
+      border-radius: 50%;
+    }
+    .card-icon .icon { width: 58%; height: 58%; }
+    .more {
+      display: inline-flex; align-items: center; align-self: flex-end;
+      gap: 5px; color: #11656d; font-size: 11px; margin-top: auto;
+    }
+    .more:hover { text-decoration: underline; }
+    .more .icon { width: 14px; height: 14px; }
+    .privacy { background: #faf5eb; }
+    .privacy .card-icon { background: transparent; color: #242823; }
+    .privacy ul { padding: 0; margin: 4px 0 0; list-style: none; }
+    .privacy li { display: flex; align-items: center; gap: 4px; font-size: 10px; }
+    .privacy li .icon { color: #147b69; width: 13px; height: 13px; }
+
+    .insights {
+      display: grid; grid-template-columns: .97fr 1.04fr 1.04fr;
+      gap: 10px; margin-top: 10px;
+    }
+    .widget {
+      min-width: 0; min-height: 274px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .widget-title { display: flex; align-items: center; gap: 8px; }
+    .widget-title h2 { font-size: 13px; }
+    .widget-title .icon { width: 19px; height: 19px; }
+    .widget-subtitle { color: var(--muted); font-size: 11px; }
+    .order-list, .timeline { display: grid; gap: 5px; }
+    .order {
+      display: grid; grid-template-columns: 32px minmax(0, 1fr) auto;
+      align-items: center; gap: 6px; padding: 5px;
+      border: 1px solid var(--line); border-radius: 9px;
+    }
+    .order:hover { background: #f1f7f4; }
+    .product-pic {
+      display: grid; place-items: center; min-height: 37px;
+      border-radius: 7px; background: #f4eee3; font-size: 23px;
+    }
+    .order-name {
+      display: block; overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap; font-size: 10px;
+    }
+    .order small, .step small { color: var(--muted); font-size: 9px; }
+    .order-meta { display: grid; justify-items: center; gap: 3px; }
+    .status {
+      display: inline-flex; justify-content: center; padding: 2px 6px;
+      border-radius: 20px; background: #137a7e; color: white;
+      font-size: 8px; white-space: nowrap;
+    }
+    .status.preparing { background: #fee5c8; color: #874300; }
+    .status.delivered { background: #e8edef; color: #43565e; }
+    .timeline { position: relative; gap: 2px; }
+    .timeline::before {
+      content: ""; position: absolute; right: 9px; top: 15px; bottom: 15px;
+      border-right: 2px solid #c3d4d1;
+    }
+    .step {
+      position: relative; display: grid;
+      grid-template-columns: 18px minmax(0, 1fr) auto;
+      align-items: center; gap: 7px; padding: 3px 1px;
+    }
+    .step.current { background: #f6f0e7; border-radius: 7px; }
+    .step strong { display: block; font-size: 11px; }
+    .step time { text-align: center; color: var(--muted); font-size: 9px; }
+    .step-dot {
+      z-index: 1; display: grid; place-items: center; width: 16px; height: 16px;
+      border: 2px solid #b8c5c4; border-radius: 50%; background: var(--paper);
+    }
+    .step-dot.done { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .step-dot.current { border: 4px solid var(--teal); }
+    .step-dot .icon { width: 10px; height: 10px; }
+    .chart-layout {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex: 1;
+    }
+    .donut {
+      flex: 0 1 140px; min-width: 90px; aspect-ratio: 1;
+      border-radius: 50%; display: grid; place-items: center;
+    }
+    .donut-center {
+      width: 61%; aspect-ratio: 1; border-radius: 50%;
+      display: grid; place-content: center; text-align: center; background: var(--paper);
+    }
+    .donut-center strong { font-size: clamp(16px, 2.15vw, 24px); line-height: 1.2; }
+    .donut-center span { font-size: 10px; color: var(--muted); }
+    .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .legend li { display: flex; align-items: flex-start; gap: 5px; font-size: 10px; }
+    .legend i {
+      width: 6px; height: 6px; border-radius: 50%; flex: none;
+      margin-top: 6px; background: var(--dot);
+    }
+    .legend small { display: block; color: var(--muted); }
+    .benefits {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px; padding: 8px 10px; margin-top: 10px;
+    }
+    .benefits a { display: flex; align-items: center; justify-content: center; gap: 9px; }
+    .benefits a:hover { color: var(--teal); }
+    .benefits .icon { width: 31px; height: 31px; color: #12556c; }
+    .benefits b, .benefits small { display: block; font-size: 10px; }
+
+    dialog {
+      width: min(590px, calc(100% - 24px)); max-height: 85dvh;
+      margin: auto; padding: 0; color: var(--ink);
+      background: var(--paper); border: 1px solid var(--line);
+      border-radius: 19px; box-shadow: 0 20px 80px #071d3044;
+    }
+    dialog::backdrop { background: #071d306b; backdrop-filter: blur(3px); }
+    .dialog-head {
+      position: sticky; top: 0; z-index: 1;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; background: var(--paper); border-bottom: 1px solid var(--line);
+    }
+    .dialog-head h2 { font-size: 17px; }
+    .dialog-body { padding: 18px; }
+    .dialog-body > * + * { margin-top: 12px; }
+    .dialog-body .dialog-row {
+      display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    }
+    a.dialog-row:hover { background: #edf5ef; }
+    .dialog-body small { display: block; color: var(--muted); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 36px; padding: 5px 12px; border: 0; border-radius: 9px;
+      background: #e5efeb; color: #123f4b; cursor: pointer;
+    }
+    .btn.primary { background: #146b70; color: white; }
+    .poll-options { border: 0; padding: 0; margin: 0 0 12px; }
+    .poll-options label { display: block; padding: 5px 0; }
+    .poll-options input { accent-color: var(--teal); }
+
+    @media (min-width: 1250px) {
+      .layout { grid-template-columns: 185px minmax(0, 1fr); }
+      .hero { min-height: 320px; }
+      .card { min-height: 135px; }
+      .widget { min-height: 290px; }
+      .hero-link.east { right: 10%; }
+      .hero-link.west { left: 9%; }
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 132px minmax(0, 1fr); }
+      main { padding-inline: 10px; }
+      .hero-link.east { right: 4%; }
+      .hero-link.west { left: 4%; }
+      .hero-link { gap: 7px; width: 26%; }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .insights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .insights .participation { grid-column: 1 / -1; min-height: 200px; }
+      .chart-layout { justify-content: center; gap: 25px; }
+    }
+    @media (max-width: 640px) {
+      .layout { display: block; }
+      .sidebar {
+        position: static; height: auto; padding: 7px 10px 8px;
+        display: block; box-shadow: none;
+      }
+      .brand { min-height: 43px; margin-bottom: 4px; justify-content: flex-start; }
+      .brand-mark { width: 30px; height: 39px; }
+      .nav { display: flex; overflow-x: auto; padding: 3px 3px 7px; }
+      .nav a, .nav a[aria-current="page"] {
+        min-height: 40px; flex: none; flex-direction: row; gap: 6px;
+      }
+      .nav .icon { width: 19px; height: 19px; }
+      .nav hr { display: none; }
+      .nav-bottom { margin: 0; padding-top: 0; }
+      main { padding: 8px 8px 14px; }
+      .topbar { padding: 10px; flex-wrap: wrap; gap: 8px; }
+      .quick { justify-content: space-between; width: 100%; gap: 8px; }
+      .quick .separator { height: 25px; }
+      .avatar { width: 34px; height: 34px; }
+      .hero {
+        display: grid; grid-template-columns: 1fr 1fr;
+        gap: 8px; padding: 12px; min-height: auto;
+      }
+      .hero-title { position: static; grid-column: 1 / -1; text-align: center; }
+      .tower {
+        grid-column: 1 / -1; position: relative; inset: auto; transform: none;
+        width: min(100%, 285px); height: 225px; margin-inline: auto;
+      }
+      .connectors { display: none; }
+      .hero-link, .hero-link.east, .hero-link.west {
+        position: static; width: auto; flex-direction: row;
+        text-align: start; gap: 7px; padding: 5px;
+      }
+      .hero-link strong { font-size: 11px; }
+      .hero-link small { font-size: 10px; }
+      .hero-token { width: 41px; }
+      .card { min-height: 122px; padding-inline: 8px; }
+      .card-head { gap: 6px; }
+      .insights { grid-template-columns: minmax(0, 1fr); }
+      .insights .participation { grid-column: auto; }
+      .widget { min-height: 240px; }
+      .benefits { grid-template-columns: 1fr 1fr; }
+      .benefits a { justify-content: start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+<a class="skip" href="#main">رفتن به محتوای اصلی</a>
+
+<!-- آیکون‌های داخلی؛ نیازی به CDN نیست. -->
+<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v11h5v-6h4v6h5V10"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l2 13H3L5 8Z M8 10V6a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 21v-2a7 7 0 0 1 14 0v2zM16 4a3 3 0 0 1 0 6m2 3a6 6 0 0 1 4 6v2h-3"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7 4.8l9 5v4"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5v2a3 3 0 0 1-5 2 3 3 0 0 1-4 0 3 3 0 0 1-4 0 3 3 0 0 1-5-2zM4 13v8h16v-8M9 21v-5h6v5M3 9h18"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11a9 9 0 0 1-13 8l-5 2 1-5a9 9 0 1 1 17-5Z"/><path d="M8 11h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.7"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 21v-7h4v7zm7 0V9h4v12zm7 0V3h4v18z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 8V6a2 2 0 0 0-2-2l-13 3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h15V8H5m15 4h-6a2 2 0 0 0 0 4h6m-5-2h.1"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path d="M4 13v-2a8 8 0 0 1 16 0v6a4 4 0 0 1-4 4h-3M4 12h3v6H4zm13 0h3v6h-3z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m9 3-1 3-3 1-2 3 2 2-1 3 2 3 3-1 2 4h3l1-3 3-1 3-2-2-3 1-3-2-3-3 1-2-4z"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 4H4v16h6m0-8h11m-4-4 4 4-4 4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2c3 3 6 4 9 5-1 7-4 12-9 15C7 19 4 14 3 7c3-1 6-2 9-5Z"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 5h13v13H2zm13 5h4l3 4v4h-7M1 9h7m-7 4h5"/><circle cx="6" cy="18" r="2" fill="#fcfaf6"/><circle cx="19" cy="18" r="2" fill="#fcfaf6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 0 1 14 0Z"/><circle cx="12" cy="9" r="2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><path d="M3 20q9-3 18 0M7 16a5 5 0 1 1 10 0m-5-14v3M3 7l2 2m16-2-2 2M2 14h3m14 0h3"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M21 12H4m6-6-6 6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="8" cy="8" r="1.3"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21 3 12a5 5 0 0 1 9-4 5 5 0 0 1 9 4z"/></symbol>
+  <symbol id="i-tower" viewBox="0 0 48 68"><path d="M2 63q22-10 44 0M10 58V35h4v21m4-1V19h4v34m4 0V10h4v44m4 1V23h4v34m3 2V40h3m-24-24v-5h4m4-4V3m-3 3h6m5 28h5"/></symbol>
+</svg>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="منوی بازار برج">
+    <a class="brand" href="#home">
+      <div><strong>برج آفتاب</strong><small>Tower Market</small></div>
+      <svg class="icon brand-mark" aria-hidden="true"><use href="#i-tower"/></svg>
+    </a>
+    <nav id="nav" class="nav" aria-label="مسیرهای اصلی"></nav>
+    <nav id="nav-bottom" class="nav nav-bottom" aria-label="تنظیمات حساب"></nav>
+  </aside>
+
+  <main id="main" tabindex="-1">
+    <header class="topbar panel">
+      <div class="welcome">
+        <h1 id="greeting"></h1>
+        <p><svg class="icon sun" aria-hidden="true"><use href="#i-sun"/></svg> برج آفتاب، همیشه کنار هم</p>
+      </div>
+      <div class="quick">
+        <a href="#wallet">
+          <span class="wallet-icon"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg></span>
+          <span><small>کیف پول</small><b id="balance"></b></span>
+        </a>
+        <span class="separator" aria-hidden="true"></span>
+        <a href="#notifications" class="bell" id="quick-bell" aria-label="اعلان‌ها">
+          <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+          <span class="badge" data-unread aria-hidden="true"></span>
+        </a>
+        <span class="separator" aria-hidden="true"></span>
+        <a href="#profile">
+          <span><b id="profile-name"></b><small id="profile-unit"></small></span>
+          <span class="avatar" id="avatar" aria-hidden="true"></span>
+          <svg class="icon profile-chevron" aria-hidden="true"><use href="#i-down"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <section class="hero panel" aria-labelledby="hero-title">
+      <div class="hero-title">
+        <h2 id="hero-title">همه‌چیز در ارتباط با برج شما</h2>
+        <p>از همسایه تا فروشنده، از فروشگاه تا درِ خانه</p>
+      </div>
+
+      <div class="tower" id="tower">
+        <!-- فقط مختصات بخش برج از مرجع ۱۰۲۴×۱۰۲۴ نمایش داده می‌شود. -->
+        <svg class="tower-art" viewBox="244 96 320 244" role="img" aria-label="تصویر برج آفتاب">
+          <defs>
+            <radialGradient id="fade-tower">
+              <stop offset="73%" stop-color="white"/>
+              <stop offset="100%" stop-color="black"/>
+            </radialGradient>
+            <mask id="tower-mask" maskUnits="userSpaceOnUse" x="244" y="96" width="320" height="244">
+              <ellipse cx="404" cy="227" rx="176" ry="158" fill="url(#fade-tower)"/>
+            </mask>
+            <pattern id="windows" width="20" height="19" patternUnits="userSpaceOnUse">
+              <rect x="3" y="3" width="13" height="11" rx="2" fill="#f2d6a8"/>
+            </pattern>
+          </defs>
+          <g class="tower-fallback">
+            <path d="M280 326h255" stroke="#7fa99c" stroke-width="4"/>
+            <path d="m344 139 89-25 45 25v185H344Z" fill="#274756"/>
+            <path d="M344 139h89v185h-89z" fill="#385c64"/>
+            <path d="M355 151h70v160h-70zm89 0h25v160h-25z" fill="url(#windows)"/>
+          </g>
+          <image id="tower-image" x="0" y="0" width="1024" height="1024"
+                 preserveAspectRatio="none" mask="url(#tower-mask)"/>
+        </svg>
+        <a class="address" href="#building">
+          <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
+          برج آفتاب، محله سعادت‌آباد
+        </a>
+      </div>
+
+      <svg class="connectors" viewBox="0 0 520 190" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M80 40c58 0 13 48 73 48M80 140c56 0 17-42 73-42
+                 M440 40c-58 0-13 48-73 48M440 140c-56 0-17-42-73-42"
+              fill="none" stroke="currentColor" stroke-dasharray="2 3" stroke-width="1.5"/>
+        <g fill="var(--paper)" stroke="currentColor" stroke-width="2">
+          <circle cx="80" cy="40" r="3"/><circle cx="80" cy="140" r="3"/>
+          <circle cx="440" cy="40" r="3"/><circle cx="440" cy="140" r="3"/>
+        </g>
+      </svg>
+
+      <a href="#sellers" class="hero-link east first">
+        <span class="hero-token" style="--token:#a47645"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg></span>
+        <span><strong>فروشندگان محلی</strong><small>تأمین محصولات<br>با بهترین قیمت</small></span>
+      </a>
+      <a href="#delivery" class="hero-link east second">
+        <span class="hero-token" style="--token:#167b80"><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg></span>
+        <span><strong>زنجیره تأمین و ارسال</strong><small>ارسال سریع و مطمئن<br>تا درب واحد شما</small></span>
+      </a>
+      <a href="#market" class="hero-link west first">
+        <span class="hero-token" style="--token:#526775"><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg></span>
+        <span><strong>همسایه‌ها</strong><small>خرید و فروش<br>بین ساکنین</small></span>
+      </a>
+      <a href="#pickup" class="hero-link west second">
+        <span class="hero-token" style="--token:#bb644c"><svg class="icon" aria-hidden="true"><use href="#i-shop"/></svg></span>
+        <span><strong>فروشگاه برج</strong><small>تحویل حضوری<br>و نگهداری موقت</small></span>
+      </a>
+    </section>
+
+    <section class="cards" id="cards" aria-label="خدمات بازار برج"></section>
+
+    <section class="insights" aria-label="سفارش‌ها و آمار مشارکت">
+      <article class="widget panel">
+        <div class="widget-title">
+          <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+          <h2>آخرین سفارش‌ها</h2>
+        </div>
+        <div class="order-list" id="recent-orders"></div>
+        <a class="more" href="#orders">مشاهده همه سفارش‌ها <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </article>
+
+      <article class="widget panel">
+        <div class="widget-title">
+          <svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>
+          <h2>پیگیری سفارش</h2>
+        </div>
+        <div class="timeline" id="timeline"></div>
+        <a class="more" id="tracking-link">مشاهده جزئیات سفارش <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </article>
+
+      <article class="widget panel participation">
+        <div>
+          <div class="widget-title">
+            <svg class="icon" aria-hidden="true"><use href="#i-people"/></svg>
+            <h2>مشارکت ساکنین</h2>
+          </div>
+          <p class="widget-subtitle">نرخ مشارکت در امکانات برج</p>
+        </div>
+        <div class="chart-layout">
+          <div class="donut" id="donut" role="img">
+            <div class="donut-center" aria-hidden="true"><strong id="rate"></strong><span>مشارکت</span></div>
+          </div>
+          <ul class="legend" id="legend"></ul>
+        </div>
+        <a class="more" href="#participation">جزئیات بیشتر <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </article>
+    </section>
+
+    <footer class="benefits panel" id="benefits" aria-label="مزایای بازار برج"></footer>
+  </main>
+</div>
+
+<dialog id="detail" aria-labelledby="detail-title">
+  <header class="dialog-head">
+    <h2 id="detail-title"></h2>
+    <button type="button" class="btn" id="close-detail" autofocus>بستن</button>
+  </header>
+  <div id="detail-body" class="dialog-body"></div>
+</dialog>
+
+<script>
+  // لایه داده نمایشی. برای نسخه عملیاتی، این داده‌ها را از API بگیرید.
+  const data = {
+    user: { firstName: "امیر", name: "امیر رضایی", unit: 123, initials: "ار" },
+    wallet: {
+      balanceToman: 2450000,
+      entries: [
+        { label: "افزایش موجودی نمایشی", amount: 3000000 },
+        { label: "خرید از بازار برج", amount: -550000 }
+      ]
+    },
+    participation: [
+      { label: "مشارکت‌کننده", count: 126, color: "#187e82" },
+      { label: "غیرفعال", count: 42, color: "#fc7864" },
+      { label: "دعوت نشده", count: 6, color: "#bac4c6" }
+    ],
+    notifications: [
+      { title: "سفارش شما آماده تحویل است.", target: "order/1048", unread: true },
+      { title: "نظرسنجی ساعات تحویل شروع شد.", target: "surveys", unread: true },
+      { title: "کارزار خرید گروهی جدید منتشر شد.", target: "campaigns", unread: true }
+    ],
+    orders: [
+      { id: 1048, name: "روغن زیتون فرابکر ۱ لیتری", seller: "فروشگاه سلام‌کالا", image: "🫒",
+        status: "ready", date: "۱۴۰۳/۰۳/۲۲", amount: 420000, method: "دریافت اختیاری از فروشگاه برج" },
+      { id: 1047, name: "برنج هاشمی درجه یک ۵ کیلویی", seller: "فروشگاه برنج ایرانی", image: "🍚",
+        status: "preparing", date: "۱۴۰۳/۰۳/۲۱", amount: 680000, method: "تحویل مستقیم" },
+      { id: 1046, name: "مایع دستشویی ۴ لیتری", seller: "بازار برج · واحد ۸۷", image: "🧴",
+        status: "delivered", date: "۱۴۰۳/۰۳/۲۰", amount: 175000, method: "تحویل مستقیم" }
+    ],
+    tracking: {
+      orderId: 1048,
+      steps: [
+        ["ثبت سفارش", "سفارش شما با موفقیت ثبت شد", "۱۴۰۳/۰۳/۲۱", "۱۰:۴۵", "done"],
+        ["در حال آماده‌سازی", "فروشنده سفارش را آماده کرد", "۱۴۰۳/۰۳/۲۱", "۱۶:۱۰", "done"],
+        ["تحویل به فروشگاه برج", "بسته در فروشگاه ثبت شد", "۱۴۰۳/۰۳/۲۲", "۰۹:۳۰", "current"],
+        ["آماده جهت تحویل", "بسته اکنون قابل دریافت است", "", "", "done"],
+        ["تحویل به شما", "در انتظار دریافت توسط خریدار", "", "", "pending"]
+      ]
+    },
+    catalog: [
+      { id: "olive", name: "روغن زیتون فرابکر ۱ لیتری", seller: "فروشگاه سلام‌کالا",
+        price: 420000, stock: 8, pickup: true },
+      { id: "rice", name: "برنج هاشمی ۵ کیلویی", seller: "فروشگاه برنج ایرانی",
+        price: 680000, stock: 14, pickup: false },
+      { id: "tea", name: "چای سیاه بسته‌بندی‌شده", seller: "فروشنده محلی آفتاب",
+        price: 210000, stock: 6, pickup: true }
+    ],
+    campaign: { title: "خرید تجمیعی برنج هاشمی", committed: 28, minimum: 40, price: 615000 },
+    survey: {
+      id: "pickup-hours-v1",
+      question: "کدام بازه برای دریافت سفارش از فروشگاه برج مناسب‌تر است؟",
+      options: ["۱۲ تا ۱۵", "۱۵ تا ۱۸", "۱۸ تا ۲۱"],
+      sampleAnswers: 37
+    },
+    sellerReport: { completed: 25, onTime: 23, period: "۳۰ روز اخیر" },
+    fund: { revenue: 9500000, expenses: 7100000, period: "خرداد ۱۴۰۳" }
+  };
+
+  const fa = new Intl.NumberFormat("fa-IR");
+  const n = value => fa.format(value);
+  const money = value => `${n(value)} تومان`;
+  const $ = selector => document.querySelector(selector);
+  const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const statusLabels = { ready: "آماده تحویل", preparing: "در حال آماده‌سازی", delivered: "تحویل داده شد" };
+
+  // رشته‌های داده قبل از درج در HTML به متن امن تبدیل می‌شوند.
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  const storage = {
+    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch {} }
+  };
+
+  const nav = [
+    ["home", "خانه", "home"], ["market", "بازار برج", "bag"],
+    ["campaigns", "کمپین‌های گروهی", "people"], ["orders", "سفارش‌های من", "box"],
+    ["pickup", "تحویل از فروشگاه", "shop"], ["surveys", "نظرسنجی و رأی‌گیری", "chat"],
+    ["reports", "گزارش‌های فروشندگان", "chart"], ["fund", "صندوق و شفافیت", "wallet"],
+    "divider", ["notifications", "اعلان‌ها", "bell"], ["messages", "پیام‌ها", "mail"],
+    ["help", "راهنما و پشتیبانی", "help"]
+  ];
+
+  function navLink([id, label, symbol]) {
+    const labelHtml = `<span>${label}</span>`;
+    const iconHtml = `<span class="nav-icon">${icon(symbol)}${
+      id === "notifications" ? '<span class="badge" data-unread aria-hidden="true"></span>' : ""
+    }</span>`;
+    return `<a href="#${id}" data-nav="${id}">
+      ${id === "home" ? iconHtml + labelHtml : labelHtml + iconHtml}</a>`;
+  }
+  $("#nav").innerHTML = nav.map(item => item === "divider" ? "<hr>" : navLink(item)).join("");
+  $("#nav-bottom").innerHTML = [
+    ["settings", "تنظیمات", "settings"], ["exit", "خروج", "exit"]
+  ].map(navLink).join("");
+
+  const cards = [
+    ["pickup", "تحویل از فروشگاه", "سفارش‌های شما در فروشگاه آماده تحویل است", "shop", "#fae0d6", "#a8543b", "مشاهده و دریافت"],
+    ["orders", "سفارش‌های من", "پیگیری وضعیت سفارش‌ها و تاریخچه خرید", "box", "#f7eddb", "#966633", "مشاهده سفارش‌ها"],
+    ["campaigns", "کمپین‌های گروهی", "خرید گروهی، تخفیف بیشتر و قدرت خرید جمعی", "people", "#e6f1e3", "#12746e", "مشاهده کمپین‌ها"],
+    ["market", "بازار برج", "خرید و فروش کالا و خدمات بین ساکنین برج", "bag", "#deefe6", "#103e56", "مشاهده بازار"],
+    ["privacy", "امنیت و حریم خصوصی", "", "shield", "#faf5eb", "#272d2c", "اطلاعات بیشتر"],
+    ["fund", "صندوق و شفافیت", "گزارش هزینه‌ها و موجودی صندوق ساختمان", "wallet", "#deefe8", "#16727a", "مشاهده جزئیات"],
+    ["reports", "گزارش‌های فروشندگان", "عملکرد فروشندگان؛ شفاف و قابل پیگیری", "chart", "#deedf6", "#175c96", "مشاهده گزارش‌ها"],
+    ["surveys", "نظرسنجی و رأی‌گیری", "نظر شما برای تصمیم‌های بهتر برج مهم است", "chat", "#efe6f4", "#663b91", "مشاهده نظرسنجی"]
+  ];
+
+  $("#cards").innerHTML = cards.map(([id, title, description, symbol, tint, accent, link]) => `
+    <a class="card panel ${id === "privacy" ? "privacy" : ""}" href="#${id}">
+      <div class="card-head">
+        <span class="card-icon" style="--tint:${tint};--accent:${accent}">${icon(symbol)}</span>
+        <div><h3>${title}</h3>
+          ${description ? `<p>${description}</p>` : `<ul>
+            <li>${icon("check")} حداقل دسترسی به اطلاعات</li>
+            <li>${icon("check")} کنترل پرداخت و تحویل</li>
+            <li>${icon("check")} بازار ویژه اعضای برج</li>
+          </ul>`}
+        </div>
+      </div>
+      <span class="more">${link} ${icon("arrow")}</span>
+    </a>`).join("");
+
+  $("#benefits").innerHTML = [
+    ["sellers", "heart", "حمایت از فروشندگان محلی", "تقویت اقتصاد محله"],
+    ["market", "tag", "قیمت منصفانه", "قیمت روشن پیش از خرید"],
+    ["delivery", "truck", "تحویل سریع و مطمئن", "مسیر تحویل به انتخاب شما"],
+    ["quality", "shield", "کیفیت قابل پیگیری", "شرایط عرضه و مسیر رسیدگی"]
+  ].map(([target, symbol, title, text]) =>
+    `<a href="#${target}">${icon(symbol)}<span><b>${title}</b><small>${text}</small></span></a>`
+  ).join("");
+
+  function renderDashboard() {
+    $("#greeting").textContent = `سلام ${data.user.firstName} جان، خوش آمدی!`;
+    $("#profile-name").textContent = data.user.name;
+    $("#profile-unit").textContent = `واحد ${n(data.user.unit)}`;
+    $("#avatar").textContent = data.user.initials;
+    $("#balance").textContent = money(data.wallet.balanceToman);
+
+    const unread = data.notifications.filter(item => item.unread).length;
+    document.querySelectorAll("[data-unread]").forEach(badge => {
+      badge.textContent = n(unread);
+      badge.style.display = unread ? "" : "none";
+    });
+    $("#quick-bell").setAttribute("aria-label", `اعلان‌ها؛ ${n(unread)} خوانده‌نشده`);
+
+    $("#recent-orders").innerHTML = data.orders.slice(0, 3).map(o => `
+      <a class="order" href="#order/${o.id}">
+        <span class="product-pic" aria-hidden="true">${esc(o.image)}</span>
+        <span><b class="order-name">${esc(o.name)}</b><small>${esc(o.seller)}</small></span>
+        <span class="order-meta">
+          <span class="status ${o.status}">${statusLabels[o.status]}</span>
+          <small>${esc(o.date)}</small>
+        </span>
+      </a>`).join("");
+
+    $("#timeline").innerHTML = data.tracking.steps.map(([title, detail, date, time, state]) => `
+      <div class="step ${state === "current" ? "current" : ""}">
+        <span class="step-dot ${state}" aria-hidden="true">${state === "done" ? icon("check") : ""}</span>
+        <span><strong>${esc(title)}</strong><small>${esc(detail)}</small></span>
+        <time>${date ? `${esc(date)}<br>${esc(time)}` : "—"}</time>
+      </div>`).join("");
+    $("#tracking-link").href = `#order/${data.tracking.orderId}`;
+
+    const total = data.participation.reduce((sum, row) => sum + row.count, 0);
+    const rate = total ? Math.round(data.participation[0].count * 100 / total) : 0;
+    let start = 0;
+    const segments = data.participation.map(row => {
+      const end = start + (total ? row.count * 100 / total : 0);
+      const segment = `${row.color} ${start}% ${end}%`;
+      start = end;
+      return segment;
+    });
+    $("#donut").style.background = total ? `conic-gradient(${segments.join(",")})` : "#dfe6e3";
+    $("#donut").setAttribute("aria-label", `${n(rate)} درصد مشارکت؛ ${n(total)} واحد در مجموع`);
+    $("#rate").textContent = `${n(rate)}٪`;
+    $("#legend").innerHTML = data.participation.map(row =>
+      `<li><i style="--dot:${row.color}" aria-hidden="true"></i>
+      <span>${esc(row.label)}<small>${n(row.count)} واحد</small></span></li>`
+    ).join("");
+  }
+  renderDashboard();
+
+  // در صورت تغییر قاب یا نسبت تصویر مرجع، viewBox تصویر برج را تنظیم کنید.
+  function loadTowerImage(sources) {
+    const src = sources.shift();
+    if (!src) return;
+    const probe = new Image();
+    probe.onload = () => {
+      $("#tower-image").setAttribute("href", src);
+      $("#tower").classList.add("has-image");
+    };
+    probe.onerror = () => loadTowerImage(sources);
+    probe.src = src;
+  }
+  loadTowerImage(["./imageborj.png", "./imageborj.jpg", "./imageborj.webp", "./imageborj.jpeg", "./imageborj"]);
+
+  // جزئیات هر بخش یک مسیر مستقل دارد؛ مانند #order/1048 و #surveys.
+  const row = (title, detail, href = "") => href
+    ? `<a class="dialog-row" href="${esc(href)}"><strong>${esc(title)}</strong><small>${esc(detail)}</small></a>`
+    : `<div class="dialog-row"><strong>${esc(title)}</strong><small>${esc(detail)}</small></div>`;
+
+  function cardForOrder(o) {
+    return row(o.name, `${statusLabels[o.status]} · ${o.method}`, `#order/${o.id}`);
+  }
+
+  function surveyContent() {
+    const key = `towermarket:${data.survey.id}`;
+    const saved = storage.get(key);
+    const vote = saved === null ? NaN : Number(saved);
+    const voted = Number.isInteger(vote) && vote >= 0 && vote < data.survey.options.length;
+    return `<p>${esc(data.survey.question)}</p>
+      <p><small>نظرسنجی مشورتی · ${n(data.survey.sampleAnswers + Number(voted))} پاسخ نمایشی.
+      توزیع گزینه‌ها پس از پایان نظرسنجی نمایش داده می‌شود.</small></p>
+      ${voted ? row("پاسخ شما ثبت شده است", data.survey.options[vote]) :
+        `<form id="poll-form">
+          <fieldset class="poll-options">
+            <legend>یک بازه را انتخاب کنید:</legend>
+            ${data.survey.options.map((option, i) =>
+              `<label><input type="radio" name="vote" value="${i}" required> ${esc(option)}</label>`
+            ).join("")}
+          </fieldset>
+          <button class="btn primary" type="submit">ثبت پاسخ آزمایشی</button>
+          <p id="poll-feedback" role="status"></p>
+        </form>`}`;
+  }
+
+  const pages = {
+    market: () => ["بازار برج", data.catalog.map(p =>
+      row(p.name, `${p.seller} · ${money(p.price)} · موجودی ${n(p.stock)} عدد`, `#product/${p.id}`)
+    ).join("")],
+    pickup: () => ["تحویل از فروشگاه برج",
+      `<p>دریافت از فروشگاه اختیاری است. برای عرضه‌های واجد شرایط، مسیر تحویل مستقیم نیز قابل انتخاب است.</p>
+      ${data.orders.filter(o => o.status === "ready" && o.method.includes("فروشگاه")).map(cardForOrder).join("") ||
+        row("سفارشی آماده نیست", "سفارش‌های آماده در این بخش نمایش داده می‌شوند.")}`],
+    orders: () => ["سفارش‌های من", data.orders.map(cardForOrder).join("")],
+    campaigns: () => {
+      const c = data.campaign;
+      return ["خرید تجمیعی", row(c.title, `${n(c.committed)} از ${n(c.minimum)} بسته تا حد نصاب · ${money(c.price)} برای هر بسته`)
+        + `<progress max="${c.minimum}" value="${c.committed}" aria-label="پیشرفت خرید تجمیعی"></progress>
+           <p>ثبت خرید واقعی در نسخه نمایشی فعال نیست.</p>`];
+    },
+    surveys: () => ["نظرسنجی و رأی‌گیری", surveyContent()],
+    participation: () => ["گزارش مشارکت ساکنین", data.participation.map(
+      p => row(p.label, `${n(p.count)} واحد`)
+    ).join("") + `<p>گزارش تجمیعی است و هویت ساکنان را نشان نمی‌دهد.</p>`],
+    wallet: () => ["کیف پول", row("موجودی نمایشی", money(data.wallet.balanceToman))
+      + data.wallet.entries.map(e => row(e.label, money(e.amount))).join("")],
+    fund: () => {
+      const f = data.fund;
+      return ["صندوق و شفافیت", row("دوره گزارش", f.period)
+        + row("درآمد صندوق", money(f.revenue)) + row("هزینه‌های ثبت‌شده", money(f.expenses))
+        + row("مانده این دوره", money(f.revenue - f.expenses))];
+    },
+    reports: () => {
+      const r = data.sellerReport;
+      const percent = r.completed ? Math.round(r.onTime * 100 / r.completed) : 0;
+      return ["گزارش عملکرد فروشنده", row("دوره ارزیابی", r.period)
+        + row("سفارش تکمیل‌شده", n(r.completed))
+        + row("تحویل به‌موقع", `${n(r.onTime)} سفارش · ${n(percent)}٪`)
+        + `<p>گزارش مربوط به عملکرد فروشندگی است و به حقوق سکونت یا وزن رأی فرد ارتباطی ندارد.</p>`];
+    },
+    sellers: () => ["فروشندگان محلی", [...new Set(data.catalog.map(p => p.seller))]
+      .map(seller => row(seller, "مشاهده عرضه‌ها در بازار برج", "#market")).join("")],
+    notifications: () => ["اعلان‌ها", data.notifications.map(a => row(
+      a.title, a.unread ? "خوانده‌نشده" : "خوانده‌شده", `#${a.target}`
+    )).join("") + `<button type="button" class="btn" id="mark-read">علامت‌زدن همه به‌عنوان خوانده‌شده</button>`],
+    messages: () => ["پیام‌ها", row("پیام جدیدی ندارید", "برای پیگیری سفارش، از جزئیات همان سفارش استفاده کنید.", "#orders")],
+    profile: () => ["پروفایل ساکن", row(data.user.name, `عضو بازار برج آفتاب · واحد ${n(data.user.unit)}`)],
+    building: () => ["برج آفتاب", row("نشانی نمونه", "محله سعادت‌آباد") + row("تحویل حضوری", "مشاهده سفارش‌های آماده دریافت", "#pickup")],
+    delivery: () => ["زنجیره تأمین و تحویل", row("تحویل مستقیم", "در صورت فعال بودن برای عرضه، مستقیماً از فروشنده دریافت کنید.")
+      + row("دریافت از فروشگاه برج", "گزینه اختیاری مطابق شرایط همان سفارش", "#pickup")],
+    privacy: () => ["امنیت و حریم خصوصی",
+      `<p>در نسخه عملیاتی، دسترسی به داده با نقش و عضویت کنترل می‌شود. این فایل به سرور یا حساب واقعی وصل نیست؛ اطلاعات شخصی واقعی را در آن وارد نکنید.</p>`],
+    quality: () => ["کیفیت و رسیدگی",
+      `<p>کد دریافت، تحویل بسته را ثبت می‌کند و جایگزین بررسی کیفیت نیست. برای کسری یا عدم تطابق از مسیر پیگیری سفارش استفاده کنید.</p>`
+      + row("پیگیری سفارش", "سفارش موردنظر را انتخاب کنید.", "#orders")],
+    help: () => ["راهنما و پشتیبانی", row("پیگیری یا مغایرت سفارش", "سفارش مربوط را انتخاب کنید.", "#orders")
+      + row("شرایط دریافت حضوری", "فروشگاه برج گزینه‌ای اختیاری است.", "#pickup")],
+    settings: () => ["تنظیمات", row("زبان و نمایش", "فارسی · راست‌چین") + row("حساب نمونه", "این نسخه به سرویس احراز هویت متصل نیست.")],
+    exit: () => ["خروج از حساب", `<p>این پیش‌نمایش نشست واقعی ندارد.</p><a href="#home" class="btn">بازگشت به داشبورد</a>`]
+  };
+
+  const dialog = $("#detail");
+
+  function goHome() {
+    history.replaceState(null, "", location.pathname + location.search + "#home");
+    renderRoute();
+  }
+
+  function renderRoute() {
+    const hash = location.hash.slice(1) || "home";
+    if (hash === "main") {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    const [section, id] = hash.split("/");
+    document.querySelectorAll("[data-nav]").forEach(a => {
+      const key = section === "order" ? "orders" : section === "product" ? "market" : section;
+      if (a.dataset.nav === key) a.setAttribute("aria-current", key === "home" ? "page" : "location");
+      else a.removeAttribute("aria-current");
+    });
+
+    if (section === "home") {
+      if (dialog.open) dialog.close();
+      return;
+    }
+
+    let title, body;
+    if (section === "order") {
+      const order = data.orders.find(o => String(o.id) === id);
+      if (order) {
+        title = `سفارش شماره ${n(order.id)}`;
+        body = row(order.name, `${order.seller} · ${money(order.amount)}`)
+          + row(statusLabels[order.status], `${order.method} · ${order.date}`)
+          + (order.status === "ready" ? `<p>پس از دریافت بسته، آن را بررسی کنید. ثبت تحویل مانع گزارش کسری یا عیب نیست.</p>` : "")
+          + `<a class="btn" href="#orders">همه سفارش‌ها</a>`;
+      }
+    } else if (section === "product") {
+      const p = data.catalog.find(product => product.id === id);
+      if (p) {
+        title = p.name;
+        body = row(p.seller, `${money(p.price)} · موجودی ${n(p.stock)} عدد`)
+          + row("روش تحویل", p.pickup ? "مستقیم یا دریافت اختیاری از فروشگاه برج" : "تحویل مستقیم")
+          + `<p>خرید و پرداخت واقعی در این پیش‌نمایش غیرفعال است.</p>`;
+      }
+    } else if (Object.hasOwn(pages, section)) {
+      [title, body] = pages[section]();
+    }
+
+    $("#detail-title").textContent = title || "بخش پیدا نشد";
+    $("#detail-body").innerHTML = body || `<a href="#home" class="btn">بازگشت به خانه</a>`;
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+
+    $("#mark-read")?.addEventListener("click", () => {
+      data.notifications.forEach(a => { a.unread = false; });
+      renderDashboard();
+      renderRoute();
+    });
+
+    $("#poll-form")?.addEventListener("submit", event => {
+      event.preventDefault();
+      const value = Number(new FormData(event.currentTarget).get("vote"));
+      if (!Number.isInteger(value) || value < 0 || value >= data.survey.options.length) return;
+      const key = `towermarket:${data.survey.id}`;
+      storage.set(key, String(value));
+      if (storage.get(key) === String(value)) renderRoute();
+      else $("#poll-feedback").textContent = "ذخیره پاسخ در این مرورگر در دسترس نیست.";
+    });
+  }
+
+  $("#close-detail").addEventListener("click", goHome);
+  dialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    goHome();
+  });
+  window.addEventListener("hashchange", renderRoute);
+  renderRoute();
+</script>
+</body>
+</html>
