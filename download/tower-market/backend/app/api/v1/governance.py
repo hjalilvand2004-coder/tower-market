@@ -8,7 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.serializers import iso
 from app.core.db import get_db
-from app.core.deps import CurrentUser, require_active_member, require_market_admin
+from app.core.deps import (CurrentUser, require_active_member, require_market_admin,
+                           require_seller)
 from app.core.errors import Conflict, NotFound, PermissionDenied, ValidationError
 from app.core.security import now_utc
 from app.models import (
@@ -464,3 +465,306 @@ def revoke_my_sessions(db: Session = Depends(get_db), user: CurrentUser = None):
     governance_service.revoke_all_sessions(db, user)
     db.commit()
     return {"ok": True}
+
+
+# ── داوری و پذیرش عرضه (v1.16) ──
+
+from app.models import (AssignmentStatus, MarketRole, OfferCaseStatus, OfferReviewAppeal,
+                        OfferReviewAssignment, OfferReviewCase, PanelDecisionMode,
+                        PanelMemberRole, PanelTermStatus, ReviewPanel, ReviewPanelMember,
+                        ReviewPanelTerm, ReviewRubricVersion)
+from app.models.catalog import Product
+from app.models.market import Category
+from app.models.seller import SellerProfile
+from app.services import review_service
+
+
+class PanelIn(BaseModel):
+    title: str
+    scope_category_ids: list[int] = []
+    decision_mode: str = PanelDecisionMode.panel_sufficient
+    quorum_min_votes: int = Field(default=2, ge=1)
+    response_deadline_hours: int = Field(default=96, ge=1)
+    max_concurrent_cases: int = Field(default=10, ge=1)
+    required_specialist_criteria: list[str] = []
+
+
+@router.post("/markets/{market_id}/admin/review-panels")
+def create_review_panel(market_id: int, payload: PanelIn, db: Session = Depends(get_db),
+                        user: CurrentUser = None, _ra=Depends(require_market_admin)):
+    if payload.decision_mode not in (PanelDecisionMode.panel_sufficient, PanelDecisionMode.manager_final):
+        raise ValidationError("روش تصمیم نامعتبر است")
+    for cid in payload.scope_category_ids:
+        cat = db.get(Category, cid)
+        if cat is None or cat.market_id != market_id:
+            raise ValidationError("دستهٔ دامنه به این برج تعلق ندارد")
+    panel = ReviewPanel(market_id=market_id, title=payload.title,
+                        scope_category_ids=payload.scope_category_ids,
+                        decision_mode=payload.decision_mode,
+                        quorum_min_votes=payload.quorum_min_votes,
+                        response_deadline_hours=payload.response_deadline_hours,
+                        max_concurrent_cases=payload.max_concurrent_cases,
+                        required_specialist_criteria=payload.required_specialist_criteria,
+                        created_by_id=user.id)
+    db.add(panel)
+    db.flush()
+    # نسخهٔ پیش‌فرض فرم معیارها برای برج ساخته می‌شود (نسخه‌دار و قابل بازسازی)
+    review_service.ensure_rubric(db, market_id, admin_id=user.id)
+    audit_service.log_action(db, action="review.panel.create", market_id=market_id, actor=user,
+                             entity_type="review_panel", entity_id=panel.id,
+                             after={"decision_mode": panel.decision_mode,
+                                    "scope": payload.scope_category_ids})
+    db.commit()
+    return {"id": panel.id, "rubric_version_id": review_service.ensure_rubric(db, market_id).id}
+
+
+class TermIn(BaseModel):
+    days: int = Field(default=90, ge=1)
+    note: str | None = None
+
+
+@router.post("/markets/{market_id}/admin/review-panels/{panel_id}/terms")
+def add_panel_term(market_id: int, panel_id: int, payload: TermIn,
+                   db: Session = Depends(get_db), user: CurrentUser = None,
+                   _ra=Depends(require_market_admin)):
+    from datetime import timedelta
+    panel = db.get(ReviewPanel, panel_id)
+    if panel is None or panel.market_id != market_id:
+        raise NotFound("هیئت داوری یافت نشد")
+    for t in db.query(ReviewPanelTerm).filter(
+            ReviewPanelTerm.panel_id == panel.id,
+            ReviewPanelTerm.status == PanelTermStatus.active).all():
+        t.status = PanelTermStatus.ended
+        t.ends_at = now_utc()
+    term = ReviewPanelTerm(panel_id=panel.id, starts_at=now_utc(),
+                           ends_at=now_utc() + timedelta(days=payload.days), note=payload.note)
+    db.add(term)
+    db.flush()
+    audit_service.log_action(db, action="review.panel.term", market_id=market_id, actor=user,
+                             entity_type="review_panel_term", entity_id=term.id,
+                             after={"days": payload.days})
+    db.commit()
+    return {"id": term.id, "ends_at": iso(term.ends_at)}
+
+
+class MemberIn(BaseModel):
+    user_id: int
+    member_role: str
+
+
+@router.post("/markets/{market_id}/admin/review-panels/{panel_id}/members")
+def add_panel_member(market_id: int, panel_id: int, payload: MemberIn,
+                     db: Session = Depends(get_db), user: CurrentUser = None,
+                     _ra=Depends(require_market_admin)):
+    panel = db.get(ReviewPanel, panel_id)
+    if panel is None or panel.market_id != market_id:
+        raise NotFound("هیئت داوری یافت نشد")
+    if payload.member_role not in [r.value for r in PanelMemberRole]:
+        raise ValidationError("نقش عضو نامعتبر است")
+    member_user = db.get(User, payload.user_id)
+    if member_user is None:
+        raise NotFound("کاربر یافت نشد")
+    member = db.query(ReviewPanelMember).filter(
+        ReviewPanelMember.panel_id == panel.id,
+        ReviewPanelMember.user_id == payload.user_id,
+        ReviewPanelMember.member_role == payload.member_role).first()
+    if member is not None:
+        member.is_active = True
+    else:
+        member = ReviewPanelMember(panel_id=panel.id, user_id=payload.user_id,
+                                   member_role=payload.member_role, granted_by_id=user.id)
+        db.add(member)
+    db.flush()
+    audit_service.log_action(db, action="review.panel.member", market_id=market_id, actor=user,
+                             entity_type="review_panel_member", entity_id=member.id,
+                             after={"user_id": payload.user_id, "role": payload.member_role})
+    db.commit()
+    return {"id": member.id}
+
+
+@router.get("/markets/{market_id}/admin/offer-review-cases")
+def list_review_cases(market_id: int, db: Session = Depends(get_db), user: CurrentUser = None,
+                      _ra=Depends(require_market_admin), status: str | None = None):
+    """صف پرونده‌ها — نصاب، مهلت و جمع‌بندی؛ نه دسترسی نامحدود به تمام مدارک."""
+    q = db.query(OfferReviewCase).filter(OfferReviewCase.market_id == market_id)
+    if status:
+        q = q.filter(OfferReviewCase.status == status)
+    rows = q.order_by(OfferReviewCase.id.desc()).limit(100).all()
+    out = []
+    for c in rows:
+        panel = db.get(ReviewPanel, c.panel_id) if c.panel_id else None
+        n_assigned = db.query(OfferReviewAssignment).filter(
+            OfferReviewAssignment.case_id == c.id).count()
+        n_valid = len(review_service._valid_votes(db, c))
+        out.append({"id": c.id, "offer_id": c.offer_id, "status": c.status, "path": c.path,
+                    "panel_title": panel.title if panel else None,
+                    "decision_mode": panel.decision_mode if panel else None,
+                    "quorum_min_votes": panel.quorum_min_votes if panel else None,
+                    "valid_votes": n_valid, "assignments": n_assigned,
+                    "deadline": iso(c.deadline), "summary": c.summary,
+                    "manager_approval": c.manager_approval})
+    return {"items": out}
+
+
+def _case_for(db: Session, case_id: int) -> OfferReviewCase:
+    c = db.get(OfferReviewCase, case_id)
+    if c is None:
+        raise NotFound("پروندهٔ بررسی یافت نشد")
+    return c
+
+
+def _case_access(db: Session, case: OfferReviewCase, user: CurrentUser) -> str:
+    """نقش کاربر نسبت به پرونده — داور فقط پروندهٔ تخصیص‌یافته را می‌بیند."""
+    offer = db.get(Offer, case.offer_id)
+    if user.is_super_admin:
+        return "admin"
+    ra = db.query(RoleAssignment).filter(
+        RoleAssignment.market_id == case.market_id, RoleAssignment.user_id == user.id,
+        RoleAssignment.role == MarketRole.market_admin,
+        RoleAssignment.is_active == True,  # noqa: E712
+    ).first()
+    if ra is not None:
+        return "admin"
+    if db.query(OfferReviewAssignment).filter(
+            OfferReviewAssignment.case_id == case.id,
+            OfferReviewAssignment.user_id == user.id).first() is not None:
+        return "reviewer"
+    sp = db.get(SellerProfile, offer.seller_profile_id)
+    if sp is not None and sp.user_id == user.id:
+        return "seller"
+    raise PermissionDenied("به این پرونده دسترسی ندارید")
+
+
+@router.get("/governance/offer-review-cases/{case_id}")
+def get_review_case(case_id: int, db: Session = Depends(get_db), user: CurrentUser = None):
+    """دادهٔ لازم برای وظیفهٔ همان فرد — بدون کیف پول، تاریخچهٔ خرید یا مدارک سایر ساکنان."""
+    case = _case_for(db, case_id)
+    access = _case_access(db, case, user)
+    if access == "seller":
+        offer = db.get(Offer, case.offer_id)
+        return review_service.seller_status_view(db, offer)
+    return review_service.case_view(db, case)
+
+
+class AssignIn(BaseModel):
+    user_id: int
+    member_role: str
+
+
+@router.post("/markets/{market_id}/admin/offer-review-cases/{case_id}/assignments")
+def assign_reviewer(market_id: int, case_id: int, payload: AssignIn,
+                    db: Session = Depends(get_db), user: CurrentUser = None,
+                    _ra=Depends(require_market_admin)):
+    case = _case_for(db, case_id)
+    if case.market_id != market_id:
+        raise NotFound("پرونده به این برج تعلق ندارد")
+    assignee = db.get(User, payload.user_id)
+    if assignee is None:
+        raise NotFound("کاربر یافت نشد")
+    a = review_service.assign_reviewer(db, case, assignee, payload.member_role, user)
+    db.commit()
+    return {"assignment_id": a.id, "case_status": case.status}
+
+
+class ConflictIn(BaseModel):
+    note: str
+
+
+@router.post("/governance/offer-review-cases/{case_id}/conflict")
+def declare_conflict(case_id: int, payload: ConflictIn, db: Session = Depends(get_db),
+                     user: CurrentUser = None):
+    """اظهار تعارض پیش از دسترسی عمیق — کناره‌گیری و تخصیص جایگزین."""
+    case = _case_for(db, case_id)
+    a = review_service.declare_conflict(db, case, user, payload.note)
+    db.commit()
+    return {"assignment_id": a.id, "status": a.status}
+
+
+class VoteIn(BaseModel):
+    vote: str
+    criteria_results: dict | None = None
+    comment: str | None = None
+
+
+@router.post("/governance/offer-review-cases/{case_id}/votes")
+def cast_review_vote(case_id: int, payload: VoteIn, db: Session = Depends(get_db),
+                     user: CurrentUser = None):
+    """ثبت رأی مستقل — نصاب، تعارض منافع و مهلت سمت سرور کنترل می‌شود."""
+    case = _case_for(db, case_id)
+    v = review_service.cast_vote(db, case, user, payload.vote,
+                                 criteria_results=payload.criteria_results,
+                                 comment=payload.comment)
+    db.commit()
+    return {"vote_id": v.id, "case_status": case.status}
+
+
+class DecisionIn(BaseModel):
+    outcome: str
+    rationale: str | None = None
+
+
+@router.post("/governance/offer-review-cases/{case_id}/decision")
+def decide_review(case_id: int, payload: DecisionIn, db: Session = Depends(get_db),
+                  user: CurrentUser = None):
+    """جمع‌بندی — معیار الزامی ایمنی با قیمت خوب یا تأیید مدیر جبران نمی‌شود."""
+    case = _case_for(db, case_id)
+    d = review_service.decide(db, case, user, payload.outcome, rationale=payload.rationale)
+    db.commit()
+    return {"decision_id": d.id, "outcome": d.outcome, "case_status": case.status,
+            "quorum_valid": d.quorum_valid}
+
+
+class ManagerApprovalIn(BaseModel):
+    approve: bool
+    note: str | None = None
+
+
+@router.post("/markets/{market_id}/admin/offer-review-cases/{case_id}/manager-approval")
+def manager_approval(market_id: int, case_id: int, payload: ManagerApprovalIn,
+                     db: Session = Depends(get_db), user: CurrentUser = None,
+                     _ra=Depends(require_market_admin)):
+    case = _case_for(db, case_id)
+    if case.market_id != market_id:
+        raise NotFound("پرونده به این برج تعلق ندارد")
+    review_service.manager_approval(db, case, user, payload.approve, note=payload.note)
+    db.commit()
+    return {"case_status": case.status, "manager_approval": case.manager_approval}
+
+
+class AppealIn(BaseModel):
+    reason: str
+
+
+class AppealResolveIn(BaseModel):
+    resolution: str
+    overturn: bool = False
+
+
+@router.post("/markets/{market_id}/admin/offer-review-appeals/{appeal_id}/resolve")
+def resolve_appeal(market_id: int, appeal_id: int, payload: AppealResolveIn,
+                   db: Session = Depends(get_db), user: CurrentUser = None):
+    """بازبینی مستقل — بازبین مستقل هیئت یا مدیر؛ تصمیم‌گیرندهٔ اصلی همین مسیر را ندارد."""
+    ap = db.get(OfferReviewAppeal, appeal_id)
+    if ap is None:
+        raise NotFound("اعتراض یافت نشد")
+    case = db.get(OfferReviewCase, ap.case_id)
+    if case is None or case.market_id != market_id:
+        raise NotFound("پرونده به این برج تعلق ندارد")
+    if not user.is_super_admin:
+        is_admin = db.query(RoleAssignment).filter(
+            RoleAssignment.market_id == market_id, RoleAssignment.user_id == user.id,
+            RoleAssignment.role == MarketRole.market_admin,
+            RoleAssignment.is_active == True,  # noqa: E712
+        ).first() is not None
+        is_reviewer = db.query(ReviewPanelMember).filter(
+            ReviewPanelMember.panel_id == case.panel_id,
+            ReviewPanelMember.user_id == user.id,
+            ReviewPanelMember.member_role == PanelMemberRole.independent_reviewer,
+            ReviewPanelMember.is_active == True,  # noqa: E712
+        ).first() is not None
+        if not (is_admin or is_reviewer):
+            raise PermissionDenied("بازبینی مستقل با بازبین مستقل هیئت یا مدیر برج است")
+    review_service.resolve_appeal(db, case, ap, user, payload.resolution, payload.overturn)
+    db.commit()
+    return {"appeal_status": ap.status, "case_status": case.status,
+            "overturned": ap.overturned}

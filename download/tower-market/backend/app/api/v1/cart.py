@@ -93,6 +93,9 @@ def checkout(market_id: int, payload: CheckoutIn, request: Request,
              idempotency_key: str | None = Header(default=None)):
     from app.services import membership_service
     market = membership_service.get_market_or_404(db, market_id)
+    # پذیرش خرید جدید با سیاست قابلیت‌ها کنترل می‌شود؛ سفارش‌های قبلی مستقل‌اند (v1.16)
+    from app.services import feature_service
+    feature_service.assert_op_allowed(db, market_id, "retail.accept_new_orders", role="buyer")
 
     def _do() -> dict:
         order = checkout_service.checkout(

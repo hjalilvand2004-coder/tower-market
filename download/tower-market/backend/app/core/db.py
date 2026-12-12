@@ -57,3 +57,12 @@ def init_db() -> None:
     if get_settings().auto_create_tables:
         import app.models  # noqa: F401  (ثبت همهٔ مدل‌ها)
         Base.metadata.create_all(engine)
+        # تعریف قابلیت‌های قابل تنظیم — idempotent (v1.16)
+        from app.core.db import SessionLocal as _SL
+        from app.services import feature_service as _fs
+        _db = _SL()
+        try:
+            _fs.ensure_definitions(_db)
+            _db.commit()
+        finally:
+            _db.close()

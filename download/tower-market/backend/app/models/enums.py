@@ -443,3 +443,126 @@ class FinanceKind(StrEnum):
 class EntryStatus(StrEnum):
     active = "active"
     void = "void"        # ابطال با دلیل و ممیزی
+
+
+# ── کنترل قابلیت‌ها در سطح برج (v1.16) ──
+
+class FeatureStatus(StrEnum):
+    active = "active"                  # فعال
+    pilot_only = "pilot_only"          # فقط پایلوت
+    new_ops_paused = "new_ops_paused"  # توقف عملیات جدید — تعهدات جاری مسیر مستقل دارند
+    disabled = "disabled"              # غیرفعال
+
+
+class RuleScope(StrEnum):
+    market_default = "market_default"  # پیش‌فرض برج
+    role = "role"                      # قاعده نقش
+    category = "category"              # قاعده دستهٔ کالا
+    role_category = "role_category"    # قاعده نقش‌و‌دسته — محدودکننده‌ترین سطح
+
+
+class PolicyStatus(StrEnum):
+    draft = "draft"
+    published = "published"
+    retired = "retired"
+
+
+# ── داوری عرضه (v1.16) ──
+
+class ReviewPath(StrEnum):
+    simple = "simple"          # بررسی ساده — همان تأیید فعلی مدیر
+    specialist = "specialist"  # داوری تخصصی
+    economic = "economic"      # داوری اقتصادی و اجرایی
+    halt = "halt"              # توقف/ارجاع تخصصی — عدم انتشار تا تعیین تکلیف
+
+
+class PanelDecisionMode(StrEnum):
+    panel_sufficient = "panel_sufficient"  # رأی معتبر هیئت برای پذیرش کافی است
+    manager_final = "manager_final"        # پس از توصیهٔ مثبت، تأیید نهایی مدیر غیرذی‌نفع
+
+
+class PanelMemberRole(StrEnum):
+    coordinator = "coordinator"                    # هماهنگ‌کنندهٔ پرونده
+    specialist = "specialist"                      # داور تخصصی
+    economic = "economic"                          # داور اقتصادی
+    executor = "executor"                          # داور اجرایی
+    independent_reviewer = "independent_reviewer"  # بازبین مستقل
+
+
+class PanelTermStatus(StrEnum):
+    active = "active"
+    ended = "ended"
+
+
+class OfferCaseStatus(StrEnum):
+    submitted = "submitted"
+    assigned = "assigned"
+    voting = "voting"
+    decided = "decided"
+    awaiting_manager = "awaiting_manager"  # توصیهٔ مثبت هیئت — منتظر تأیید نهایی مدیر
+    returned = "returned"                  # برگشت برای اصلاح
+    appealed = "appealed"
+    finalized = "finalized"
+    halted = "halted"
+    cancelled = "cancelled"
+
+
+class ReviewVoteChoice(StrEnum):
+    accept = "accept"
+    conditional = "conditional"
+    revise = "revise"
+    reject = "reject"
+
+
+class ReviewOutcome(StrEnum):
+    accepted = "accepted"
+    conditional = "conditional"
+    revise = "revise"
+    rejected = "rejected"
+    halted = "halted"
+
+
+class AssignmentStatus(StrEnum):
+    pending = "pending"
+    completed = "completed"
+    conflicted = "conflicted"
+    reassigned = "reassigned"
+
+
+class AppealStatus(StrEnum):
+    open = "open"
+    resolved = "resolved"
+
+
+# ── شاهد قیمت بیرونی (v1.16) ──
+
+class PriceSourceKind(StrEnum):
+    manual_link = "manual_link"      # ثبت لینک و بررسی انسانی
+    official_api = "official_api"    # خوراک رسمی طرف همکاری
+    allowed_crawl = "allowed_crawl"  # واکشی محدود دامنهٔ مصوب
+
+
+class PriceSourceStatus(StrEnum):
+    active = "active"
+    paused = "paused"
+    broken = "broken"  # توقف واکشی تا بازبینی
+
+
+class PriceSubmissionStatus(StrEnum):
+    pending = "pending"
+    verified = "verified"
+    rejected = "rejected"
+
+
+class MatchConfidence(StrEnum):
+    exact = "exact"            # همان کالا
+    comparable = "comparable"  # مشابه قابل‌مقایسه
+    uncertain = "uncertain"    # نامطمئن/نامرتبط — فقط بررسی داخلی
+
+
+class PriceFetchJobStatus(StrEnum):
+    queued = "queued"
+    running = "running"
+    done = "done"
+    failed = "failed"
+    skipped = "skipped"  # مقصد نامجاز / منبع متوقف — بدون واکشی

@@ -6,11 +6,13 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.deps import CurrentUser, PageParams, require_seller
 from app.core.errors import Conflict, NotFound, PermissionDenied
-from app.models import (MarketRules, Offer, OfferStatus, SellerOrder, SellerProfile,
+from app.models import (MarketRules, Offer, OfferStatus, Product, SellerOrder, SellerProfile,
                         SellerNodeAgreementVersion, Settlement, User)
 from app.services import (catalog_service, membership_service, offer_service, order_service,
                           settlement_service)
-from app.api.v1.serializers import (serialize_offer, serialize_order, serialize_seller_order,
+from app.models import OfferReviewCase
+from app.services import feature_service, review_service  # کنترل قابلیت‌ها و داوری عرضه (v1.16)
+from app.api.v1.serializers import (iso, serialize_offer, serialize_order, serialize_seller_order,
                                     serialize_settlement)
 
 router = APIRouter(tags=["seller"])
@@ -119,6 +121,13 @@ def create_offer(market_id: int, payload: OfferIn,
                  db: Session = Depends(get_db), user: CurrentUser = None,
                  profile: SellerProfile = Depends(require_seller)):
     rules = db.get(MarketRules, market_id)
+    category_id = None
+    if payload.product_id:
+        product = db.get(Product, payload.product_id)
+        category_id = product.category_id if product else None
+    # کنترل عملیات سمت سرور — پنهان‌کردن کارت در رابط راه میان‌بر نیست (v1.16)
+    feature_service.assert_op_allowed(db, market_id, "retail.create_offer", role="seller",
+                                      category_id=category_id)
     offer = offer_service.create_offer(db, market_id, profile, data=payload.model_dump())
     offer_service.validate_delivery_methods(offer, rules)
     db.commit()
@@ -158,7 +167,14 @@ def update_offer(market_id: int, offer_id: int, payload: dict,
 def submit_offer(market_id: int, offer_id: int, db: Session = Depends(get_db),
                  user: CurrentUser = None, profile: SellerProfile = Depends(require_seller)):
     offer = _own_offer(db, offer_id, profile)
+    product = db.get(Product, offer.product_id)
+    feature_service.assert_op_allowed(db, market_id, "retail.submit_for_review", role="seller",
+                                      category_id=product.category_id if product else None)
     offer_service.submit_for_review(db, offer, profile)
+    # الزام بررسی گروهی دسته — پیش‌فرض خاموش؛ با سیاست قابلیت‌ها فعال می‌شود (v1.16)
+    if review_service.group_review_required(db, market_id,
+                                            product.category_id if product else None):
+        review_service.submit_for_review(db, offer, user)
     db.commit()
     return serialize_offer(db, offer)
 
@@ -171,6 +187,40 @@ def set_stock(market_id: int, offer_id: int, payload: dict,
     offer_service.set_stock(db, offer, int(payload.get("on_hand") or 0))
     db.commit()
     return serialize_offer(db, offer)
+
+
+@router.post("/markets/{market_id}/seller/offers/{offer_id}/submit-for-review")
+def offer_submit_for_review(market_id: int, offer_id: int, db: Session = Depends(get_db),
+                            user: CurrentUser = None, profile: SellerProfile = Depends(require_seller)):
+    """ثبت ایده/عرضه برای بررسی — موافقت با ایده، مجوز فروش یا پرداخت نیست (v1.16)."""
+    offer = _own_offer(db, offer_id, profile)
+    case = review_service.submit_for_review(db, offer, user)
+    db.commit()
+    return {"case_id": case.id, "status": case.status, "path": case.path,
+            "deadline": iso(case.deadline)}
+
+
+@router.get("/markets/{market_id}/seller/offers/{offer_id}/review-status")
+def offer_review_status(market_id: int, offer_id: int, db: Session = Depends(get_db),
+                        user: CurrentUser = None, profile: SellerProfile = Depends(require_seller)):
+    """وضعیت، معیارهای بررسی‌شده، دلیل روشن، اصلاحات لازم، مهلت و مسیر اعتراض (v1.16)."""
+    offer = _own_offer(db, offer_id, profile)
+    return review_service.seller_status_view(db, offer)
+
+
+@router.post("/markets/{market_id}/seller/offers/{offer_id}/appeals")
+def offer_review_appeal(market_id: int, offer_id: int, payload: dict,
+                        db: Session = Depends(get_db), user: CurrentUser = None,
+                        profile: SellerProfile = Depends(require_seller)):
+    """اعتراض فروشنده به تصمیم عرضه — از اختلاف پس از خرید متمایز است (v1.16)."""
+    offer = _own_offer(db, offer_id, profile)
+    case = db.query(OfferReviewCase).filter(OfferReviewCase.offer_id == offer.id).order_by(
+        OfferReviewCase.id.desc()).first()
+    if case is None:
+        raise NotFound("پروندهٔ بررسی برای این عرضه وجود ندارد")
+    ap = review_service.appeal(db, case, user, payload.get("reason") or "")
+    db.commit()
+    return {"appeal_id": ap.id, "case_status": case.status}
 
 
 @router.post("/markets/{market_id}/seller/offers/{offer_id}/{action}")

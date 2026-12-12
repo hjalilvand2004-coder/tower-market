@@ -38,6 +38,8 @@ import AdminApprovalsPage from './pages/admin/AdminApprovalsPage'
 import AdminOrdersPage from './pages/admin/AdminOrdersPage'
 import AdminDisputesPage from './pages/admin/AdminDisputesPage'
 import AdminRulesPage from './pages/admin/AdminRulesPage'
+import AdminFeaturesPage from './pages/admin/AdminFeaturesPage'
+import OfferReviewPage from './pages/governance/OfferReviewPage'
 import AdminAuditPage from './pages/admin/AdminAuditPage'
 
 import SuperMarketsPage from './pages/super/SuperMarketsPage'
@@ -199,6 +201,9 @@ export const router = createBrowserRouter([
       { path: '/admin-governance', element: <Guard requireMarket><AdminGovernancePage /></Guard> },
       { path: '/admin-growth', element: <Guard role="market_admin" requireMarket><AdminGrowthPage /></Guard> },
       { path: '/admin-rules', element: <Guard role="market_admin" requireMarket><AdminRulesPage /></Guard> },
+      // کنترل قابلیت‌ها و داوری عرضه (v1.16)
+      { path: '/admin-features', element: <Guard role="market_admin" requireMarket><AdminFeaturesPage /></Guard> },
+      { path: '/admin-offer-reviews', element: <Guard role="market_admin" requireMarket><OfferReviewPage /></Guard> },
       { path: '/admin-audit', element: <Guard role="market_admin" requireMarket><AdminAuditPage /></Guard> },
       { path: '/admin-nodes', element: <Guard role="market_admin" requireMarket><AdminNodesPage /></Guard> },
 

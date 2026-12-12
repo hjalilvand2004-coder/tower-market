@@ -7,7 +7,7 @@ from app.core.db import get_db
 from app.core.deps import CurrentUser, require_active_member
 from app.core.errors import NotFound
 from app.models import CampaignCommitment, SupplierQuote, WelfareCampaign
-from app.services import welfare_service
+from app.services import feature_service, welfare_service
 
 router = APIRouter(tags=["welfare"])
 
@@ -65,6 +65,9 @@ class CampaignIn(BaseModel):
 def create_campaign(market_id: int, payload: CampaignIn, db: Session = Depends(get_db),
                     user: CurrentUser = None):
     require_active_member(market_id=market_id, db=db, user=user)
+    feature_service.assert_op_allowed(
+        db, market_id, "groupbuy.create_campaign",
+        role=feature_service.user_market_role(db, market_id, user))
     c = welfare_service.create_campaign(db, market_id, user, title=payload.title,
                                         model=payload.model, min_quota=payload.min_quota,
                                         unit_price_rials=payload.unit_price_rials,
@@ -139,6 +142,9 @@ class ApproveIn(BaseModel):
 def approve_campaign(market_id: int, cid: int, payload: ApproveIn,
                      db: Session = Depends(get_db), user: CurrentUser = None):
     require_active_member(market_id=market_id, db=db, user=user)
+    feature_service.assert_op_allowed(
+        db, market_id, "groupbuy.publish_campaign",
+        role=feature_service.user_market_role(db, market_id, user))
     c = welfare_service.approve_campaign(db, market_id, user, cid,
                                          selected_quote_id=payload.selected_quote_id,
                                          selection_reason=payload.selection_reason,
@@ -155,6 +161,7 @@ class CommitIn(BaseModel):
 def commit_campaign(market_id: int, cid: int, payload: CommitIn,
                     db: Session = Depends(get_db), user: CurrentUser = None):
     require_active_member(market_id=market_id, db=db, user=user)
+    feature_service.assert_op_allowed(db, market_id, "groupbuy.accept_commitment", role="buyer")
     cm = welfare_service.commit(db, cid, user, qty=payload.qty)
     db.commit()
     return {"qty": cm.qty, "unit_price_rials": cm.unit_price_rials, "paid": cm.paid}

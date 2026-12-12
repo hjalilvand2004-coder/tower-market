@@ -39,6 +39,7 @@ import VerifiedUser from '@mui/icons-material/VerifiedUser'
 import Workspaces from '@mui/icons-material/Workspaces'
 import Gavel from '@mui/icons-material/Gavel'
 import Balance from '@mui/icons-material/Balance'
+import Tune from '@mui/icons-material/Tune'
 import VolunteerActivism from '@mui/icons-material/VolunteerActivism'
 import PollRounded from '@mui/icons-material/PollRounded'
 import MilitaryTechRounded from '@mui/icons-material/MilitaryTechRounded'
@@ -151,6 +152,8 @@ export default function Layout() {
         { to: '/admin-governance', label: 'حکمرانی و رسیدگی', icon: <Balance /> },
         { to: '/admin-growth', label: 'رشد و مشارکت', icon: <MilitaryTechRounded /> },
         { to: '/admin-rules', label: 'قوانین بازار', icon: <Dashboard /> },
+        { to: '/admin-features', label: 'کنترل قابلیت‌ها', icon: <Tune /> },
+        { to: '/admin-offer-reviews', label: 'داوری عرضه', icon: <Balance /> },
         { to: '/admin-nodes', label: 'گره‌های عملیاتی', icon: <Storefront /> },
       ] as NavItem[],
     }] : []),

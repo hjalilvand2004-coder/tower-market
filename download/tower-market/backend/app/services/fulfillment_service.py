@@ -349,6 +349,9 @@ def create_groups_for_sub(db: Session, sub: SellerOrder, lines: list[dict]) -> i
 
 def _reserve_window(db: Session, group: FulfillmentGroup, node_id: int, window_id: int) -> None:
     """رزرو جایگاه بازهٔ دریافت با کنترل ظرفیت واقعی — پر بودن = خطای شفاف پیش از پرداخت."""
+    # توقف رزرو جدید با سیاست قابلیت‌ها؛ تحویل/عودت/بازپرداخت اقلام موجود مسیر مستقل دارد (v1.16)
+    from app.services import feature_service
+    feature_service.assert_op_allowed(db, group.market_id, "store.reserve_window", role="buyer")
     window = db.get(NodePickupWindow, window_id)
     if window is None or window.node_id != node_id:
         raise ValidationError("بازهٔ دریافت انتخابی با گره اقلام هم‌خوان نیست")

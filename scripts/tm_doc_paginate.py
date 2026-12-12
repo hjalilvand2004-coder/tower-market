@@ -8,7 +8,7 @@ from pypdf import PdfReader, PdfWriter
 import io
 
 SRC = "/home/z/my-project/download/pdf-doc/tower-market-doc.pdf"
-OUT = "/home/z/my-project/download/مستند-فنی-کارکردی-بازار-برج-v1.15.0.pdf"
+OUT = "/home/z/my-project/download/مستند-فنی-کارکردی-بازار-برج-v1.16.0.pdf"
 FONT = "/home/z/my-project/download/pdf-doc/fonts/Vazirmatn-Medium.ttf"
 
 pdfmetrics.registerFont(TTFont("Vazir", FONT))
@@ -41,7 +41,7 @@ for i, page in enumerate(reader.pages):
     writer.add_page(page)
 
 writer.add_metadata({
-    "/Title": "مستند فنی و کارکردی سامانهٔ بازار برج — نسخهٔ ۱٫۱۴٫۳",
+    "/Title": "مستند فنی و کارکردی سامانهٔ بازار برج — نسخهٔ ۱٫۱۶٫۰",
     "/Author": "تیم توسعهٔ بازار برج",
     "/Creator": "Z.ai",
     "/Subject": "معماری، نقش‌ها، قابلیت‌های کارکردی، امنیت، استقرار و تاریخچهٔ نسخه‌های بازار برج",

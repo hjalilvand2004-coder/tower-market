@@ -10,6 +10,7 @@ from app.core.errors import Conflict, NotFound, PermissionDenied, ValidationErro
 from app.models import Survey, SurveyResponse, SurveyStatus, User
 from app.models.survey import SurveyBallot, SurveyQuestion
 from app.services import governance_service, survey_service
+from app.services import feature_service  # کنترل قابلیت مشارکت (v1.16)
 
 router = APIRouter(tags=["surveys"])
 
@@ -73,6 +74,9 @@ class SurveyIn(BaseModel):
 def create_survey(market_id: int, payload: SurveyIn, db: Session = Depends(get_db),
                   user: CurrentUser = None, _a: None = Depends(require_market_admin)):
     require_active_member(market_id=market_id, db=db, user=user)
+    feature_service.assert_op_allowed(
+        db, market_id, "participation.create_survey",
+        role=feature_service.user_market_role(db, market_id, user))
     s = survey_service.create_survey(
         db, market_id, user, kind=payload.kind, title=payload.title, purpose=payload.purpose,
         description=payload.description, confidentiality=payload.confidentiality,

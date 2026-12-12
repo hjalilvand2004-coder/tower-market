@@ -197,6 +197,14 @@ def approve_offer(db: Session, approval: ApprovalRequest, admin_id: int,
     if offer is None:
         raise NotFound("عرضه یافت نشد")
 
+    # کنترل قابلیت انتشار + گیت داوری — تأیید مدیر جایگزین الزام ایمنی یا تصمیم هیئت نیست (v1.16)
+    from app.services import feature_service, review_service
+    product = db.get(Product, offer.product_id)
+    feature_service.assert_op_allowed(db, offer.market_id, "retail.publish_offer",
+                                      role="market_admin",
+                                      category_id=product.category_id if product else None)
+    review_service.publish_gate(db, offer)
+
     if approval.type == ApprovalType.offer:
         if offer.status != OfferStatus.pending_review:
             raise Conflict("این عرضه در وضعیت بررسی نیست")

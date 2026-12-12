@@ -149,7 +149,7 @@ def build_dashboard(db: Session, user: User, market_id: int | None = None) -> di
                        (Notification.deliver_after.is_(None)) |
                        (Notification.deliver_after <= _n)))
     data: dict = {
-        "version": "1.15.0",
+        "version": "1.16.0",
         "tower": {
             "name": (market.name if market else None) or FALLBACK_TOWER,
             "address": (market.address if market else None),

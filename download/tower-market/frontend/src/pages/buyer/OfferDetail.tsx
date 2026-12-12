@@ -25,6 +25,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import type { Offer, Paged, Review } from '../../api/types'
 import { EmptyBox, ErrorBox, FaDate, LoadingBox, Money, PageContainer } from '../../components/common'
+import PriceComparisonCard from '../../components/PriceComparison'
 import { DELIVERY_METHOD_LABELS, SUPPLY_SOURCE_LABELS, faDate } from '../../lib/format'
 import { useAuth } from '../../state/auth'
 import { useThemeMode } from '../../state/themeMode'
@@ -504,6 +505,8 @@ export default function OfferDetail() {
       {/* مقایسهٔ واقعی قیمت (بر پایهٔ واحد) + مقایسهٔ قیمت در دستهٔ مشابه */}
       <RealPriceComparison offerId={String(offerId)} />
       <PriceComparison offer={offer} />
+      {/* شاهد قیمت بیرونی — بازهٔ نمونه‌هاست، نه تضمین کمترین قیمت (v1.16) */}
+      <PriceComparisonCard marketId={activeMarket?.market_id ?? 0} offerId={offer.id} />
 
       {/* نظرهای خریداران */}
       <ReviewsSection offerId={String(offerId)} />
