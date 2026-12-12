@@ -110,6 +110,82 @@ def list_offers(
             "total": total, "page": page.page, "page_size": page.page_size}
 
 
+@router.get("/offers/{offer_id}/compare")
+def compare_offer(market_id: int, offer_id: int, db: Session = Depends(get_db),
+                  membership: Membership = Depends(require_active_member)):
+    """مقایسهٔ واقعی قیمت (v1.15) — قیمت استاندارد بر اساس واحد، نه صرفاً قیمت بسته.
+
+    - فقط عرضه‌های هم‌دسته با مقدار عددی واحد (unit_qty) مقایسه می‌شوند.
+    - دلایل هر پیشنهاد صریح است: «قیمت واحد کمتر»، «بدون هزینهٔ ارسال»،
+      «آمادهٔ دریافت امروز» (بازهٔ دارای ظرفیت در فروشگاه برج).
+    - دادهٔ ناکافی → برچسب «مقایسهٔ محدود» به‌جای نتیجه‌گیری گمراه‌کننده.
+    """
+    from app.core.security import now_utc
+    from app.services import fulfillment_service
+
+    subject = db.query(Offer).filter(Offer.id == offer_id, Offer.market_id == market_id).first()
+    if subject is None:
+        raise NotFound("عرضه یافت نشد")
+    product = db.get(Product, subject.product_id)
+
+    rows = db.query(Offer).join(Product, Offer.product_id == Product.id).filter(
+        Offer.market_id == market_id,
+        Offer.status == OfferStatus.active,
+        Product.category_id == product.category_id,
+        Product.is_active == True,  # noqa: E712
+        Offer.unit_qty.isnot(None),
+    ).all()
+
+    def _row(o: Offer) -> dict:
+        unit_price = round(o.price_rials / o.unit_qty) if o.unit_qty else None
+        reasons: list[str] = []
+        if unit_price and subject.unit_qty and \
+                unit_price < round(subject.price_rials / subject.unit_qty):
+            reasons.append("قیمت واحد کمتر")
+        if not o.delivery_fee_rials:
+            reasons.append("بدون هزینهٔ ارسال")
+        elif o.free_delivery_over_rials:
+            reasons.append("ارسال رایگان بالای سقف مشخص")
+        windows_today = []
+        for opt in fulfillment_service.delivery_options(db, o, items_rials=o.price_rials):
+            for w in opt.get("next_windows", [])[:1]:
+                windows_today.append({"node_name": opt["name"], **w})
+        if windows_today:
+            reasons.append("آمادهٔ دریافت در فروشگاه برج")
+        return {
+            "offer_id": o.id,
+            "title": o.product.title,
+            "brand": o.product.brand,
+            "price_rials": o.price_rials,
+            "unit_qty": o.unit_qty,
+            "unit_label": o.product.unit_label,
+            "unit_price_rials": unit_price,
+            "delivery_fee_rials": o.delivery_fee_rials,
+            "free_delivery_over_rials": o.free_delivery_over_rials,
+            "updated_at": (o.updated_at.isoformat() if getattr(o, "updated_at", None) else None),
+            "pickup_windows": windows_today,
+            "reasons": reasons,
+            "is_subject": o.id == subject.id,
+            "seller": (db.get(SellerProfile, o.seller_profile_id).display_name
+                       if db.get(SellerProfile, o.seller_profile_id) else None),
+        }
+
+    rows_sorted = sorted(rows, key=lambda o: (o.price_rials / (o.unit_qty or 1)))
+    items = [_row(o) for o in rows_sorted]
+    comparable_count = sum(1 for i in items if i["unit_price_rials"])
+    return {
+        "subject_offer_id": subject.id,
+        "category_id": product.category_id,
+        "unit_label": product.unit_label,
+        "items": items,
+        "comparable_count": comparable_count,
+        "limited": comparable_count < 2,
+        "limited_note": ("دادهٔ کافی برای مقایسهٔ واقعی نیست؛ قیمت‌ها قابل‌قیاس نیستند."
+                         if comparable_count < 2 else None),
+        "generated_at": now_utc().isoformat(),
+    }
+
+
 @router.get("/offers/{offer_id}/reviews")
 def list_offer_reviews(market_id: int, offer_id: int, db: Session = Depends(get_db),
                        membership: Membership = Depends(require_active_member)):

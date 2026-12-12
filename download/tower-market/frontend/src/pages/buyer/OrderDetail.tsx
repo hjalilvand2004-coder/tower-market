@@ -22,7 +22,7 @@ import { useParams } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import type { Order, SellerOrder } from '../../api/types'
 import { ErrorBox, LoadingBox, Money, PageContainer, PageHeader, StatusChip, FaDate } from '../../components/common'
-import { DELIVERY_METHOD_LABELS, SUPPLY_SOURCE_LABELS, statusLabel } from '../../lib/format'
+import { DELIVERY_METHOD_LABELS, SUPPLY_SOURCE_LABELS, statusLabel, faDate } from '../../lib/format'
 import { useAuth } from '../../state/auth'
 import OrderSupportSection from '../governance/OrderSupportSection'
 
@@ -48,6 +48,19 @@ function SubOrderCard({ sub, order, onAction }: { sub: SellerOrder; order: Order
     onSuccess: (r) => {
       queryClient.invalidateQueries({ queryKey: ['order'] })
       setMsg(r.status === 'success' ? 'پرداخت با موفقیت انجام شد ✓' : 'پرداخت قبلاً انجام شده است')
+      onAction()
+    },
+    onError: (e) => setMsg(e instanceof ApiError ? e.message : 'خطای شبکه'),
+  })
+
+  /* تصمیم خریدار برای بخش درختی پس از شکست/تعطیلی گره (v1.15) */
+  const reroute = useMutation({
+    mutationFn: ({ groupId, mode }: { groupId: number; mode: 'refund' | 'direct' }) =>
+      api(`/me/seller-orders/${sub.id}/groups/${groupId}/reroute`, { body: { mode } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['order'] })
+      queryClient.invalidateQueries({ queryKey: ['welcome-dashboard'] })
+      setMsg('تصمیم شما ثبت شد؛ وضعیت بخش سفارش به‌روزرسانی شد.')
       onAction()
     },
     onError: (e) => setMsg(e instanceof ApiError ? e.message : 'خطای شبکه'),
@@ -121,6 +134,29 @@ function SubOrderCard({ sub, order, onAction }: { sub: SellerOrder; order: Order
                   </Alert>
                 )}
                 {g.cancel_reason && <Alert severity="warning" sx={{ mt: 0.8 }}>{g.cancel_reason}</Alert>}
+                {/* تصمیم خریدار پس از شکست/تعطیلی گره — هرگز انتقال بی‌صدا نیست (v1.15) */}
+                {order.payment && ['success', 'partially_refunded'].includes(order.payment.status)
+                  && (g.status === 'failed'
+                    || (['pending', 'preparing', 'ready'].includes(g.status)
+                      && g.node && g.node.is_active === false)) && (
+                  <Alert severity="warning" sx={{ mt: 0.8 }}>
+                    <Typography variant="body2" fontWeight={700} sx={{ mb: 0.5 }}>
+                      اجرای این بخش در فروشگاه برج ممکن نشد — تصمیم با شماست:
+                    </Typography>
+                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                      <Button size="small" variant="contained"
+                        disabled={reroute.isPending}
+                        onClick={() => reroute.mutate({ groupId: g.id, mode: 'direct' })}>
+                        تحویل مستقیم فروشنده
+                      </Button>
+                      <Button size="small" variant="outlined" color="error"
+                        disabled={reroute.isPending}
+                        onClick={() => reroute.mutate({ groupId: g.id, mode: 'refund' })}>
+                        بازپرداخت همین بخش
+                      </Button>
+                    </Stack>
+                  </Alert>
+                )}
                 {['pending', 'preparing'].includes(g.status) && order.payment &&
                   ['success', 'partially_refunded'].includes(order.payment.status) && (
                   <Button size="small" color="error" variant="outlined" sx={{ mt: 0.8 }}
@@ -304,7 +340,93 @@ export default function OrderDetail() {
           )}
         </CardContent>
       </Card>
+
+      {/* ── رسید شفاف (v1.15): مبلغ نهایی چگونه محاسبه شده و مسئول تحویل کیست ── */}
+      <ReceiptCard orderId={order.id} />
       {activeMarket === null && null}
     </PageContainer>
+  )
+}
+
+/* رسید شفاف — کاربر بدون تماس با مدیر می‌فهمد مبلغ چگونه ساخته شده و برای کسری کجا اقدام کند */
+interface ReceiptItem { title: string; qty: number; unit_price_rials: number; total_price_rials: number }
+interface ReceiptData {
+  order_id: number; order_number: string; status: string
+  subtotal_rials: number; delivery_total_rials: number; node_fee_total_rials: number
+  total_rials: number
+  seller_orders: {
+    seller_order_id: number; sub_number: string; seller_name: string | null; status: string
+    items_total_rials: number; delivery_fee_rials: number; node_fee_total_rials: number
+    total_rials: number
+    groups: {
+      group_id: number; service: string; responsible: string; node_name: string | null
+      status: string; due_at: string | null
+      window: { id: number; starts_at: string; ends_at: string; note: string | null } | null
+      items: ReceiptItem[]; items_total_rials: number; fee_rials: number
+      fee_payer: string | null; fee_note: string | null
+    }[]
+  }[]
+  guidance: { shortage: string; route: string; responsible_note: string }
+}
+
+function ReceiptCard({ orderId }: { orderId: string | number }) {
+  const rq = useQuery({
+    queryKey: ['order-receipt', orderId],
+    queryFn: () => api<ReceiptData>(`/me/orders/${orderId}/receipt`),
+  })
+  if (rq.isLoading) return null
+  if (rq.isError || !rq.data) return null
+  const rec = rq.data
+  return (
+    <Card sx={{ mt: 2 }}>
+      <CardContent>
+        <Typography fontWeight={800} sx={{ mb: 0.5 }}>رسید شفاف سفارش</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+          {rec.guidance.responsible_note}
+        </Typography>
+        {rec.seller_orders.map((s) => (
+          <Box key={s.seller_order_id} sx={{ mb: 1.5, p: 1.3, borderRadius: 2.5, bgcolor: 'action.hover' }}>
+            <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={0.5}>
+              <Typography variant="body2" fontWeight={700}>{s.seller_name ?? 'فروشنده'} — <span dir="ltr">{s.sub_number}</span></Typography>
+              <Typography variant="body2" fontWeight={800}><Money value={s.total_rials} /></Typography>
+            </Stack>
+            {s.groups.map((g) => (
+              <Box key={g.group_id} sx={{ mt: 0.8, py: 0.8, px: 1.1, borderRadius: 2, bgcolor: 'background.paper', border: '1px dashed', borderColor: 'divider' }}>
+                <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={0.5}>
+                  <Typography variant="caption" fontWeight={800}>
+                    مسئول تحویل: {g.responsible}{g.node_name ? ` (${g.node_name})` : ''}
+                  </Typography>
+                  {g.fee_note && (
+                    <Typography variant="caption" fontWeight={700}>
+                      {g.fee_note}: <Money value={g.fee_rials} />
+                    </Typography>
+                  )}
+                </Stack>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.3 }}>
+                  {g.items.map((i) => `${i.title} × ${i.qty.toLocaleString('fa-IR')}`).join(' ، ')}
+                  {g.window ? ` — بازهٔ دریافت: ${faDate(g.window.starts_at)}` : ''}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                  جمع اقلام بخش: <Money value={g.items_total_rials} />
+                </Typography>
+              </Box>
+            ))}
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.6 }}>
+              اقلام: <Money value={s.items_total_rials} /> + ارسال: <Money value={s.delivery_fee_rials} />
+              + خدمت فروشگاه: <Money value={s.node_fee_total_rials} />
+            </Typography>
+          </Box>
+        ))}
+        <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={0.5}>
+          <Typography variant="body2">جمع کل اقلام: <Money value={rec.subtotal_rials} /></Typography>
+          <Typography variant="body2">ارسال: <Money value={rec.delivery_total_rials} /></Typography>
+          <Typography variant="body2">خدمت فروشگاه برج: <Money value={rec.node_fee_total_rials} /></Typography>
+          <Typography variant="body2" fontWeight={800}>مبلغ نهایی: <Money value={rec.total_rials} /></Typography>
+        </Stack>
+        <Alert severity="info" sx={{ mt: 1.2 }}>
+          {rec.guidance.shortage} مسیر اقدام: <b>{rec.guidance.route}</b>
+        </Alert>
+      </CardContent>
+    </Card>
   )
 }

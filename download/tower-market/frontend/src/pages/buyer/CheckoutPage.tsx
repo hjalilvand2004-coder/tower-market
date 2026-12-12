@@ -1,4 +1,4 @@
-/** تسویهٔ حساب — روش تحویل هر فروشنده + انتخاب مسیر اجرای هر قلم (گره انجام سفارش v1.13) + روش پرداخت */
+/** تسویهٔ حساب — مقایسهٔ مسیرهای تحویل با هزینهٔ نهایی (v1.15) + بازهٔ دریافت با ظرفیت واقعی */
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography'
 import AccountBalanceWalletRounded from '@mui/icons-material/AccountBalanceWalletRounded'
 import CreditScoreRounded from '@mui/icons-material/CreditScoreRounded'
 import PaymentRounded from '@mui/icons-material/PaymentRounded'
+import ScheduleRounded from '@mui/icons-material/ScheduleRounded'
 import StorefrontMunRounded from '@mui/icons-material/StorefrontRounded'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -20,8 +21,19 @@ import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import type { CartSummary } from '../../api/types'
 import { EmptyBox, LoadingBox, Money, PageContainer, PageHeader } from '../../components/common'
-import { DELIVERY_METHOD_LABELS } from '../../lib/format'
+import { DELIVERY_METHOD_LABELS, faDate } from '../../lib/format'
 import { useAuth } from '../../state/auth'
+
+interface PickupWindow {
+  id: number
+  node_id: number
+  starts_at: string
+  ends_at: string
+  capacity: number
+  capacity_left: number
+  is_active: boolean
+  note: string | null
+}
 
 interface NodeOption {
   node_id: number
@@ -29,7 +41,9 @@ interface NodeOption {
   location_text: string | null
   fee_payer: string
   fee_amount_rials: number
+  fee_mode?: string
   agreement_version: number
+  next_windows?: PickupWindow[]
 }
 
 interface CartItemWithNodes {
@@ -47,6 +61,32 @@ interface CartItemWithNodes {
 interface CartSummaryWithNodes extends CartSummary {
   sellers: { seller_profile_id: number; items: CartItemWithNodes[]
     subtotal_rials: number; delivery_fee_rials: number }[]
+}
+
+/* خروجی /checkout-options — مقایسهٔ هزینهٔ نهایی هر مسیر پیش از پرداخت (v1.15) */
+interface CheckoutOptions {
+  market_id: number
+  sellers: {
+    seller_profile_id: number
+    seller_name: string | null
+    items_total_rials: number
+    direct: {
+      label: string
+      promise: string
+      delivery_fee_rials: number
+      free_delivery_over_rials: number | null
+    }
+    offers: {
+      offer_id: number
+      title: string
+      qty: number
+      line_total_rials: number
+      node_options: NodeOption[]
+      delivery_methods: string[]
+      delivery_fee_rials: number
+      free_delivery_over_rials: number | null
+    }[]
+  }[]
 }
 
 interface CheckoutResponse {
@@ -73,6 +113,7 @@ export default function CheckoutPage() {
   const [units, setUnits] = useState<Record<number, string>>({})
   const [addresses, setAddresses] = useState<Record<number, string>>({})
   const [nodeSel, setNodeSel] = useState<Record<number, number | null>>({})  // cart_item_id → node_id
+  const [windowSel, setWindowSel] = useState<Record<number, number | null>>({})  // cart_item_id → window_id
   const [payWith, setPayWith] = useState<'gateway' | 'wallet'>('gateway')
 
   const q = useQuery({
@@ -80,11 +121,26 @@ export default function CheckoutPage() {
     queryFn: () => api<CartSummaryWithNodes>(`/markets/${mid}/cart`),
     enabled: !!mid,
   })
+  /* مقایسهٔ مسیرهای تحویل با هزینهٔ نهایی واقعی و بازه‌های دارای ظرفیت (v1.15) */
+  const optsQ = useQuery({
+    queryKey: ['checkout-options', mid],
+    queryFn: () => api<CheckoutOptions>(`/markets/${mid}/checkout-options`),
+    enabled: !!mid && !!q.data,
+  })
   const walletQ = useQuery({
     queryKey: ['wallet', mid],
     queryFn: () => api<WalletBrief>(`/markets/${mid}/me/wallet`),
     enabled: !!mid,
   })
+
+  /* آیا قلمی مسیر گره دارد ولی بازهٔ دریافت انتخاب نشده؟ → پرداخت قفل می‌شود تا وعدهٔ روشن باشد */
+  const missingWindow = (q.data?.sellers ?? []).some((g) => g.items.some((it) => {
+    const sel = nodeSel[it.cart_item_id]
+    if (!sel) return false
+    const opt = (it.node_options ?? []).find((o) => o.node_id === sel)
+    if (!opt || !(opt.next_windows ?? []).length) return false
+    return !windowSel[it.cart_item_id]
+  }))
 
   const nodeFeeTotal = (q.data?.sellers ?? []).flatMap((g) => g.items)
     .reduce((sum, it) => {
@@ -105,6 +161,7 @@ export default function CheckoutPage() {
       }))
       const item_paths = cart.sellers.flatMap((g) => g.items.map((it) => ({
         offer_id: it.offer_id, node_id: nodeSel[it.cart_item_id] ?? null,
+        window_id: nodeSel[it.cart_item_id] ? (windowSel[it.cart_item_id] ?? null) : null,
       })))
       const order = await api<CheckoutResponse>(`/markets/${mid}/checkout`,
         { body: { deliveries, item_paths, buyer_note: buyerNote || undefined } })
@@ -167,9 +224,11 @@ export default function CheckoutPage() {
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} sx={{ mt: 0.8 }}>
                       <TextField select size="small" fullWidth label="مسیر اجرای این قلم"
                         value={sel === null ? '' : String(sel)}
-                        onChange={(e) => setNodeSel((s) => ({
-                          ...s, [it.cart_item_id]: e.target.value === '' ? null : Number(e.target.value),
-                        }))}>
+                        onChange={(e) => {
+                          const v = e.target.value === '' ? null : Number(e.target.value)
+                          setNodeSel((s) => ({ ...s, [it.cart_item_id]: v }))
+                          if (!v) setWindowSel((s) => ({ ...s, [it.cart_item_id]: null }))
+                        }}>
                         <MenuItem value="">تحویل مستقیم فروشنده</MenuItem>
                         {opts.map((o) => (
                           <MenuItem key={o.node_id} value={String(o.node_id)}>
@@ -184,10 +243,73 @@ export default function CheckoutPage() {
                       )}
                     </Stack>
                   )}
+                  {/* بازهٔ دریافت با ظرفیت واقعی — وعدهٔ تحویل پیش از پرداخت (v1.15) */}
+                  {selOpt && (selOpt.next_windows ?? []).length > 0 && (
+                    <TextField select size="small" fullWidth sx={{ mt: 1 }}
+                      label="بازهٔ دریافت از فروشگاه برج"
+                      value={windowSel[it.cart_item_id] ? String(windowSel[it.cart_item_id]) : ''}
+                      onChange={(e) => setWindowSel((s) => ({
+                        ...s, [it.cart_item_id]: e.target.value === '' ? null : Number(e.target.value),
+                      }))}
+                      helperText="ظرفیت هر بازه واقعی است؛ موعد تحویل این بخش = پایان بازهٔ انتخابی">
+                      {(selOpt.next_windows ?? []).map((w) => (
+                        <MenuItem key={w.id} value={String(w.id)} disabled={w.capacity_left <= 0}>
+                          {`${faDate(w.starts_at)} — ظرفیت آزاد: ${w.capacity_left.toLocaleString('fa-IR')}`}
+                          {w.note ? ` — ${w.note}` : ''}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  )}
+                  {selOpt && (selOpt.next_windows ?? []).length === 0 && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                      این فروشگاه در حال‌حاضر بازهٔ دریافت فعالی ندارد؛ هماهنگی زمان دریافت در محل انجام می‌شود.
+                    </Typography>
+                  )}
                 </Box>
               )
             })}
             <Divider sx={{ my: 1.5 }} />
+            {/* مقایسهٔ هزینهٔ نهایی مسیرهای تحویل — قبل از پرداخت، نه بعد از آن (v1.15) */}
+            {optsQ.data?.sellers
+              .filter((so) => so.seller_profile_id === g.seller_profile_id)
+              .map((so) => (
+                <Box key={so.seller_profile_id} sx={{
+                  mb: 1.5, p: 1.3, borderRadius: 2.5, bgcolor: 'action.hover',
+                  border: '1px dashed', borderColor: 'divider',
+                }}>
+                  <Typography variant="caption" fontWeight={800} sx={{ display: 'block', mb: 0.6 }}>
+                    مقایسهٔ مسیرهای تحویل و هزینهٔ نهایی
+                  </Typography>
+                  <Stack spacing={0.5}>
+                    <Stack direction="row" justifyContent="space-between" flexWrap="wrap" useFlexGap>
+                      <Typography variant="caption" fontWeight={700}>
+                        • تحویل مستقیم فروشنده — {so.direct.promise}
+                      </Typography>
+                      <Typography variant="caption" fontWeight={800}>
+                        {so.direct.delivery_fee_rials > 0 ? `هزینهٔ ارسال: ${toman(so.direct.delivery_fee_rials)}`
+                          : 'بدون هزینهٔ ارسال'}
+                        {so.direct.free_delivery_over_rials ? ` (رایگان بالای ${toman(so.direct.free_delivery_over_rials)})` : ''}
+                      </Typography>
+                    </Stack>
+                    {so.offers[0]?.node_options.map((o) => (
+                      <Stack key={o.node_id} direction="row" justifyContent="space-between" flexWrap="wrap" useFlexGap>
+                        <Typography variant="caption" fontWeight={700}>
+                          • دریافت از «{o.name}»{o.location_text ? ` (${o.location_text})` : ''} — {(o.next_windows ?? []).length
+                            ? 'بازهٔ دریافت با ظرفیت آزاد' : 'بدون بازهٔ فعال؛ هماهنگی در محل'}
+                        </Typography>
+                        <Typography variant="caption" fontWeight={800}>
+                          {o.fee_payer === 'buyer' ? `هزینهٔ خدمت: ${toman(o.fee_amount_rials)}`
+                            : 'هزینهٔ خدمت به عهدهٔ فروشنده'}
+                          {o.fee_mode === 'percent' ? ' (درصدی از سبد)' : ''}
+                        </Typography>
+                      </Stack>
+                    ))}
+                    <Typography variant="caption" color="text.secondary">
+                      جمع اقلام این فروشنده: {toman(so.items_total_rials)} — نرخ لحظهٔ پرداخت ثابت می‌شود.
+                    </Typography>
+                  </Stack>
+                </Box>
+              ))}
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.6}>
               <TextField select size="small" fullWidth label="روش تحویل (برای اقلام مستقیم)"
                 value={methods[g.seller_profile_id] ?? 'lobby'}
@@ -277,12 +399,19 @@ export default function CheckoutPage() {
             </Box>
             <Button variant="contained" size="large"
               startIcon={payWith === 'wallet' ? <AccountBalanceWalletRounded /> : <PaymentRounded />}
-              disabled={pay.isPending || (payWith === 'wallet' && !walletCovers && !creditCovers)}
+              disabled={pay.isPending || missingWindow || (payWith === 'wallet' && !walletCovers && !creditCovers)}
               onClick={() => pay.mutate()}>
               {pay.isPending ? 'در حال پرداخت…'
-                : payWith === 'wallet' ? 'پرداخت از کیف پول' : 'پرداخت با درگاه'}
+                : missingWindow ? 'بازهٔ دریافت را انتخاب کنید'
+                  : payWith === 'wallet' ? 'پرداخت از کیف پول' : 'پرداخت با درگاه'}
             </Button>
           </Stack>
+          {missingWindow && (
+            <Alert severity="info" icon={<ScheduleRounded />} sx={{ mt: 1 }}>
+              برای دریافت از فروشگاه برج، یک بازهٔ دریافت انتخاب کنید تا وعدهٔ تحویل و ظرفیت آن
+              پیش از پرداخت مشخص باشد.
+            </Alert>
+          )}
           <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
             پس از پرداخت موفق، فروشنده‌ها سفارش شما را می‌پذیرند و کد دریافت هر بخش (مستقیم یا از فروشگاه برج) در صفحهٔ سفارش ظاهر می‌شود.
           </Typography>

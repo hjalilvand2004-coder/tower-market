@@ -154,4 +154,6 @@ class SurveyFollowupAction(Base, TimestampMixin):
     budget_note: Mapped[str | None] = mapped_column(String(300))
     timeline_note: Mapped[str | None] = mapped_column(String(300))
     report: Mapped[str | None] = mapped_column(Text)                          # گزارش نتیجهٔ اجرا
+    # تاریخچهٔ تغییرات تصمیم — «پیشنهاد تا اقدام» قابل‌پیگیری (v1.15)
+    history: Mapped[list | None] = mapped_column(JSON, default=list)
     updated_by_id: Mapped[int | None] = mapped_column(Integer)

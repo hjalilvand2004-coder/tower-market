@@ -116,6 +116,11 @@ def serialize_offer(db: Session, offer: Offer) -> dict:
         "delivery_methods": offer.delivery_methods,
         "delivery_fee_rials": offer.delivery_fee_rials,
         "free_delivery_over_rials": offer.free_delivery_over_rials,
+        # مقایسهٔ واقعی قیمت (v1.15): مقدار عددی واحد + قیمت هر واحد + آخرین به‌روزرسانی
+        "unit_qty": offer.unit_qty,
+        "unit_price_rials": (round(offer.price_rials / offer.unit_qty)
+                             if offer.unit_qty and offer.unit_qty > 0 else None),
+        "updated_at": iso(offer.updated_at) if getattr(offer, "updated_at", None) else None,
         "storage_conditions": offer.storage_conditions,
         "expiry_note": offer.expiry_note,
         "status": offer.status,
@@ -196,6 +201,7 @@ def serialize_delivery(db: Session, delivery: Delivery, *, viewer: str) -> dict:
 
 
 def serialize_fulfillment_group(db: Session, group, *, viewer: str = "buyer") -> dict:
+    from app.services import fulfillment_service
     node = db.get(FulfillmentNode, group.node_id) if group.node_id else None
     items = db.query(OrderItem).join(FulfillmentItem, FulfillmentItem.order_item_id == OrderItem.id) \
         .filter(FulfillmentItem.group_id == group.id).all()
@@ -207,7 +213,11 @@ def serialize_fulfillment_group(db: Session, group, *, viewer: str = "buyer") ->
         "seq": group.seq,
         "status": group.status,
         "node": {"id": node.id, "name": node.name, "location_text": node.location_text,
-                 "open_hours": node.open_hours} if node else None,
+                 "open_hours": node.open_hours,
+                 # خریدار برای تصمیم «تحویل مستقیم یا بازپرداخت» باید فعال‌بودن گره را بداند (v1.15)
+                 "is_active": node.is_active} if node else None,
+        # بازهٔ دریافت انتخابی خریدار — وعدهٔ قابل‌فهم به‌جای موعد خشک (v1.15)
+        "window": fulfillment_service.serialize_group_window(db, group),
         "items": [{"order_item_id": i.id, "title": i.title, "qty": i.qty,
                    "total_price_rials": i.total_price_rials} for i in items],
         "fee_rials": group.fee_rials,

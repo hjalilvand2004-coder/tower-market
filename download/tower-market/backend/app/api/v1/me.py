@@ -69,12 +69,16 @@ def request_membership_by_code(payload: MembershipRequestIn, code: str,
 @router.get("/me/notifications")
 def my_notifications(user: CurrentUser = None, db: Session = Depends(get_db),
                      page: PageParams = None):
-    q = db.query(Notification).filter(Notification.user_id == user.id) \
+    """اعلان‌های رسیده — ردیف‌های موکول‌شده به پایان ساعات سکوت هنوز نمایش داده نمی‌شوند (v1.15)."""
+    from app.core.security import now_utc
+    now = now_utc()
+    delivered = (Notification.deliver_after.is_(None)) | (Notification.deliver_after <= now)
+    q = db.query(Notification).filter(Notification.user_id == user.id, delivered) \
         .order_by(Notification.id.desc())
     total = q.count()
     rows = q.offset(page.offset).limit(page.page_size).all()
     unread = db.query(Notification).filter(
-        Notification.user_id == user.id, Notification.read_at.is_(None)).count()
+        Notification.user_id == user.id, Notification.read_at.is_(None), delivered).count()
     return {"items": [serialize_notification(n) for n in rows],
             "total": total, "page": page.page, "page_size": page.page_size, "unread": unread}
 

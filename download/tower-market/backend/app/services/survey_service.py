@@ -458,20 +458,34 @@ def upsert_followup(db: Session, actor: User, survey: Survey, *, status: str, su
         raise ValidationError("خلاصهٔ تصمیم الزامی است")
     row = db.query(SurveyFollowupAction).filter(
         SurveyFollowupAction.survey_id == survey.id).first()
-    if row is None:
-        row = SurveyFollowupAction(survey_id=survey.id, status=status, summary=summary.strip(),
-                                   updated_by_id=actor.id)
-        db.add(row)
-    else:
+    history = list(row.history or []) if row is not None else []
+    if row is not None:
+        history.append({"at": now_utc().isoformat(), "status": row.status,
+                        "summary": row.summary[:300], "by_user_id": row.updated_by_id})
         row.status = status
         row.summary = summary.strip()
         row.updated_by_id = actor.id
+    else:
+        row = SurveyFollowupAction(survey_id=survey.id, status=status, summary=summary.strip(),
+                                   updated_by_id=actor.id, history=[])
+        db.add(row)
+    row.history = history  # «پیشنهاد تا اقدام» با مسیر زمانی قابل‌پیگیری (v1.15)
     row.limitation_note = (limitation_note or "").strip() or None
     row.owner_user_id = owner_user_id
     row.budget_note = (budget_note or "").strip()[:300] or None
     row.timeline_note = (timeline_note or "").strip()[:300] or None
     row.report = (report or "").strip() or None
     db.flush()
+    # اعلان غیرفوری به رأی‌دهندگان واجد شرایط — از ساعات سکوت پیروی می‌کند (v1.15)
+    voter_ids = [v.user_id for v in db.query(SurveyEligibleVoter).filter(
+        SurveyEligibleVoter.survey_id == survey.id).all()]
+    if voter_ids:
+        notification_service.notify(
+            db, voter_ids, type="survey.followup",
+            title=f"نتیجهٔ نظرخواهی «{survey.title[:60]}» به‌روزرسانی شد",
+            body=f"وضعیت اقدام: {FOLLOWUP_LABELS_FA.get(status, status)} — {summary.strip()[:140]}",
+            market_id=survey.market_id,
+            payload={"survey_id": survey.id, "followup_id": row.id, "status": status})
     audit_service.log_action(db, action="survey.followup", market_id=survey.market_id,
                              actor=actor, entity_type="survey_followup", entity_id=row.id,
                              after={"status": status})

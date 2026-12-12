@@ -7,9 +7,12 @@
 - مدیر برج: آمار بازار (عضویت‌ها، تأییدها، سفارش‌ها، درآمد، اختلاف‌ها) از reports_service
 - حسابدار: وضعیت شارژ ماهانهٔ برج
 """
+from datetime import timedelta
+
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.security import now_utc
 from app.models import (Membership, MembershipStatus, MarketRole, Notification,
                         RoleAssignment)
 from app.models.charges import ChargeAssessment
@@ -22,8 +25,9 @@ from app.models.fulfillment import (CustodyEvent, FulfillmentGroup, FulfillmentN
 from app.models.governance import DisputeCase, WelfareCampaign
 from app.models.market import Market
 from app.models.order import Order, OrderItem, SellerOrder
+from app.models.payment import Payment, PaymentStatus
 from app.models.seller import SellerProfile
-from app.models.survey import Survey
+from app.models.survey import Survey, SurveyEligibleVoter, SurveyParticipation
 from app.models.user import User
 from app.models.wallet import WalletAccount
 from app.services import reports_service
@@ -136,8 +140,16 @@ def build_dashboard(db: Session, user: User, market_id: int | None = None) -> di
     words = [w for w in (display_name or "").split() if w]
     unit_number = membership.unit.unit_number if membership and membership.unit else None
 
+    # اعلان‌های موکول‌شده به پایان ساعات سکوت هنوز «نرسیده» محسوب می‌شوند (v1.15)
+    from app.core.security import now_utc as _now
+    _n = _now()
+    notif_q = (db.query(Notification)
+               .filter(Notification.user_id == user.id,
+                       Notification.read_at.is_(None),
+                       (Notification.deliver_after.is_(None)) |
+                       (Notification.deliver_after <= _n)))
     data: dict = {
-        "version": "1.14.0",
+        "version": "1.15.0",
         "tower": {
             "name": (market.name if market else None) or FALLBACK_TOWER,
             "address": (market.address if market else None),
@@ -152,8 +164,7 @@ def build_dashboard(db: Session, user: User, market_id: int | None = None) -> di
             "roles": sorted(str(r) for r in roles),
         },
         "market_id": mkt_id,
-        "notifications_unread": db.query(Notification).filter(
-            Notification.user_id == user.id, Notification.read_at.is_(None)).count(),
+        "notifications_unread": notif_q.count(),
     }
 
     # ── کیف پول و اعتبار (همهٔ اعضا) ──
@@ -344,4 +355,220 @@ def build_dashboard(db: Session, user: User, market_id: int | None = None) -> di
         "segments": [{"key": str(s), "count": donut_counts.get(str(s), 0)} for s in donut_list],
     }
 
+    # «امروز در برج» — کارت‌های اقدام واقعی بالای داشبورد (v1.15)
+    data["today"] = build_today(db, user, market_id=mkt_id)
     return data
+
+
+# ────────────────────────────────────────────── «امروز در برج» (v1.15)
+def build_today(db: Session, user: User, market_id: int | None = None) -> dict:
+    """کارت‌های اقدام واقعی به‌جای کارت‌های تزئینی — ساکن در چند ثانیه بفهمد
+    امروز چه کاری دارد: چه چیزی آمادهٔ دریافت است، کجا باید تصمیم بگیرد و
+    کدام فرصت یا نظرسنجی تا فردا باز است. هر کارت: برچسب متنی + آیکون + مسیر."""
+    now = now_utc()
+
+    # حل عضویت/نقش — همان قواعد build_dashboard
+    ms_all = db.query(Membership).filter(Membership.user_id == user.id).all()
+    active_ms = [m for m in ms_all if m.status == MembershipStatus.active]
+    membership = next((m for m in active_ms if m.market_id == market_id), None) \
+        if market_id else (active_ms[0] if active_ms else None)
+    if membership is None and market_id:
+        market = db.get(Market, market_id)
+        mkt_id = market.id if market else market_id
+    else:
+        mkt_id = membership.market_id if membership else market_id
+    roles = {ra.role for ra in db.query(RoleAssignment).filter(
+        RoleAssignment.user_id == user.id, RoleAssignment.is_active == True,  # noqa: E712
+        RoleAssignment.market_id == mkt_id).all()} if mkt_id else set()
+    if membership:
+        roles.add(MarketRole.buyer)
+    if user.is_super_admin and mkt_id:
+        roles.add(MarketRole.market_admin)
+
+    actions: list[dict] = []
+
+    def add(kind: str, icon: str, title: str, message: str, route: str, *,
+            urgency: str = "info", deadline_at=None, count: int | None = None) -> None:
+        actions.append({
+            "kind": kind, "icon": icon, "title": title, "message": message,
+            "route": route, "urgency": urgency, "deadline_at": deadline_at, "count": count,
+        })
+
+    def iso(dt) -> str | None:
+        return dt.isoformat() if dt else None
+
+    # ── خریدار / ساکن
+    if membership:
+        ready_groups = (db.query(FulfillmentGroup, SellerOrder, Order)
+                        .join(SellerOrder, FulfillmentGroup.seller_order_id == SellerOrder.id)
+                        .join(Order, SellerOrder.order_id == Order.id)
+                        .filter(Order.buyer_id == user.id, Order.market_id == mkt_id,
+                                FulfillmentGroup.status == GroupStatus.ready)
+                        .order_by(FulfillmentGroup.due_at).limit(3).all())
+        for g, sub, order in ready_groups:
+            overdue = g.due_at is not None and g.due_at < now
+            add("pickup_ready", "inventory_2",
+                "آمادهٔ دریافت",
+                f"بخشی از سفارش {order.order_number} در فروشگاه برج آماده است"
+                + ("؛ موعد دریافت گذشته است" if overdue else "؛ با کد دریافت در صفحهٔ سفارش"),
+                route=f"/orders/{order.id}",
+                urgency="urgent" if overdue else "action", deadline_at=iso(g.due_at))
+
+        # نیازمند تصمیم: گروه شکست‌خوردهٔ سفارش پرداخت‌شده، یا گروه در جریان روی گره‌ای
+        # که دیگر فعال نیست — خریدار باید مسیر را انتخاب کند، نه انتقال بی‌صدا (v1.15)
+        decision_groups = (db.query(FulfillmentGroup, SellerOrder, Order)
+                           .join(SellerOrder, FulfillmentGroup.seller_order_id == SellerOrder.id)
+                           .join(Order, SellerOrder.order_id == Order.id)
+                           .join(Payment, Payment.order_id == Order.id)
+                           .outerjoin(FulfillmentNode,
+                                      FulfillmentNode.id == FulfillmentGroup.node_id)
+                           .filter(Order.buyer_id == user.id, Order.market_id == mkt_id,
+                                   Payment.status.in_([PaymentStatus.success,
+                                                       PaymentStatus.partially_refunded]),
+                                   ((FulfillmentGroup.status == GroupStatus.failed) |
+                                    ((FulfillmentGroup.status.in_(
+                                        [GroupStatus.pending, GroupStatus.preparing,
+                                         GroupStatus.ready])) &
+                                     (FulfillmentNode.is_active == False))))  # noqa: E712
+                           .order_by(FulfillmentGroup.id.desc()).limit(2).all())
+        for g, sub, order in decision_groups:
+            add("needs_decision", "alt_route",
+                "نیازمند تصمیم شما",
+                f"اجرا در فروشگاه برج برای بخشی از سفارش {order.order_number} انجام نشد؛ "
+                "تحویل مستقیم یا بازپرداخت همین بخش را انتخاب کنید",
+                route=f"/orders/{order.id}", urgency="urgent")
+
+        if membership.unit_id:
+            unpaid = (db.query(ChargeAssessment)
+                      .filter(ChargeAssessment.market_id == mkt_id,
+                              ChargeAssessment.unit_id == membership.unit_id,
+                              ChargeAssessment.voided_at.is_(None),
+                              ChargeAssessment.status.in_(["unpaid", "partial"])).all())
+            if unpaid:
+                add("charge_due", "receipt_long",
+                    "شارژ معوق واحد",
+                    f"{len(unpaid)} قبض شارژ پرداخت‌نشده دارید",
+                    route="/my-charges", urgency="action", count=len(unpaid))
+
+        near_quota = (db.query(WelfareCampaign)
+                      .filter(WelfareCampaign.market_id == mkt_id,
+                              WelfareCampaign.status == WelfareCampaignStatus.collecting,
+                              WelfareCampaign.min_quota.isnot(None),
+                              WelfareCampaign.quota_progress * 100 >=
+                              WelfareCampaign.min_quota * 60)
+                      .order_by(WelfareCampaign.id.desc()).limit(2).all())
+        for c in near_quota:
+            add("campaign_quorum", "groups",
+                "خرید جمعی نزدیک حد نصاب",
+                f"کارزار «{c.title[:40]}» به حد نصاب نزدیک شده است "
+                f"({c.quota_progress} از {c.min_quota})؛ شرایط و قیمت نهایی را ببینید",
+                route="/welfare", urgency="action")
+
+        # نظرسنجی در حال بستن — که کاربر واجد شرایط است و هنوز شرکت نکرده
+        closing = (db.query(Survey).filter(
+            Survey.market_id == mkt_id, Survey.status == SurveyStatus.open,
+            Survey.ends_at.isnot(None), Survey.ends_at <= now + timedelta(hours=48),
+            Survey.ends_at > now).order_by(Survey.ends_at).limit(2).all())
+        for s in closing:
+            eligible = db.query(SurveyEligibleVoter).filter(
+                SurveyEligibleVoter.survey_id == s.id,
+                SurveyEligibleVoter.user_id == user.id).first()
+            participated = db.query(SurveyParticipation).filter(
+                SurveyParticipation.survey_id == s.id,
+                SurveyParticipation.user_id == user.id).first() is not None
+            if eligible is not None and not participated:
+                add("survey_closing", "how_to_vote",
+                    "صدای ساکنان",
+                    f"نظرخواهی «{s.title[:40]}» تا فردا باز است؛ نظر شما در تصمیم برج اثر دارد",
+                    route="/surveys", urgency="action", deadline_at=iso(s.ends_at))
+
+    # ── فروشنده
+    if mkt_id and MarketRole.seller in roles:
+        profile_ids = [p.id for p in db.query(SellerProfile).filter(
+            SellerProfile.market_id == mkt_id, SellerProfile.user_id == user.id).all()]
+        if profile_ids:
+            pending_orders = db.query(SellerOrder).filter(
+                SellerOrder.market_id == mkt_id,
+                SellerOrder.seller_profile_id.in_(profile_ids),
+                SellerOrder.status == SellerOrderStatus.pending_accept).count()
+            if pending_orders:
+                add("seller_orders", "pending_actions",
+                    "سفارش در انتظار پذیرش",
+                    f"{pending_orders} سفارش منتظر پاسخ شماست؛ پذیرش/رد را ثبت کنید",
+                    route="/seller-orders", urgency="urgent", count=pending_orders)
+            pending_offers = db.query(Offer).filter(
+                Offer.seller_profile_id.in_(profile_ids),
+                Offer.status == OfferStatus.pending_review).count()
+            if pending_offers:
+                add("seller_offers", "storefront",
+                    "عرضه در انتظار تأیید",
+                    f"{pending_offers} عرضهٔ شما در بررسی مدیر برج است",
+                    route="/seller-offers", urgency="info", count=pending_offers)
+
+    # ── اپراتور گره
+    if mkt_id:
+        ops = (db.query(FulfillmentNode)
+               .join(NodeOperator, NodeOperator.node_id == FulfillmentNode.id)
+               .filter(NodeOperator.user_id == user.id, NodeOperator.is_active == True,  # noqa: E712
+                       FulfillmentNode.market_id == mkt_id).all())
+        node_ids = [n.id for n in ops]
+        if node_ids:
+            in_transit = db.query(StockMovement).filter(
+                StockMovement.node_id.in_(node_ids),
+                StockMovement.status == MovementStatus.in_transit).count()
+            if in_transit:
+                add("node_receive", "local_shipping",
+                    "در انتظار دریافت مرسوله",
+                    f"{in_transit} مرسوله در راه فروشگاه است؛ دریافت را تأیید کنید",
+                    route="/node-ops", urgency="action", count=in_transit)
+            ready_n = db.query(FulfillmentGroup).filter(
+                FulfillmentGroup.node_id.in_(node_ids),
+                FulfillmentGroup.status == GroupStatus.ready).count()
+            if ready_n:
+                add("node_handover", "handshake",
+                    "آمادهٔ تحویل به ساکنان",
+                    f"{ready_n} گروه آمادهٔ تحویل با کد دریافت است",
+                    route="/node-ops", urgency="action", count=ready_n)
+            overdue_n = db.query(FulfillmentGroup).filter(
+                FulfillmentGroup.node_id.in_(node_ids),
+                FulfillmentGroup.status.in_([GroupStatus.pending, GroupStatus.preparing]),
+                FulfillmentGroup.due_at.isnot(None),
+                FulfillmentGroup.due_at < now).count()
+            if overdue_n:
+                add("node_overdue", "schedule",
+                    "مانده بیش از مهلت",
+                    f"{overdue_n} گروه از موعد تعیین‌شده گذشته است",
+                    route="/node-ops", urgency="urgent", count=overdue_n)
+            disc_n = db.query(CustodyEvent).filter(
+                CustodyEvent.node_id.in_(node_ids),
+                CustodyEvent.event_type.in_(["shortage", "count"])).count()
+            if disc_n:
+                add("node_discrepancy", "report_problem",
+                    "مغایرت برای بررسی",
+                    f"{disc_n} رخداد کسری/شمارش ثبت شده است؛ بررسی انسانی لازم است",
+                    route="/node-ops", urgency="urgent", count=disc_n)
+
+    # ── مدیر برج
+    if mkt_id and MarketRole.market_admin in roles:
+        base = reports_service.admin_dashboard(db, mkt_id)
+        approvals = base.get("approvals_pending") or 0
+        if isinstance(approvals, dict):
+            total_approvals = sum(int(v) for v in approvals.values())
+        else:
+            total_approvals = int(approvals)
+        if total_approvals:
+            add("admin_approvals", "approval",
+                "تأییدهای در انتظار",
+                f"{total_approvals} درخواست (عضویت/فروشنده/عرضه) منتظر بررسی شماست",
+                route="/admin-approvals", urgency="action", count=total_approvals)
+        disputes_open = base.get("disputes_open")
+        if disputes_open:
+            add("admin_disputes", "gavel",
+                "پروندهٔ اختلاف باز",
+                f"{disputes_open} پرونده در جریان است",
+                route="/admin-disputes", urgency="info", count=disputes_open)
+
+    # ترتیب: فوری → اقدام → اطلاع؛ حداکثر ۵ کارت برای تمرکز
+    order_rank = {"urgent": 0, "action": 1, "info": 2}
+    actions.sort(key=lambda a: order_rank.get(a["urgency"], 3))
+    return {"date": now.date().isoformat(), "actions": actions[:5]}

@@ -9,7 +9,8 @@ from app.models.comms import Dispute, Notification
 from app.models.delivery import Delivery
 from app.models.fulfillment import (CustodyEvent, CustodyPosition, FulfillmentGroup,
                                     FulfillmentItem, FulfillmentNode, NodeCapability,
-                                    NodeOperator, SellerNodeAgreementVersion, StockMovement)
+                                    NodeOperator, NodePickupWindow, NodeWindowReservation,
+                                    SellerNodeAgreementVersion, StockMovement)
 from app.models.enums import (  # noqa: F401 — دسترسی راحت
     AgreementStatus, AssessmentStatus, AppealStatus, ApprovalStatus, ApprovalType, CapabilityKey,
     CartStatus, CaseCategory, ChargeMethod, ChargeSource, CustodyEventType, EntryStatus,

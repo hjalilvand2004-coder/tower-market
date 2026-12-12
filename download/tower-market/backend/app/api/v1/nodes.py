@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.deps import CurrentUser
-from app.core.errors import Conflict, NotFound
+from app.core.errors import Conflict, NotFound, ValidationError
 from app.models import (CustodyPosition, CustodyEvent, FulfillmentGroup, FulfillmentNode,
                         GroupStatus, MovementStatus, NodeOperator, StockMovement)
 from app.services import fulfillment_service
@@ -62,6 +62,120 @@ def _node_group(db: Session, node_id: int, group_id: int) -> FulfillmentGroup:
     if g is None or g.node_id != node_id:
         raise NotFound("گروه اجرا برای این گره یافت نشد")
     return g
+
+
+# ────────────────────────────── بازه‌های دریافت با ظرفیت واقعی (v1.15)
+class WindowIn(BaseModel):
+    starts_at: str   # ISO 8601 — مثال: 2026-12-12T18:00:00
+    ends_at: str
+    capacity: int = Field(ge=1)
+    note: str | None = None
+
+
+@router.get("/{node_id}/windows")
+def list_windows(node_id: int, db: Session = Depends(get_db), user: CurrentUser = None,
+                 include_past: bool = False):
+    """فهرست بازه‌های دریافت برای اپراتور — با ظرفیت آزاد هر بازه."""
+    from app.core.security import now_utc
+    from datetime import datetime
+    node = _get_node(db, node_id)
+    _require_operator(db, node, user)
+    items = fulfillment_service.windows_all(db, node_id, include_past=include_past)
+    return {"items": items, "now": now_utc().isoformat(),
+            "server_now_epoch": int(datetime.timestamp(now_utc()))}
+
+
+@router.post("/{node_id}/windows")
+def create_window(node_id: int, payload: WindowIn, db: Session = Depends(get_db),
+                  user: CurrentUser = None):
+    """تعریف بازهٔ دریافت — وعدهٔ تحویل بر پایهٔ ظرفیت واقعی، نه صرفاً فعال بودن گره."""
+    from datetime import datetime
+    node = _get_node(db, node_id)
+    _require_operator(db, node, user)
+    try:
+        starts = datetime.fromisoformat(payload.starts_at)
+        ends = datetime.fromisoformat(payload.ends_at)
+    except ValueError:
+        raise ValidationError("قالب زمان بازه صحیح نیست؛ ISO 8601 لازم است")
+    window = fulfillment_service.create_window(db, node, user, starts_at=starts,
+                                               ends_at=ends, capacity=payload.capacity,
+                                               note=payload.note)
+    db.commit()
+    return fulfillment_service.serialize_window(window, window.capacity)
+
+
+class WindowPatchIn(BaseModel):
+    capacity: int | None = Field(default=None, ge=1)
+    is_active: bool | None = None
+    note: str | None = None
+
+
+@router.patch("/{node_id}/windows/{window_id}")
+def patch_window(node_id: int, window_id: int, payload: WindowPatchIn,
+                 db: Session = Depends(get_db), user: CurrentUser = None):
+    """اصلاح ظرفیت/فعال‌سازی — غیرفعال‌سازی، رزروهای باز را آزاد می‌کند."""
+    from app.models import NodePickupWindow
+    node = _get_node(db, node_id)
+    _require_operator(db, node, user)
+    window = db.get(NodePickupWindow, window_id)
+    if window is None or window.node_id != node_id:
+        raise NotFound("بازه یافت نشد")
+    data = payload.model_dump(exclude_none=True)
+    fulfillment_service.update_window(db, window, user, data)
+    db.commit()
+    from app.services.fulfillment_service import _capacity_left
+    return fulfillment_service.serialize_window(window, _capacity_left(db, window))
+
+
+@router.get("/{node_id}/queues")
+def node_queues(node_id: int, db: Session = Depends(get_db), user: CurrentUser = None):
+    """چهار صف عملیاتی موبایل‌پسند: در انتظار دریافت، آماده تحویل، مانده بیش از مهلت، مغایرت."""
+    from app.core.security import now_utc
+    from app.models import Order, OrderItem, SellerOrder
+    node = _get_node(db, node_id)
+    _require_operator(db, node, user)
+    now = now_utc()
+    in_transit = db.query(StockMovement).filter(
+        StockMovement.node_id == node_id,
+        StockMovement.status == MovementStatus.in_transit).order_by(StockMovement.id).all()
+    ready_groups = db.query(FulfillmentGroup).filter(
+        FulfillmentGroup.node_id == node_id,
+        FulfillmentGroup.status == GroupStatus.ready).order_by(FulfillmentGroup.due_at).all()
+    overdue_groups = db.query(FulfillmentGroup).filter(
+        FulfillmentGroup.node_id == node_id,
+        FulfillmentGroup.status.in_([GroupStatus.pending, GroupStatus.preparing]),
+        FulfillmentGroup.due_at.isnot(None),
+        FulfillmentGroup.due_at < now).order_by(FulfillmentGroup.due_at).all()
+    events = db.query(CustodyEvent).filter(
+        CustodyEvent.node_id == node_id,
+        CustodyEvent.event_type.in_(["shortage", "count"])).order_by(
+        CustodyEvent.id.desc()).limit(50).all()
+
+    def _group_row(g: FulfillmentGroup) -> dict:
+        from app.models import FulfillmentItem, Order, OrderItem, SellerOrder
+        sub = db.get(SellerOrder, g.seller_order_id)
+        order = db.get(Order, sub.order_id) if sub else None
+        item = db.query(OrderItem).join(
+            FulfillmentItem, FulfillmentItem.order_item_id == OrderItem.id).filter(
+            FulfillmentItem.group_id == g.id).first()
+        return {
+            "group_id": g.id, "sub_number": sub.sub_number if sub else None,
+            "order_number": order.order_number if order else None,
+            "first_item_title": item.title if item else None,
+            "status": g.status, "due_at": (g.due_at.isoformat() if g.due_at else None),
+            "window": fulfillment_service.serialize_group_window(db, g),
+        }
+
+    return {
+        "awaiting_receive": [_serialize_movement(m) for m in in_transit],
+        "ready_for_handover": [_group_row(g) for g in ready_groups],
+        "overdue": [_group_row(g) for g in overdue_groups],
+        "discrepancies": [{
+            "id": e.id, "event_type": e.event_type, "qty": e.qty,
+            "offer_id": e.offer_id, "owner_seller_profile_id": e.owner_seller_profile_id,
+            "note": e.note, "created_at": e.created_at.isoformat(),
+        } for e in events],
+    }
 
 
 @router.get("/{node_id}/groups")

@@ -52,7 +52,7 @@ interface PublicStats {
 }
 
 const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.8.0/TowerMarket-Mobile-1.8.0.apk'
-const APP_VERSION = 'v1.14.3'
+const APP_VERSION = 'v1.15.0'
 
 const FEATURES = [
   { icon: <VerifiedUserRounded />, tint: '#8b5cf6', title: 'فقط ساکنان تأییدشده', text: 'عضویت با کد اختصاصی برج و تأیید مدیر ساختمان؛ هیچ غریبه‌ای راه ندارد. خرید و فروش در جمع امن همسایه‌ها انجام می‌شود.' },

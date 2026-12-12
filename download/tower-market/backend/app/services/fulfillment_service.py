@@ -12,7 +12,7 @@
 - کسری به بازهٔ نگهداری مربوط می‌شود (custody_events)، نه خودکار به فروشنده یا خریدار.
 - هیچ عملیاتی از گره، امتیاز فروشنده یا خریدار را تغییر نمی‌دهد (ایزولگی اعتبار).
 """
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, update
 from sqlalchemy.orm import Session
@@ -22,10 +22,11 @@ from app.core.security import generate_numeric_code, now_utc
 from app.models import (AgreementStatus, CustodyEvent, CustodyEventType, CustodyPosition,
                         FulfillmentGroup, FulfillmentItem, FulfillmentNode, GroupStatus,
                         InventoryBalance, LedgerAccount, MarketRole, MovementStatus,
-                        MovementType, NodeCapability, NodeOperator, NodeService,
-                        Offer, OfferStatus, Order, OrderItem, Payment, PaymentStatus,
-                        RoleAssignment, SellerNodeAgreementVersion, SellerOrder,
-                        SellerOrderStatus, SellerProfile, StockMovement, User)
+                        MovementType, NodeCapability, NodeOperator, NodePickupWindow,
+                        NodeService, NodeWindowReservation, Offer, OfferStatus, Order,
+                        OrderItem, Payment, PaymentStatus, RoleAssignment,
+                        SellerNodeAgreementVersion, SellerOrder, SellerOrderStatus,
+                        SellerProfile, StockMovement, User)
 from app.services import (audit_service, governance_service, notification_service,
                           payment_service)
 
@@ -56,15 +57,42 @@ def get_node(db: Session, market_id: int, node_id: int) -> FulfillmentNode:
 
 
 def update_node(db: Session, node: FulfillmentNode, actor: User, data: dict) -> FulfillmentNode:
+    was_active = node.is_active
     for field in ("name", "location_text", "open_hours", "max_daily_parcels", "is_active"):
         if field in data and data[field] is not None:
             setattr(node, field, data[field])
     db.flush()
+    if was_active and not node.is_active:
+        # تعطیلی گره هیچ‌گاه سفارش را بی‌صدا به مسیر دیگر نمی‌برد (v1.15):
+        # خریدار تصمیم می‌گیرد — تحویل مستقیم یا بازپرداخت همان بخش.
+        _notify_node_closed(db, node)
     audit_service.log_action(db, action="fulfillment.node_update", market_id=node.market_id,
                              actor=actor, entity_type="fulfillment_node", entity_id=node.id,
                              after={k: data[k] for k in data if k in
                                     ("name", "location_text", "max_daily_parcels", "is_active")})
     return node
+
+
+def _notify_node_closed(db: Session, node: FulfillmentNode) -> None:
+    groups = db.query(FulfillmentGroup).filter(
+        FulfillmentGroup.node_id == node.id,
+        FulfillmentGroup.status.in_([GroupStatus.pending, GroupStatus.preparing,
+                                     GroupStatus.ready])).all()
+    for g in groups:
+        release_group_reservation(db, g)
+        sub = db.get(SellerOrder, g.seller_order_id)
+        order = db.get(Order, sub.order_id) if sub else None
+        if order is None:
+            continue
+        notification_service.notify(
+            db, order.buyer_id, type="fulfillment.node_closed",
+            title=notification_service.order_status_title(),
+            body="فروشگاه برج برای یکی از بخش‌های سفارش شما فعال نیست؛ "
+                 "در صفحهٔ سفارش انتخاب کنید: تحویل مستقیم یا بازپرداخت همان بخش.",
+            market_id=node.market_id,
+            payload={"order_id": order.id, "seller_order_id": sub.id, "group_id": g.id,
+                     "decision_required": True, "node_id": node.id})
+    db.flush()
 
 
 def upsert_capability(db: Session, node: FulfillmentNode, actor: User, *, service: str,
@@ -184,13 +212,16 @@ def agreement_for_open_order(db: Session, seller_profile_id: int, node_id: int) 
 
 
 # ────────────────────────────────────────────── گزینه‌های تحویل برای خریدار
-def delivery_options(db: Session, offer: Offer) -> list[dict]:
+def delivery_options(db: Session, offer: Offer, *, items_rials: int | None = None) -> list[dict]:
     """گره‌هایی که برای این عرضه می‌توانند نقطهٔ تحویل باشند — پس از سه شرط سند.
 
     خروجی برای کارت کالا/تسویه: فروشنده کیست، چه گزینه‌ای هست و هزینهٔ هر گزینه.
+    items_rials (v1.15): مبنای واقعی محاسبهٔ نرخ درصدی؛ پیش‌فرض قیمت یک واحد عرضه است تا
+    هزینهٔ نمایش‌داده‌شده به خریدار گمراه‌کننده نباشد — نقطهٔ نهایی، snapshot چک‌اوت است.
     """
     if offer.status != OfferStatus.active:
         return []
+    base = items_rials if items_rials is not None else offer.price_rials
     rows = db.query(FulfillmentNode, NodeCapability).join(
         NodeCapability, NodeCapability.node_id == FulfillmentNode.id).filter(
         FulfillmentNode.market_id == offer.market_id,
@@ -206,13 +237,16 @@ def delivery_options(db: Session, offer: Offer) -> list[dict]:
         if agreement is None:
             continue  # رضایت نسخه‌دار فروشنده شرط است
         terms_service = (agreement.terms or {}).get("services", {}).get("delivery_point") or {}
-        fee = _fee_from_terms(terms_service, cap, items_rials=0)
+        fee = _fee_from_terms(terms_service, cap, items_rials=base)
         options.append({
             "node_id": node.id, "name": node.name, "location_text": node.location_text,
             "open_hours": node.open_hours,
             "fee_payer": terms_service.get("fee_payer") or cap.fee_payer,
             "fee_amount_rials": fee,
+            "fee_mode": terms_service.get("fee_mode") or cap.fee_mode,
             "agreement_version": agreement.version_no,
+            # بازه‌های دریافت آینده با ظرفیت آزاد — وعدهٔ تحویل بر پایهٔ ظرفیت واقعی (v1.15)
+            "next_windows": upcoming_windows(db, node.id, limit=3),
         })
     return options
 
@@ -235,27 +269,33 @@ def _fee_from_terms(terms_service: dict, cap: NodeCapability, *, items_rials: in
 def create_groups_for_sub(db: Session, sub: SellerOrder, lines: list[dict]) -> int:
     """گروه‌بندی اقلام یک زیرسفارش بر اساس مسیر انتخابی هر قلم.
 
-    lines: [{"offer": Offer, "qty": int, "node_id": int | None}]
+    lines: [{"offer": Offer, "qty": int, "node_id": int | None, "window_id": int | None}]
     خروجی: مجموع هزینهٔ خدمت گره که پرداخت‌کنندهٔ آن خریدار است (افشا و محاسبه پیش از پرداخت).
+    بازهٔ دریافت با ظرفیت واقعی (v1.15): اقلامِ یک گره با بازه‌های متفاوت، گروه‌های مستقل
+    می‌سازند؛ موعد هر گروه = پایان بازهٔ انتخابی خریدار.
     """
-    by_node: dict[int, list[dict]] = {}
+    by_path: dict[tuple[int, int | None], list[dict]] = {}
     direct: list[dict] = []
     for line in lines:
         if line.get("node_id"):
-            by_node.setdefault(int(line["node_id"]), []).append(line)
+            by_path.setdefault((int(line["node_id"]),
+                                int(line["window_id"]) if line.get("window_id") else None),
+                               []).append(line)
         else:
             direct.append(line)
 
-    if not by_node:
+    if not by_path and not direct:
+        return 0
+    if not by_path:
         return 0  # زیرسفارش تک‌مسیرهٔ مستقیم — جریان قدیم بدون گروه
 
     buyer_fee_total = 0
     seq = 1
-    for node_id in sorted(by_node):
+    for (node_id, window_id) in sorted(by_path, key=lambda k: (k[0], k[1] or 0)):
         node = db.get(FulfillmentNode, node_id)
         if node is None or not node.is_active or node.market_id != sub.market_id:
             raise ValidationError("گره انتخابی برای یکی از اقلام فعال نیست")
-        node_lines = by_node[node_id]
+        node_lines = by_path[(node_id, window_id)]
         offer0 = node_lines[0]["offer"]
         cap = _capability_for_offer(db, node_id, NodeService.delivery_point, offer0)
         if cap is None:
@@ -284,7 +324,9 @@ def create_groups_for_sub(db: Session, sub: SellerOrder, lines: list[dict]) -> i
             due_at=now_utc() + timedelta(days=1),
         )
         db.add(group)
-        db.flush()
+        db.flush()  # شناسهٔ گروه برای رزرو بازه لازم است
+        if window_id:
+            _reserve_window(db, group, node_id, int(window_id))
         for line in node_lines:
             db.add(FulfillmentItem(group_id=group.id, order_item_id=line["item_id"],
                                    qty=line["qty"]))
@@ -303,6 +345,37 @@ def create_groups_for_sub(db: Session, sub: SellerOrder, lines: list[dict]) -> i
             db.add(FulfillmentItem(group_id=group.id, order_item_id=line["item_id"],
                                    qty=line["qty"]))
     return buyer_fee_total
+
+
+def _reserve_window(db: Session, group: FulfillmentGroup, node_id: int, window_id: int) -> None:
+    """رزرو جایگاه بازهٔ دریافت با کنترل ظرفیت واقعی — پر بودن = خطای شفاف پیش از پرداخت."""
+    window = db.get(NodePickupWindow, window_id)
+    if window is None or window.node_id != node_id:
+        raise ValidationError("بازهٔ دریافت انتخابی با گره اقلام هم‌خوان نیست")
+    if not window.is_active:
+        raise ValidationError("بازهٔ دریافت انتخابی دیگر فعال نیست")
+    if window.ends_at <= now_utc():
+        raise ValidationError("بازهٔ دریافت انتخابی گذشته است؛ بازهٔ دیگری را انتخاب کنید")
+    # قفل ردیف بازه برای جلوگیری از فروش بیش از ظرفیت در هم‌زمانی (PostgreSQL)
+    locked = db.query(NodePickupWindow).filter(
+        NodePickupWindow.id == window.id).with_for_update().first()
+    if _capacity_left(db, locked or window) <= 0:
+        raise Conflict("ظرفیت بازهٔ «دریافت از فروشگاه برج» پر شده است؛ "
+                       "بازهٔ دیگری انتخاب کنید یا مسیر مستقیم را برگزینید")
+    group.window_id = window.id
+    group.due_at = window.ends_at  # وعدهٔ تحویل = پایان بازهٔ وعده‌داده‌شده
+    db.add(NodeWindowReservation(window_id=window.id, group_id=group.id))
+    db.flush()
+
+
+def release_group_reservation(db: Session, group: FulfillmentGroup) -> None:
+    """آزادسازی جایگاه بازه در لغو/شکست گروه — ظرفیت برای ساکن دیگر باز می‌گردد."""
+    res = db.query(NodeWindowReservation).filter(
+        NodeWindowReservation.group_id == group.id,
+        NodeWindowReservation.released_at.is_(None)).first()
+    if res is not None:
+        res.released_at = now_utc()
+        db.flush()
 
 
 def _capability_for_offer(db: Session, node_id: int, service: NodeService, offer: Offer) -> NodeCapability | None:
@@ -403,13 +476,104 @@ def report_group_failure(db: Session, group: FulfillmentGroup, actor: User, *, r
         raise Conflict("این گروه قابل ثبت شکست نیست")
     group.status = GroupStatus.failed
     group.cancel_reason = reason.strip()[:400] or None
+    release_group_reservation(db, group)
     sub = db.get(SellerOrder, group.seller_order_id)
     _sync_sub_from_groups(db, sub)
+    order = db.get(Order, sub.order_id) if sub else None
+    if order is not None:
+        # خریدار باید تصمیم بگیرد، نه اینکه سفارش بی‌صدا جابه‌جا شود (v1.15)
+        notification_service.notify(
+            db, order.buyer_id, type="fulfillment.group_failed",
+            title=notification_service.order_status_title(),
+            body="اجرا در فروشگاه برج برای بخشی از سفارش شما انجام نشد؛ "
+                 "در صفحهٔ سفارش انتخاب کنید: تحویل مستقیم یا بازپرداخت همان بخش.",
+            market_id=group.market_id,
+            payload={"order_id": order.id, "seller_order_id": sub.id, "group_id": group.id,
+                     "decision_required": True, "reason": reason[:200]})
     db.flush()
     audit_service.log_action(db, action="fulfillment.group_fail", market_id=group.market_id,
                              actor=actor, entity_type="fulfillment_group", entity_id=group.id,
                              after={"reason": reason})
     return group
+
+
+def reroute_failed_group(db: Session, group: FulfillmentGroup, user: User, *,
+                         mode: str) -> dict:
+    """تصمیم خریدار پس از شکست/تعطیلی گره: بازپرداخت همان بخش یا تبدیل به تحویل مستقیم.
+
+    سفارش هرگز یک‌جانبه به مسیر گران‌تر منتقل نمی‌شود؛ هزینهٔ خدمتِ پرداخت‌شدهٔ خریدار
+    در هر دو حالت جزو بازپرداخت/اصلاح است.
+    """
+    if group.status == GroupStatus.failed:
+        pass  # شکست ثبت‌شده — تصمیم خریدار لازم است
+    elif group.status in (GroupStatus.pending, GroupStatus.preparing, GroupStatus.ready):
+        node = db.get(FulfillmentNode, group.node_id) if group.node_id else None
+        if node is None or node.is_active:
+            raise Conflict("این گروه در وضعیت نیاز به تصمیم نیست")
+        # گره تعطیل شده اما شکست هنوز ثبت نشده — همان مسیر تصمیم باز است
+    else:
+        raise Conflict("این گروه در وضعیت نیاز به تصمیم نیست")
+    sub = db.get(SellerOrder, group.seller_order_id)
+    order = db.get(Order, sub.order_id)
+    if order is None or order.buyer_id != user.id:
+        raise PermissionDenied("این گروه متعلق به سفارش شما نیست")
+
+    items = _group_order_items(db, group)
+    amount = sum(i.total_price_rials for i in items)
+    if group.fee_payer == "buyer":
+        amount += group.fee_rials
+
+    if mode == "refund":
+        group.status = GroupStatus.cancelled
+        group.cancelled_at = now_utc()
+        group.cancel_reason = "انتخاب بازپرداخت توسط خریدار"
+        payment = db.query(Payment).filter(
+            Payment.order_id == order.id,
+            Payment.status.in_([PaymentStatus.success, PaymentStatus.partially_refunded]),
+        ).first()
+        if payment is not None and amount > 0:
+            payment_service.create_refund(db, payment, seller_order_id=sub.id,
+                                          amount_rials=amount,
+                                          reason=f"بازپرداخت بخش پس از شکست گره (گروه #{group.id})",
+                                          created_by_id=user.id)
+        notification_service.notify(
+            db, user.id, type="payment.refund",
+            title="بازپرداخت بخش سفارش ثبت شد",
+            body="بازگشت وجه بخشِ درختی سفارش در جریان است؛ جزئیات در صفحهٔ سفارش.",
+            market_id=group.market_id, payload={"order_id": order.id, "group_id": group.id})
+    elif mode == "direct":
+        group.status = GroupStatus.cancelled
+        group.cancelled_at = now_utc()
+        group.cancel_reason = "انتخاب تحویل مستقیم توسط خریدار"
+        direct = FulfillmentGroup(
+            seller_order_id=sub.id, market_id=sub.market_id, node_id=None,
+            service="direct", seq=group.seq, status=GroupStatus.pending,
+            fee_rials=0, fee_payer=None,
+            due_at=now_utc() + timedelta(days=1),
+            fee_breakdown={"switched_from_group": group.id, "node_fee_refunded": group.fee_payer == "buyer"},
+        )
+        db.add(direct)
+        db.flush()
+        for item in db.query(FulfillmentItem).filter(FulfillmentItem.group_id == group.id).all():
+            item.group_id = direct.id
+        notification_service.notify(
+            db, user.id, type="fulfillment.rerouted_direct",
+            title=notification_service.order_status_title(),
+            body="بخش درختی سفارش به تحویل مستقیم فروشنده منتقل شد؛ هماهنگی توسط فروشنده انجام می‌شود.",
+            market_id=group.market_id, payload={"order_id": order.id, "group_id": direct.id})
+    else:
+        raise ValidationError("حالت تصمیم باید «refund» یا «direct» باشد")
+
+    _sync_sub_from_groups(db, sub)
+    if sub.status == SellerOrderStatus.delivered and order is not None:
+        from app.services import order_service
+        order_service.maybe_complete_order(db, order)
+    db.flush()
+    audit_service.log_action(db, action="fulfillment.group_reroute", market_id=group.market_id,
+                             actor=user, entity_type="fulfillment_group", entity_id=group.id,
+                             after={"mode": mode, "amount_rials": amount})
+    return {"group_id": group.id, "mode": mode, "amount_rials": amount,
+            "sub_status": sub.status}
 
 
 def cancel_group_by_buyer(db: Session, group: FulfillmentGroup, user: User,
@@ -419,6 +583,7 @@ def cancel_group_by_buyer(db: Session, group: FulfillmentGroup, user: User,
     group.status = GroupStatus.cancelled
     group.cancelled_at = now_utc()
     group.cancel_reason = (reason or "لغو توسط خریدار")[:400]
+    release_group_reservation(db, group)
     sub = db.get(SellerOrder, group.seller_order_id)
     order = db.get(Order, sub.order_id)
     payment = db.query(Payment).filter(
@@ -729,3 +894,175 @@ def ensure_node_operator(db: Session, node: FulfillmentNode, user: User) -> None
     if ra is not None:
         return
     raise PermissionDenied("شما اپراتور این گره نیستید")
+
+
+# ────────────────────────────────────────────── بازهٔ دریافت با ظرفیت واقعی (v1.15)
+def create_window(db: Session, node: FulfillmentNode, actor: User, *,
+                  starts_at: datetime, ends_at: datetime, capacity: int,
+                  note: str | None = None) -> NodePickupWindow:
+    """تعریف بازهٔ دریافت عینی (تاریخ‌دار) — وعدهٔ تحویل بر پایهٔ ظرفیت واقعی."""
+    if ends_at <= starts_at:
+        raise ValidationError("پایان بازه باید پس از شروع آن باشد")
+    if capacity < 1:
+        raise ValidationError("ظرفیت بازه باید حداقل ۱ باشد")
+    window = NodePickupWindow(node_id=node.id, starts_at=starts_at, ends_at=ends_at,
+                              capacity=int(capacity), note=(note or None),
+                              created_by_id=actor.id)
+    db.add(window)
+    db.flush()
+    audit_service.log_action(db, action="fulfillment.window_create", market_id=node.market_id,
+                             actor=actor, entity_type="node_pickup_window", entity_id=window.id,
+                             after={"starts_at": window.starts_at.isoformat(),
+                                    "ends_at": window.ends_at.isoformat(),
+                                    "capacity": window.capacity})
+    return window
+
+
+def update_window(db: Session, window: NodePickupWindow, actor: User, data: dict) -> NodePickupWindow:
+    """فعال/غیرفعال‌سازی یا اصلاح ظرفیت — ظرفیت جدید نمی‌تواند کمتر از رزروهای جاری باشد."""
+    used = db.query(func.count(NodeWindowReservation.id)).filter(
+        NodeWindowReservation.window_id == window.id,
+        NodeWindowReservation.released_at.is_(None)).scalar() or 0
+    if "capacity" in data and data["capacity"] is not None:
+        if int(data["capacity"]) < used:
+            raise Conflict(f"ظرفیت نمی‌تواند کمتر از رزروهای جاری ({used}) باشد")
+    if "is_active" in data and data["is_active"] is not None and not data["is_active"]:
+        for g in db.query(FulfillmentGroup).filter(
+                FulfillmentGroup.window_id == window.id,
+                FulfillmentGroup.status.in_([GroupStatus.pending, GroupStatus.preparing])).all():
+            release_group_reservation(db, g)
+    for field in ("starts_at", "ends_at", "capacity", "is_active", "note"):
+        if field in data and data[field] is not None:
+            setattr(window, field, data[field])
+    db.flush()
+    audit_service.log_action(db, action="fulfillment.window_update",
+                             market_id=db.get(FulfillmentNode, window.node_id).market_id,
+                             actor=actor, entity_type="node_pickup_window", entity_id=window.id,
+                             after={k: data[k] for k in data if k in ("capacity", "is_active")})
+    return window
+
+
+def _capacity_left(db: Session, window: NodePickupWindow) -> int:
+    used = db.query(func.count(NodeWindowReservation.id)).filter(
+        NodeWindowReservation.window_id == window.id,
+        NodeWindowReservation.released_at.is_(None)).scalar() or 0
+    return max(0, int(window.capacity) - int(used))
+
+
+def serialize_window(w: NodePickupWindow, capacity_left: int) -> dict:
+    return {
+        "id": w.id, "node_id": w.node_id,
+        "starts_at": w.starts_at.isoformat(), "ends_at": w.ends_at.isoformat(),
+        "capacity": w.capacity, "capacity_left": capacity_left,
+        "is_active": w.is_active, "note": w.note,
+    }
+
+
+def upcoming_windows(db: Session, node_id: int, *, limit: int = 5,
+                     now: datetime | None = None) -> list[dict]:
+    """بازه‌های آیندهٔ فعال با ظرفیت آزاد — فقط این‌ها به خریدار نشان داده می‌شود."""
+    now = now or now_utc()
+    rows = db.query(NodePickupWindow).filter(
+        NodePickupWindow.node_id == node_id,
+        NodePickupWindow.is_active == True,  # noqa: E712
+        NodePickupWindow.ends_at > now,
+    ).order_by(NodePickupWindow.starts_at).limit(limit * 3).all()
+    out = []
+    for w in rows:
+        left = _capacity_left(db, w)
+        if left <= 0:
+            continue  # پر — گزینهٔ خریدار نیست؛ دلیل و بازهٔ جایگزین خودش نشان داده می‌شود
+        out.append(serialize_window(w, left))
+        if len(out) >= limit:
+            break
+    return out
+
+
+def windows_all(db: Session, node_id: int, *, include_past: bool = False) -> list[dict]:
+    """فهرست کامل برای اپراتور — با شمار رزرو و ظرفیت آزاد."""
+    now = now_utc()
+    q = db.query(NodePickupWindow).filter(NodePickupWindow.node_id == node_id)
+    if not include_past:
+        q = q.filter(NodePickupWindow.ends_at > now)
+    rows = q.order_by(NodePickupWindow.starts_at).all()
+    return [serialize_window(w, _capacity_left(db, w)) for w in rows]
+
+
+def serialize_group_window(db: Session, group: FulfillmentGroup) -> dict | None:
+    """اطلاعات بازهٔ گروه برای رسید و پیگیری — وعدهٔ تحویل قابل‌فهم برای خریدار."""
+    if group.window_id is None:
+        return None
+    w = db.get(NodePickupWindow, group.window_id)
+    if w is None:
+        return None
+    return {"id": w.id, "starts_at": w.starts_at.isoformat(), "ends_at": w.ends_at.isoformat(),
+            "note": w.note, "due_at": (group.due_at.isoformat() if group.due_at else None)}
+
+
+# ────────────────────────────────────────────── رسید شفاف (v1.15)
+RESPONSIBLE = {"delivery_point": "فروشگاه برج", "direct": "فروشنده",
+               "custody": "فروشگاه برج", "welfare_distribution": "فروشگاه برج",
+               "in_person_sales": "فروشگاه برج"}
+
+
+def group_receipt_row(db: Session, group: FulfillmentGroup) -> dict:
+    """ردیف رسید یک گروه اجرا — چه کسی مسئول تحویل است و سهم خدمت چقدر است."""
+    items = _group_order_items(db, group)
+    node = db.get(FulfillmentNode, group.node_id) if group.node_id else None
+    return {
+        "group_id": group.id,
+        "service": group.service,
+        "responsible": RESPONSIBLE.get(str(group.service), "فروشنده"),
+        "node_name": node.name if node else None,
+        "status": group.status,
+        "due_at": (group.due_at.isoformat() if group.due_at else None),
+        "window": serialize_group_window(db, group),
+        "items": [{"title": i.title, "qty": i.qty, "unit_price_rials": i.unit_price_rials,
+                   "total_price_rials": i.total_price_rials} for i in items],
+        "items_total_rials": sum(i.total_price_rials for i in items),
+        "fee_rials": group.fee_rials if group.fee_payer == "buyer" else 0,
+        "fee_payer": group.fee_payer,
+        "fee_note": ("هزینهٔ خدمت فروشگاه برج" if group.fee_payer == "buyer" and group.fee_rials
+                     else ("هزینهٔ خدمت به عهدهٔ فروشنده است" if group.fee_payer == "seller"
+                           else None)),
+    }
+
+
+def sub_receipt(db: Session, sub: SellerOrder) -> dict:
+    """رسید شفاف یک زیرسفارش — اقلام، هزینه‌ها و مسئول تحویل هر بخش."""
+    profile = db.get(SellerProfile, sub.seller_profile_id)
+    groups = [group_receipt_row(db, g) for g in groups_of_sub(db, sub.id)]
+    return {
+        "seller_order_id": sub.id,
+        "sub_number": sub.sub_number,
+        "seller_name": profile.display_name if profile else None,
+        "status": sub.status,
+        "items_total_rials": sub.items_total_rials,
+        "delivery_fee_rials": sub.delivery_fee_rials,
+        "groups": groups,
+        "node_fee_total_rials": sum(g["fee_rials"] for g in groups),
+        "total_rials": sub.total_rials,
+    }
+
+
+def order_receipt(db: Session, order: Order) -> dict:
+    """رسید شفاف کامل سفارش — خریدار بدون تماس با مدیر باید بفهمد مبلغ نهایی چگونه
+    محاسبه شده، مسئول تحویل کیست و برای کسری کجا اقدام کند."""
+    subs = db.query(SellerOrder).filter(SellerOrder.order_id == order.id) \
+        .order_by(SellerOrder.sub_number).all()
+    return {
+        "order_id": order.id,
+        "order_number": order.order_number,
+        "status": order.status,
+        "created_at": (order.created_at.isoformat() if order.created_at else None),
+        "subtotal_rials": order.subtotal_rials,
+        "delivery_total_rials": order.delivery_total_rials,
+        "node_fee_total_rials": order.node_fee_total_rials,
+        "total_rials": order.total_rials,
+        "seller_orders": [sub_receipt(db, s) for s in subs],
+        "guidance": {
+            "shortage": "برای کسری، عدم تطابق یا دریافت‌نشده‌ی کالا از مرکز اختلاف اقدام کنید.",
+            "route": "/disputes",
+            "responsible_note": "مسئول تحویل هر بخش کنار همان بخش در رسید مشخص است.",
+        },
+    }

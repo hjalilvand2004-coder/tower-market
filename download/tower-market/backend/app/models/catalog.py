@@ -5,7 +5,7 @@
 """
 from datetime import datetime
 
-from sqlalchemy import JSON, BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
@@ -65,6 +65,8 @@ class Offer(Base, TimestampMixin):
     delivery_methods: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     delivery_fee_rials: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
     free_delivery_over_rials: Mapped[int | None] = mapped_column(BigInteger)
+    # مقدار عددی در واحد_label برای «مقایسهٔ واقعی قیمت» (v1.15) — مثلاً بستهٔ ۵کیلویی: unit_qty=5
+    unit_qty: Mapped[float | None] = mapped_column(Float)
     storage_conditions: Mapped[str | None] = mapped_column(Text)
     expiry_note: Mapped[str | None] = mapped_column(Text)                            # تاریخ انقضا/حساسیت
     note: Mapped[str | None] = mapped_column(Text)

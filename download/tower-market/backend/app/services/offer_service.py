@@ -16,7 +16,8 @@ from app.models import (ApprovalRequest, ApprovalStatus, ApprovalType, Category,
 from app.services import audit_service, catalog_service, inventory_service, notification_service
 
 MINOR_FIELDS = {"price_rials", "compare_at_price_rials", "delivery_fee_rials",
-                "free_delivery_over_rials", "prep_hours", "storage_conditions", "expiry_note", "note"}
+                "free_delivery_over_rials", "prep_hours", "storage_conditions", "expiry_note", "note",
+                "unit_qty"}
 MAJOR_FIELDS = {"product_id", "variant_id", "min_order_qty", "max_order_qty",
                 "supply_source", "delivery_methods"}
 
@@ -67,6 +68,7 @@ def create_offer(db: Session, market_id: int, profile: SellerProfile, *, data: d
         delivery_methods=data.get("delivery_methods") or ["door"],
         delivery_fee_rials=int(data.get("delivery_fee_rials") or 0),
         free_delivery_over_rials=data.get("free_delivery_over_rials"),
+        unit_qty=data.get("unit_qty"),
         storage_conditions=data.get("storage_conditions"),
         expiry_note=data.get("expiry_note"),
         note=data.get("note"),

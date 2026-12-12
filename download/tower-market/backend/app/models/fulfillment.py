@@ -98,6 +98,38 @@ class SellerNodeAgreementVersion(Base, TimestampMixin):
     created_by_id: Mapped[int | None] = mapped_column(Integer)
 
 
+class NodePickupWindow(Base):
+    """بازهٔ دریافت در گره — وعدهٔ تحویل بر پایهٔ ظرفیت واقعی، نه صرفاً فعال بودن گره (v1.15).
+
+    بازه‌ها عینی و تاریخ‌دارند (مثلاً امروز ۱۸–۲۰ با ظرفیت ۱۲)؛ هر رزرو یک جایگاه از ظرفیت را
+    می‌گیرد و با لغو/شکست گروه آزاد می‌شود.
+    """
+    __tablename__ = "node_pickup_windows"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    node_id: Mapped[int] = mapped_column(ForeignKey("fulfillment_nodes.id"), index=True, nullable=False)
+    starts_at: Mapped[datetime] = mapped_column(UTCDateTime(), index=True, nullable=False)
+    ends_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    capacity: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
+    note: Mapped[str | None] = mapped_column(String(200))
+    created_by_id: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=now_utc, nullable=False)
+
+
+class NodeWindowReservation(Base):
+    """رزرو جایگاه بازهٔ دریافت — یک گروه حداکثر یک بازه؛ آزادسازی در لغو/شکست گروه."""
+    __tablename__ = "node_window_reservations"
+    __table_args__ = (UniqueConstraint("window_id", "group_id", name="uq_window_group"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    window_id: Mapped[int] = mapped_column(ForeignKey("node_pickup_windows.id"), index=True, nullable=False)
+    group_id: Mapped[int] = mapped_column(ForeignKey("fulfillment_groups.id"),
+                                          unique=True, index=True, nullable=False)
+    released_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=now_utc, nullable=False)
+
+
 class FulfillmentGroup(Base, TimestampMixin):
     """گروه انجام سفارش — یک مسیر اجرا برای بخشی از اقلام زیرسفارش؛ وضعیت و هزینهٔ مستقل.
 
@@ -124,6 +156,8 @@ class FulfillmentGroup(Base, TimestampMixin):
 
     pickup_code: Mapped[str | None] = mapped_column(String(10))          # کد دریافتِ همین گروه
     due_at: Mapped[datetime | None] = mapped_column(UTCDateTime())       # موعد اجرای گروه
+    window_id: Mapped[int | None] = mapped_column(ForeignKey("node_pickup_windows.id"),
+                                                  index=True)            # بازهٔ دریافت انتخابی خریدار (v1.15)
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     ready_at: Mapped[datetime | None] = mapped_column(UTCDateTime())

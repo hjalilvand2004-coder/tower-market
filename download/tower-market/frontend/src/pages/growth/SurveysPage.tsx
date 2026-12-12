@@ -20,7 +20,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { useAuth } from '../../state/auth'
-import { EmptyBox, LoadingBox, PageContainer, PageHeader } from '../../components/common'
+import { EmptyBox, FaDate, LoadingBox, PageContainer, PageHeader } from '../../components/common'
 
 interface Question {
   id: number; position: number; qtype: string; prompt: string
@@ -50,7 +50,14 @@ interface Results {
   trend?: Record<string, number>
   units_voted?: number | null; total_units?: number | null
 }
-interface Followup { status: string | null; status_label?: string; summary?: string; limitation_note?: string; budget_note?: string; timeline_note?: string; report?: string; note?: string }
+interface Followup {
+  status: string | null; status_label?: string; summary?: string
+  limitation_note?: string; budget_note?: string; timeline_note?: string; report?: string
+  note?: string
+  /* مسیر زمانی «پیشنهاد تا اقدام» — بدون شناسایی رأی‌دهنده (v1.15) */
+  history?: { at: string; status: string; summary: string }[]
+  updated_at?: string | null
+}
 interface SurveyDetail extends SurveyRow {
   questions: Question[]
   my_ballot: { ballot_id: number; answers: { question_id: number; answer: Record<string, unknown>; no_opinion: boolean }[] } | null
@@ -356,6 +363,25 @@ function SurveyDetailBody({ detail, vote, onErr }: {
                 <Typography variant="body2" sx={{ mt: 0.8, bgcolor: 'action.hover', p: 1.2, borderRadius: 1.5 }}>
                   گزارش اجرا: {detail.followup.report}
                 </Typography>
+              )}
+              {/* مسیر زمانی تصمیم — «پیشنهاد تا اقدام» قابل‌پیگیری (v1.15) */}
+              {!!detail.followup.history?.length && (
+                <Box sx={{ mt: 1.2, pt: 1, borderTop: '1px dashed', borderColor: 'divider' }}>
+                  <Typography variant="caption" fontWeight={800} sx={{ display: 'block', mb: 0.6 }}>
+                    مسیر تصمیم (پیشنهاد تا اقدام)
+                  </Typography>
+                  <Stack spacing={0.6}>
+                    {[...detail.followup.history].reverse().map((h, i) => (
+                      <Stack key={i} direction="row" spacing={1} alignItems="flex-start" useFlexGap>
+                        <Chip size="small" variant="outlined" sx={{ height: 20, fontSize: '0.6rem', fontWeight: 800, flexShrink: 0 }}
+                          label={FOLLOWUP_FA[h.status] ?? h.status} />
+                        <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.9 }}>
+                          {h.summary} — <FaDate value={h.at} />
+                        </Typography>
+                      </Stack>
+                    ))}
+                  </Stack>
+                </Box>
               )}
             </CardContent>
           </Card>

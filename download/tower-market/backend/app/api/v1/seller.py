@@ -107,6 +107,8 @@ class OfferIn(BaseModel):
     delivery_methods: list[str] = ["door"]
     delivery_fee_rials: int = 0
     free_delivery_over_rials: int | None = None
+    # مقدار عددی در واحد_label برای مقایسهٔ واقعی قیمت (v1.15) — مثال: بستهٔ ۵کیلویی → 5
+    unit_qty: float | None = Field(default=None, gt=0)
     storage_conditions: str | None = None
     expiry_note: str | None = None
     note: str | None = None

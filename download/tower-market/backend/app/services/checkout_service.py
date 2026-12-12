@@ -49,12 +49,16 @@ def checkout(db: Session, market, buyer, *, items: list[dict] | None = None,
         cart = cart_service.get_active_cart(db, market.id, buyer.id, create=False)
 
     # مسیر اجرای هر قلم (گره انجام سفارش) — انتخاب صریح خریدار پیش از پرداخت (v1.13)
+    # window_id (v1.15): بازهٔ دریافت انتخابی در فروشگاه برج — ظرفیت واقعی
     if item_paths:
-        path_map = {int(p.get("offer_id") or 0): (int(p["node_id"]) if p.get("node_id") else None)
-                    for p in item_paths}
+        path_map = {int(p.get("offer_id") or 0): (
+            {"node_id": (int(p["node_id"]) if p.get("node_id") else None),
+             "window_id": (int(p["window_id"]) if p.get("window_id") else None)})
+            for p in item_paths}
         for raw in items:
             if int(raw.get("offer_id") or 0) in path_map:
-                raw["node_id"] = path_map[int(raw.get("offer_id") or 0)]
+                raw["node_id"] = path_map[int(raw.get("offer_id") or 0)]["node_id"]
+                raw["window_id"] = path_map[int(raw.get("offer_id") or 0)]["window_id"]
 
     # ---------- ۲) اعتبارسنجی عرضه‌ها و گروه‌بندی بر اساس فروشنده
     offers_by_seller: dict[int, list[dict]] = {}
@@ -75,7 +79,8 @@ def checkout(db: Session, market, buyer, *, items: list[dict] | None = None,
             raise ValidationError(f"حداکثر خرید برای «عرضه {offer.id}» {offer.max_order_qty} است")
 
         offers_by_seller.setdefault(offer.seller_profile_id, []).append(
-            {"offer": offer, "qty": qty, "node_id": int(raw["node_id"]) if raw.get("node_id") else None})
+            {"offer": offer, "qty": qty, "node_id": int(raw["node_id"]) if raw.get("node_id") else None,
+             "window_id": int(raw["window_id"]) if raw.get("window_id") else None})
 
     if not offers_by_seller:
         raise ValidationError("هیچ قلمی برای ثبت سفارش وجود ندارد")
@@ -95,6 +100,14 @@ def checkout(db: Session, market, buyer, *, items: list[dict] | None = None,
             if fulfillment_service.active_agreement(db, line["offer"].seller_profile_id, node.id) is None:
                 raise ValidationError(
                     f"توافق نسخه‌دار فروشنده با گره «{node.name}» برای سفارش‌های جدید معتبر نیست")
+            # بازهٔ دریافت — اعتبارسنجی زودهنگام پیش از هر رزرو موجودی (v1.15)
+            if line.get("window_id"):
+                from app.models import NodePickupWindow
+                win = db.get(NodePickupWindow, int(line["window_id"]))
+                if win is None or win.node_id != node.id:
+                    raise ValidationError("بازهٔ دریافت انتخابی با گره اقلام هم‌خوان نیست")
+                if not win.is_active or win.ends_at <= now_utc():
+                    raise ValidationError("بازهٔ دریافت انتخابی فعال نیست یا گذشته است")
 
     # ---------- ۲.۵) گِیت حکمرانی: پذیرش منشور نسخه‌دار + محدودیت تعامل محرمانه (v1.7.0)
     missing = governance_service.ensure_policy_accepted(db, market.id, buyer, ["conduct", "financial"])

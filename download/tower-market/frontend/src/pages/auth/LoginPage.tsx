@@ -19,7 +19,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../state/auth'
 
-const APP_VERSION = 'v1.14.3'
+const APP_VERSION = 'v1.15.0'
 const MINT = '#c4b5fd'
 const CTA_GRADIENT = 'linear-gradient(135deg, #a78bfa 0%, #e879f9 48%, #fb7185 100%)'
 const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.12.0/TowerMarket-Mobile-1.12.0.apk'

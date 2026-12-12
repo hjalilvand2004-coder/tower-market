@@ -18,23 +18,33 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import AccountBalanceWalletRounded from '@mui/icons-material/AccountBalanceWalletRounded'
 import AdminPanelSettingsRounded from '@mui/icons-material/AdminPanelSettingsRounded'
+import AltRouteRounded from '@mui/icons-material/AltRouteRounded'
+import ApprovalRounded from '@mui/icons-material/ApprovalRounded'
 import AutoModeRounded from '@mui/icons-material/AutoModeRounded'
 import Balance from '@mui/icons-material/Balance'
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded'
 import Dashboard from '@mui/icons-material/Dashboard'
 import Gavel from '@mui/icons-material/Gavel'
 import GroupsRounded from '@mui/icons-material/GroupsRounded'
+import HandshakeRounded from '@mui/icons-material/HandshakeRounded'
+import HowToVoteRounded from '@mui/icons-material/HowToVoteRounded'
 import InsightsRounded from '@mui/icons-material/InsightsRounded'
+import Inventory2Rounded from '@mui/icons-material/Inventory2Rounded'
 import LocalShippingRounded from '@mui/icons-material/LocalShippingRounded'
 import MilitaryTechRounded from '@mui/icons-material/MilitaryTechRounded'
+import PendingActionsRounded from '@mui/icons-material/PendingActionsRounded'
 import PinDropRounded from '@mui/icons-material/PinDropRounded'
 import PollRounded from '@mui/icons-material/PollRounded'
 import PriceCheckRounded from '@mui/icons-material/PriceCheckRounded'
+import ReceiptLongRounded from '@mui/icons-material/ReceiptLongRounded'
+import ReportProblemRounded from '@mui/icons-material/ReportProblemRounded'
 import RequestPageRounded from '@mui/icons-material/RequestPageRounded'
 import RocketLaunchRounded from '@mui/icons-material/RocketLaunchRounded'
+import ScheduleRounded from '@mui/icons-material/ScheduleRounded'
 import ShieldRounded from '@mui/icons-material/ShieldRounded'
 import ShoppingBag from '@mui/icons-material/ShoppingBag'
 import Storefront from '@mui/icons-material/Storefront'
+import TodayRounded from '@mui/icons-material/TodayRounded'
 import VerifiedUser from '@mui/icons-material/VerifiedUser'
 import VolunteerActivism from '@mui/icons-material/VolunteerActivism'
 import WbSunnyRounded from '@mui/icons-material/WbSunnyRounded'
@@ -95,6 +105,37 @@ interface DashboardData {
   active_campaigns?: number
   latest_campaign?: { title: string; status: string; min_quota: number; unit_price_rials: number } | null
   donut: { kind: string | null; label: string; total: number; segments: { key: string; count: number }[] }
+  /* «امروز در برج» (v1.15) — کارت‌های اقدام واقعی بالای داشبورد */
+  today?: {
+    date: string
+    actions: {
+      kind: string; icon: string; title: string; message: string
+      route: string; urgency: 'urgent' | 'action' | 'info'
+      deadline_at: string | null; count: number | null
+    }[]
+  }
+}
+
+/* آیکون هر کارت اقدام — وضعیت‌ها هرگز فقط با رنگ نشان داده نمی‌شوند؛ برچسب + آیکون دارند */
+const TODAY_ICONS: Record<string, React.ReactNode> = {
+  inventory_2: <Inventory2Rounded />,
+  alt_route: <AltRouteRounded />,
+  groups: <GroupsRounded />,
+  how_to_vote: <HowToVoteRounded />,
+  receipt_long: <ReceiptLongRounded />,
+  pending_actions: <PendingActionsRounded />,
+  storefront: <Storefront />,
+  local_shipping: <LocalShippingRounded />,
+  handshake: <HandshakeRounded />,
+  schedule: <ScheduleRounded />,
+  report_problem: <ReportProblemRounded />,
+  approval: <ApprovalRounded />,
+  gavel: <Gavel />,
+}
+const URGENT_LABEL: Record<string, string> = {
+  urgent: 'نیازمند اقدام فوری',
+  action: 'اقدام امروز',
+  info: 'اطلاع',
 }
 
 /* برچسب مراحل پیگیری سفارش خریدار — مطابق وضعیت‌های واقعی Order */
@@ -404,6 +445,98 @@ export default function WelcomeDashboard() {
           </Box>
         </Box>
       </Paper>
+
+      {/* ── «امروز در برج» — کارت‌های اقدام واقعی (v1.15) ──
+          هویت بصری: سرمه‌ای عمیق + تصویر شب برج؛ اقدام اصلی: فیروزه‌ای روشن؛ موعد: کهربایی */}
+      {!!d?.today?.actions?.length && (
+        <Paper elevation={0} sx={{
+          position: 'relative', overflow: 'hidden', mt: 1.6, borderRadius: 4,
+          background: 'linear-gradient(135deg, #0d2b45 0%, #103e56 55%, #14506b 100%)',
+          color: '#ffffff',
+        }}>
+          {/* تصویر شب برج — هویت بصری سربرگ */}
+          <Box component="img" src="/imageborj2.png" alt=""
+            sx={{
+              position: 'absolute', left: -30, bottom: -40, width: { xs: 180, md: 260 },
+              opacity: 0.22, pointerEvents: 'none', userSelect: 'none',
+              maskImage: 'radial-gradient(ellipse at center, black 40%, transparent 72%)',
+              WebkitMaskImage: 'radial-gradient(ellipse at center, black 40%, transparent 72%)',
+            }} />
+          <Box sx={{ position: 'relative', zIndex: 1, p: { xs: 1.8, md: 2.2 } }}>
+            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1.2 }}>
+              <TodayRounded sx={{ color: '#3fd4d9' }} />
+              <Typography sx={{ fontWeight: 900, fontSize: { xs: '1rem', md: '1.15rem' } }}>
+                امروز در برج
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.75)' }}>
+                آنچه امروز منتظر شماست — از دادهٔ واقعی سامانه
+              </Typography>
+            </Stack>
+            <Box sx={{
+              display: 'grid', gap: 1.1,
+              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(auto-fit, minmax(300px, 1fr))' },
+            }}>
+              {d.today.actions.map((a, i) => (
+                <Box key={`${a.kind}-${i}`} component={RouterLink} to={a.route}
+                  sx={{
+                    display: 'flex', gap: 1.2, alignItems: 'flex-start', p: 1.4,
+                    borderRadius: 3, textDecoration: 'none', color: 'inherit',
+                    bgcolor: 'rgba(255,255,255,0.08)',
+                    border: '1px solid ' + (a.urgency === 'urgent' ? 'rgba(229,165,77,0.75)' : 'rgba(63,212,217,0.35)'),
+                    transition: 'all .18s ease', cursor: 'pointer',
+                    '&:hover': { transform: 'translateY(-2px)', bgcolor: 'rgba(255,255,255,0.14)' },
+                    '&:active': { transform: 'scale(0.99)' },
+                  }}>
+                  <Box sx={{
+                    width: 42, height: 42, flexShrink: 0, borderRadius: '50%', display: 'grid',
+                    placeItems: 'center', bgcolor: 'rgba(63,212,217,0.18)', color: '#3fd4d9',
+                    border: '1px solid rgba(63,212,217,0.45)',
+                  }}>
+                    {TODAY_ICONS[a.icon] ?? <PendingActionsRounded />}
+                  </Box>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Stack direction="row" alignItems="center" spacing={0.8} sx={{ flexWrap: 'wrap' }}>
+                      <Typography sx={{ fontWeight: 800, fontSize: '0.92rem' }}>{a.title}</Typography>
+                      <Chip size="small" icon={a.urgency === 'urgent'
+                        ? <ReportProblemRounded sx={{ fontSize: 13 }} />
+                        : <CheckCircleRounded sx={{ fontSize: 13 }} />}
+                        label={URGENT_LABEL[a.urgency] ?? URGENT_LABEL.info}
+                        sx={{
+                          height: 20, fontSize: '0.62rem', fontWeight: 800,
+                          bgcolor: a.urgency === 'urgent' ? 'rgba(229,165,77,0.95)' : 'rgba(63,212,217,0.9)',
+                          color: a.urgency === 'urgent' ? '#3a2704' : '#062a2d',
+                          '& .MuiChip-icon': { color: 'inherit' },
+                        }} />
+                    </Stack>
+                    <Typography variant="caption" sx={{ display: 'block', mt: 0.4, color: 'rgba(255,255,255,0.88)', lineHeight: 1.8 }}>
+                      {a.message}
+                    </Typography>
+                    <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 0.7, flexWrap: 'wrap' }}>
+                      <Box component="span" sx={{
+                        display: 'inline-flex', alignItems: 'center', gap: 0.4, px: 1.1, py: 0.3,
+                        borderRadius: 9, bgcolor: '#3fd4d9', color: '#062a2d',
+                        fontSize: '0.72rem', fontWeight: 800,
+                      }}>
+                        مشاهده و اقدام
+                      </Box>
+                      {a.deadline_at && (
+                        <Chip size="small" icon={<ScheduleRounded sx={{ fontSize: 13 }} />}
+                          label={`موعد: ${faDate(a.deadline_at, true)}`}
+                          sx={{
+                            height: 20, fontSize: '0.62rem', fontWeight: 700,
+                            bgcolor: 'rgba(229,165,77,0.18)', color: '#ffd28a',
+                            border: '1px solid rgba(229,165,77,0.5)',
+                            '& .MuiChip-icon': { color: '#ffd28a' },
+                          }} />
+                      )}
+                    </Stack>
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        </Paper>
+      )}
 
       {/* ── کارت‌های خدماتی نقش‌محور ── */}
       <Box sx={{ display: 'grid', gap: 1.2, mt: 1.6, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' } }}>

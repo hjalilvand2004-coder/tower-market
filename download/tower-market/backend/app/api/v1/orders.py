@@ -35,6 +35,38 @@ def my_order(order_id: int, db: Session = Depends(get_db), user: CurrentUser = N
     return serialize_order(db, order)
 
 
+@router.get("/me/orders/{order_id}/receipt")
+def order_receipt(order_id: int, db: Session = Depends(get_db), user: CurrentUser = None):
+    """رسید شفاف سفارش (v1.15) — اجزای مبلغ نهایی، مسئول تحویل هر بخش و مسیر اقدام."""
+    from app.services import fulfillment_service
+    order = order_service.get_buyer_order(db, order_id, user)
+    return fulfillment_service.order_receipt(db, order)
+
+
+class GroupRerouteIn(BaseModel):
+    """تصمیم خریدار پس از شکست/تعطیلی گره: بازگشت وجه بخش یا تحویل مستقیم (v1.15)."""
+    mode: str  # refund | direct
+
+
+@router.post("/me/seller-orders/{seller_order_id}/groups/{group_id}/reroute")
+def reroute_group(seller_order_id: int, group_id: int, payload: GroupRerouteIn,
+                  db: Session = Depends(get_db), user: CurrentUser = None):
+    from app.models import FulfillmentGroup
+    from app.services import fulfillment_service
+    sub = db.get(SellerOrder, seller_order_id)
+    if sub is None:
+        raise NotFound("زیرسفارش یافت نشد")
+    order = db.get(Order, sub.order_id)
+    if order is None or order.buyer_id != user.id:
+        raise NotFound("زیرسفارش یافت نشد")
+    group = db.get(FulfillmentGroup, group_id)
+    if group is None or group.seller_order_id != sub.id:
+        raise NotFound("گروه اجرا یافت نشد")
+    result = fulfillment_service.reroute_failed_group(db, group, user, mode=payload.mode)
+    db.commit()
+    return result
+
+
 @router.post("/me/orders/{order_id}/cancel")
 def cancel_order(order_id: int, db: Session = Depends(get_db), user: CurrentUser = None):
     order = order_service.get_buyer_order(db, order_id, user)

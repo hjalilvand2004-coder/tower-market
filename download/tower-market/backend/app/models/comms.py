@@ -21,6 +21,8 @@ class Notification(Base):
     body: Mapped[str | None] = mapped_column(Text)
     payload: Mapped[dict | None] = mapped_column(JSON)
     read_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    # ساعات سکوت (v1.15): اعلان غیرفوریِ شب تا پایان سکوت موکول می‌شود؛ فوری‌ها بلافاصله
+    deliver_after: Mapped[datetime | None] = mapped_column(UTCDateTime())
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=now_utc, nullable=False)
 
 

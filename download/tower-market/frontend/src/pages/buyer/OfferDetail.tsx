@@ -25,7 +25,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import type { Offer, Paged, Review } from '../../api/types'
 import { EmptyBox, ErrorBox, FaDate, LoadingBox, Money, PageContainer } from '../../components/common'
-import { DELIVERY_METHOD_LABELS, SUPPLY_SOURCE_LABELS } from '../../lib/format'
+import { DELIVERY_METHOD_LABELS, SUPPLY_SOURCE_LABELS, faDate } from '../../lib/format'
 import { useAuth } from '../../state/auth'
 import { useThemeMode } from '../../state/themeMode'
 import { BRAND } from '../../theme'
@@ -40,6 +40,112 @@ function Stars({ value, size = 16 }: { value: number; size?: number }) {
           : <StarOutlineRounded key={i} sx={{ fontSize: size, color: 'text.disabled' }} />
       ))}
     </Stack>
+  )
+}
+
+/* ── مقایسهٔ واقعی قیمت (v1.15): قیمت استاندارد بر اساس واحد + دلیل هر پیشنهاد ── */
+interface CompareRow {
+  offer_id: number
+  title: string
+  brand: string | null
+  price_rials: number
+  unit_qty: number | null
+  unit_label: string | null
+  unit_price_rials: number | null
+  delivery_fee_rials: number
+  updated_at: string | null
+  reasons: string[]
+  is_subject: boolean
+  seller: string | null
+}
+interface CompareData {
+  subject_offer_id: number
+  unit_label: string | null
+  items: CompareRow[]
+  comparable_count: number
+  limited: boolean
+  limited_note: string | null
+}
+
+function RealPriceComparison({ offerId }: { offerId: string }) {
+  const { brand } = useThemeMode()
+  const { activeMarket } = useAuth()
+  const q = useQuery({
+    queryKey: ['real-compare', activeMarket?.market_id, offerId],
+    queryFn: () => api<CompareData>(
+      `/markets/${activeMarket?.market_id}/offers/${offerId}/compare`),
+    enabled: !!activeMarket,
+  })
+  if (q.isLoading || q.isError) return null
+  const data = q.data!
+  // بدون دادهٔ کافی، مقایسهٔ واقعی نشان داده نمی‌شود تا گمراه‌کننده نباشد
+  if (data.comparable_count < 2) return null
+  const best = data.items[0]
+
+  return (
+    <Card sx={{ mt: 3 }}>
+      <CardContent sx={{ p: { xs: 2.2, sm: 3 } }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1.5 }} flexWrap="wrap" useFlexGap>
+          <Stack direction="row" alignItems="center" spacing={1}>
+            <Typography variant="subtitle1">مقایسهٔ واقعی قیمت — بر پایهٔ واحد</Typography>
+            {data.limited && (
+              <Chip size="small" color="warning" label="مقایسهٔ محدود" sx={{ fontWeight: 800 }} />
+            )}
+          </Stack>
+          <Typography variant="caption" color="text.secondary">
+            قیمت هر {data.unit_label ?? 'واحد'} مبنای مقایسه است، نه قیمت بسته
+          </Typography>
+        </Stack>
+        <Stack spacing={1}>
+          {data.items.slice(0, 6).map((r) => (
+            <Stack key={r.offer_id} direction="row" alignItems="center" spacing={1.2}
+              sx={{
+                p: 1.1, borderRadius: 2.5,
+                border: '1px solid', borderColor: r.is_subject ? brand.teal : 'divider',
+                bgcolor: r.is_subject ? 'action.selected' : 'transparent',
+              }}
+              flexWrap="wrap" useFlexGap>
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Typography variant="body2" fontWeight={r.is_subject ? 800 : 700}
+                  sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap' }}>
+                  {r.title}
+                  {r.is_subject && <Chip size="small" label="کالای حاضر" color="primary" sx={{ height: 20, fontSize: '0.62rem' }} />}
+                  {r.offer_id === best.offer_id && !r.is_subject && (
+                    <Chip size="small" color="success" label="قیمت واحد کمتر" sx={{ height: 20, fontSize: '0.62rem', fontWeight: 800 }} />
+                  )}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.3 }}>
+                  {r.seller ?? ''}
+                  {r.brand ? ` · ${r.brand}` : ''}
+                  {r.updated_at ? ` · به‌روزرسانی: ${faDate(r.updated_at, false)}` : ''}
+                </Typography>
+                {r.reasons.length > 0 && (
+                  <Stack direction="row" spacing={0.5} sx={{ mt: 0.5, flexWrap: 'wrap', rowGap: 0.4 }} useFlexGap>
+                    {r.reasons.map((reason) => (
+                      <Chip key={reason} size="small" variant="outlined"
+                        label={reason} sx={{ height: 19, fontSize: '0.6rem', fontWeight: 700 }} />
+                    ))}
+                  </Stack>
+                )}
+              </Box>
+              <Box sx={{ textAlign: 'left' }}>
+                <Typography variant="body2" fontWeight={800}>
+                  {r.unit_price_rials?.toLocaleString('fa-IR')} تومان
+                  <span style={{ fontWeight: 500, fontSize: '0.72rem' }}> / {r.unit_label ?? 'واحد'}</span>
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  بسته: {r.price_rials.toLocaleString('fa-IR')} تومان
+                  {r.delivery_fee_rials > 0 ? ` + ارسال ${r.delivery_fee_rials.toLocaleString('fa-IR')}` : ' · بدون هزینهٔ ارسال'}
+                </Typography>
+              </Box>
+            </Stack>
+          ))}
+        </Stack>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+          هزینهٔ نهایی با روش دریافت انتخابی در صفحهٔ تسویه حساب و رسید شفاف سفارش محاسبه می‌شود.
+        </Typography>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -395,7 +501,8 @@ export default function OfferDetail() {
         </CardContent>
       </Card>
 
-      {/* مقایسهٔ قیمت با مشابه‌ها */}
+      {/* مقایسهٔ واقعی قیمت (بر پایهٔ واحد) + مقایسهٔ قیمت در دستهٔ مشابه */}
+      <RealPriceComparison offerId={String(offerId)} />
       <PriceComparison offer={offer} />
 
       {/* نظرهای خریداران */}

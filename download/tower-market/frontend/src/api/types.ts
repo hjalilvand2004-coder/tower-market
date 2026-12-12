@@ -163,7 +163,8 @@ export interface FulfillmentGroup {
   service: string
   seq: number
   status: string
-  node: { id: number; name: string; location_text: string | null; open_hours: Record<string, string> | null } | null
+  node: { id: number; name: string; location_text: string | null; open_hours: Record<string, string> | null; is_active?: boolean } | null
+  window?: { id: number; starts_at: string; ends_at: string; note: string | null; due_at: string | null } | null
   items: { order_item_id: number; title: string; qty: number; total_price_rials: number }[]
   fee_rials: number
   fee_payer: string | null

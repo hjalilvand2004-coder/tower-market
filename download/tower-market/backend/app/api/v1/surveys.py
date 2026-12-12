@@ -252,7 +252,11 @@ def get_followup(market_id: int, survey_id: int, db: Session = Depends(get_db),
                 "note": "مدیریت موظف است پس از پایان نظرسنجی یکی از وضعیت‌ها را ثبت کند: "
                         "در حال بررسی / پذیرفته‌شده / اجرای آزمایشی / اجراشده / ردشده با دلیل / متوقف‌شده با دلیل."}
     return {"status": f.status, "summary": f.summary, "limitation_note": f.limitation_note,
-            "budget_note": f.budget_note, "timeline_note": f.timeline_note, "report": f.report}
+            "budget_note": f.budget_note, "timeline_note": f.timeline_note, "report": f.report,
+            # مسیر زمانی «پیشنهاد تا اقدام» — بدون شناسایی رأی‌دهنده (v1.15)
+            "history": [{"at": h.get("at"), "status": h.get("status"),
+                         "summary": h.get("summary")} for h in (f.history or [])],
+            "updated_at": (f.updated_at.isoformat() if getattr(f, "updated_at", None) else None)}
 
 
 @router.put("/markets/{market_id}/surveys/{survey_id}/followup")
