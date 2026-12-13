@@ -1,30 +1,29 @@
 import { createTheme } from '@mui/material/styles'
 import { faIR } from '@mui/material/locale'
 
-/** سیستم طراحی «بازار برج» v5 — Dreamy Aurora (نسخهٔ ۱٫۱۰)
- *  بازطراحی با تمرکز بر ظرافت و حس رویایی:
- *  - تایپوگرافی نرم‌تر و سبک‌تر (وزن ۶۵۰–۷۰۰ به‌جای ۸۰۰، مقیاس‌های کوچک‌تر و clamp)
- *  - گرادیان‌های سه‌رنگ رویایی (بنفش ← صورتی ← آبی نیلی)
- *  - هاله‌های شناور آرام (aurora orbs) در پس‌زمینه + انیمیشن‌های لطیف
- *  - شیشه‌ای‌سازی لطیف‌تر، سایه‌های رنگی نرم، شعاع‌های دوستانه‌تر
+/** سیستم طراحی «بازار برج» v6 — Cosmic Magenta (v1.16.1) بر پایهٔ طرح مرجع darsyar360
+ *  - زمینهٔ کیهانی سرمه‌ای عمیق با ستاره‌ها و هالهٔ سبز-فیروزه‌ای/صورتی
+ *  - اکسنت اصلی: صورتی-سرخابی با گرادیان بنفش (دکمهٔ CTA مرجع)
+ *  - اکسنت دوم: فیروزه‌ای/سبز نعنایی
+ *  - شیشه‌ای‌سازی، سایه‌های رنگی نرم و شعاع‌های دوستانه حفظ شده
  */
 
 export type ThemeMode = 'day' | 'night'
 
 /** ثابت‌های برند — همهٔ کلیدهای قبلی حفظ شده (سازگاری کامل صفحات موجود) */
 export const BRAND = {
-  teal: '#8b5cf6',        // اکسنت اصلی حالت روز (بنفش زندهٔ نرم)
-  tealDark: '#6d28d9',
-  tealDeep: '#4c1d95',
-  tealLight: '#a78bfa',   // اکسنت اصلی حالت شب
-  mint: '#e0d7ff',        // روشن‌ترین بنفش برای متن روی تیره
+  teal: '#db2777',        // اکسنت اصلی حالت روز (سرخابی زندهٔ مرجع)
+  tealDark: '#9d174d',
+  tealDeep: '#831843',
+  tealLight: '#f472b6',   // اکسنت اصلی حالت شب
+  mint: '#fbcfe8',        // روشن‌ترین صورتی برای متن روی تیره
   amber: '#d97706',
   amberLight: '#fbbf24',
-  gradientPrimary: 'linear-gradient(120deg, #c084fc 0%, #f472b6 55%, #818cf8 100%)',
-  gradientHero: 'linear-gradient(135deg, #2e1065 0%, #6d28d9 50%, #9d4edd 100%)',
+  gradientPrimary: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
+  gradientHero: 'linear-gradient(135deg, #831843 0%, #a21caf 50%, #6d28d9 100%)',
   gradientAmber: 'linear-gradient(135deg, #fcd34d 0%, #f59e0b 100%)',
-  glow: '0 6px 22px rgba(192,132,252,0.30)',
-  glowHover: '0 10px 30px rgba(244,114,182,0.42)',
+  glow: '0 6px 22px rgba(236,72,153,0.30)',
+  glowHover: '0 10px 30px rgba(168,85,247,0.42)',
 }
 
 /** متن گرادیانی سه‌رنگ رویایی */
@@ -38,50 +37,50 @@ export const gradientText = {
 
 const PALETTES = {
   day: {
-    bg: '#f6f4fb',
-    bgFallback: 'linear-gradient(180deg, #fdfbff 0%, #f4f1fb 100%)',
+    bg: '#f7f4fb',
+    bgFallback: 'linear-gradient(180deg, #fefbff 0%, #f5f2fb 100%)',
     paper: '#ffffff',
     paperGlass: 'rgba(255,255,255,0.74)',
     paperGlassSoft: 'rgba(255,255,255,0.55)',
-    ink: '#221a35',
-    inkSecondary: '#6e6588',
-    divider: 'rgba(103,80,164,0.10)',
-    border: 'rgba(103,80,164,0.13)',
-    starGlow1: 'rgba(139,92,246,0.08)',
-    starGlow2: 'rgba(244,114,182,0.07)',
-    shadow: '0 1px 3px rgba(103,68,146,0.05), 0 12px 36px rgba(139,92,246,0.09)',
-    shadowHover: '0 2px 6px rgba(103,68,146,0.07), 0 20px 48px rgba(192,132,252,0.17)',
-    softSurface: 'rgba(139,92,246,0.05)',
-    softHover: 'rgba(139,92,246,0.09)',
-    selectedBg: 'rgba(139,92,246,0.10)',
-    selectedInk: '#6d28d9',
-    rowHover: 'rgba(139,92,246,0.045)',
-    dotTexture: 'rgba(139,92,246,0.10)',
-    focusRing: 'rgba(192,132,252,0.20)',
-    scrollThumb: 'rgba(103,80,164,0.25)',
+    ink: '#2b1a30',
+    inkSecondary: '#7a6580',
+    divider: 'rgba(157,23,77,0.10)',
+    border: 'rgba(157,23,77,0.13)',
+    starGlow1: 'rgba(236,72,153,0.08)',
+    starGlow2: 'rgba(168,85,247,0.07)',
+    shadow: '0 1px 3px rgba(157,23,77,0.05), 0 12px 36px rgba(236,72,153,0.09)',
+    shadowHover: '0 2px 6px rgba(157,23,77,0.07), 0 20px 48px rgba(236,72,153,0.17)',
+    softSurface: 'rgba(236,72,153,0.05)',
+    softHover: 'rgba(236,72,153,0.09)',
+    selectedBg: 'rgba(236,72,153,0.10)',
+    selectedInk: '#9d174d',
+    rowHover: 'rgba(236,72,153,0.045)',
+    dotTexture: 'rgba(236,72,153,0.10)',
+    focusRing: 'rgba(236,72,153,0.20)',
+    scrollThumb: 'rgba(157,23,77,0.25)',
   },
   night: {
-    bg: '#0a0618',
-    bgFallback: 'linear-gradient(180deg, #171039 0%, #0a0618 55%)',
-    paper: '#171232',
+    bg: '#0b1026',
+    bgFallback: 'linear-gradient(180deg, #0e1333 0%, #0b1026 55%, #090d1f 100%)',
+    paper: '#131a38',
     paperGlass: 'rgba(255,255,255,0.055)',
     paperGlassSoft: 'rgba(255,255,255,0.035)',
     ink: '#f6f3ff',
     inkSecondary: '#b0a6d4',
     divider: 'rgba(224,215,255,0.09)',
     border: 'rgba(224,215,255,0.11)',
-    starGlow1: 'rgba(192,132,252,0.14)',
-    starGlow2: 'rgba(129,140,248,0.10)',
-    shadow: '0 2px 8px rgba(6,3,18,0.30), 0 14px 40px rgba(6,3,18,0.32)',
-    shadowHover: '0 3px 10px rgba(6,3,18,0.36), 0 22px 54px rgba(192,132,252,0.16)',
+    starGlow1: 'rgba(244,114,182,0.14)',
+    starGlow2: 'rgba(45,212,191,0.10)',
+    shadow: '0 2px 8px rgba(3,6,20,0.30), 0 14px 40px rgba(3,6,20,0.32)',
+    shadowHover: '0 3px 10px rgba(3,6,20,0.36), 0 22px 54px rgba(236,72,153,0.16)',
     softSurface: 'rgba(255,255,255,0.045)',
     softHover: 'rgba(255,255,255,0.085)',
-    selectedBg: 'rgba(192,132,252,0.14)',
-    selectedInk: '#dcc9ff',
-    rowHover: 'rgba(192,132,252,0.055)',
-    dotTexture: 'rgba(192,132,252,0.12)',
-    focusRing: 'rgba(192,132,252,0.18)',
-    scrollThumb: 'rgba(192,132,252,0.28)',
+    selectedBg: 'rgba(244,114,182,0.14)',
+    selectedInk: '#fbcfe8',
+    rowHover: 'rgba(244,114,182,0.055)',
+    dotTexture: 'rgba(244,114,182,0.12)',
+    focusRing: 'rgba(244,114,182,0.18)',
+    scrollThumb: 'rgba(244,114,182,0.28)',
   },
 } as const
 
@@ -91,11 +90,11 @@ export function brand(mode: ThemeMode) {
     ...BRAND,
     mode,
     gradientPrimary: mode === 'day'
-      ? 'linear-gradient(120deg, #8b5cf6 0%, #ec4899 55%, #6366f1 100%)'
+      ? 'linear-gradient(135deg, #db2777 0%, #9333ea 100%)'
       : BRAND.gradientPrimary,
     gradientSoft: mode === 'day'
-      ? 'linear-gradient(120deg, rgba(139,92,246,0.09) 0%, rgba(236,72,153,0.06) 55%, rgba(99,102,241,0.07) 100%)'
-      : 'linear-gradient(120deg, rgba(192,132,252,0.13) 0%, rgba(244,114,182,0.08) 55%, rgba(129,140,248,0.09) 100%)',
+      ? 'linear-gradient(120deg, rgba(236,72,153,0.09) 0%, rgba(168,85,247,0.06) 55%, rgba(45,212,191,0.07) 100%)'
+      : 'linear-gradient(120deg, rgba(244,114,182,0.13) 0%, rgba(168,85,247,0.09) 55%, rgba(45,212,191,0.08) 100%)',
     ...p,
   }
 }
@@ -106,15 +105,15 @@ export function buildTheme(mode: ThemeMode) {
   const p = PALETTES[mode]
   const dark = mode === 'night'
   const grad = dark
-    ? 'linear-gradient(120deg, #c084fc 0%, #f472b6 55%, #818cf8 100%)'
-    : 'linear-gradient(120deg, #8b5cf6 0%, #ec4899 55%, #6366f1 100%)'
+    ? 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)'
+    : 'linear-gradient(135deg, #db2777 0%, #9333ea 100%)'
   return createTheme(
     {
       direction: 'rtl',
       palette: {
         mode: dark ? 'dark' : 'light',
         primary: { main: dark ? BRAND.tealLight : BRAND.teal, dark: BRAND.tealDark, light: BRAND.tealLight, contrastText: '#ffffff' },
-        secondary: { main: dark ? '#f472b6' : '#db2777' },
+        secondary: { main: dark ? '#2dd4bf' : '#0d9488' },
         text: { primary: p.ink, secondary: p.inkSecondary },
         background: { default: p.bg, paper: p.paper },
         error: { main: dark ? '#f87171' : '#dc2626' },
@@ -147,16 +146,16 @@ export function buildTheme(mode: ThemeMode) {
             body: {
               background: dark
                 ? [
-                    // هاله‌های شناور رویایی — سه نور رنگی آرام
-                    'radial-gradient(ellipse 1100px 600px at 85% -12%, rgba(139,92,246,0.17) 0%, transparent 62%)',
-                    'radial-gradient(ellipse 820px 520px at -10% 30%, rgba(244,114,182,0.11) 0%, transparent 60%)',
-                    'radial-gradient(ellipse 760px 500px at 55% 110%, rgba(99,102,241,0.10) 0%, transparent 58%)',
+                    // هاله‌های کیهانی مرجع — صورتی بالا-راست، سبز-فیروزه‌ای پایین-چپ، بنفش مرکز
+                    'radial-gradient(ellipse 1100px 600px at 85% -12%, rgba(236,72,153,0.15) 0%, transparent 62%)',
+                    'radial-gradient(ellipse 820px 520px at -10% 78%, rgba(20,184,166,0.12) 0%, transparent 60%)',
+                    'radial-gradient(ellipse 760px 500px at 55% 110%, rgba(168,85,247,0.10) 0%, transparent 58%)',
                     p.bgFallback,
                   ].join(', ')
                 : [
-                    'radial-gradient(ellipse 1000px 560px at 88% -10%, rgba(139,92,246,0.09) 0%, transparent 62%)',
-                    'radial-gradient(ellipse 780px 480px at -8% 28%, rgba(236,72,153,0.06) 0%, transparent 58%)',
-                    'radial-gradient(ellipse 720px 460px at 50% 112%, rgba(99,102,241,0.05) 0%, transparent 56%)',
+                    'radial-gradient(ellipse 1000px 560px at 88% -10%, rgba(236,72,153,0.09) 0%, transparent 62%)',
+                    'radial-gradient(ellipse 780px 480px at -8% 28%, rgba(20,184,166,0.06) 0%, transparent 58%)',
+                    'radial-gradient(ellipse 720px 460px at 50% 112%, rgba(168,85,247,0.05) 0%, transparent 56%)',
                     p.bgFallback,
                   ].join(', '),
               backgroundAttachment: 'fixed',
@@ -164,7 +163,7 @@ export function buildTheme(mode: ThemeMode) {
               fontSize: '0.86rem',
               '-webkit-font-smoothing': 'antialiased',
               textRendering: 'optimizeLegibility',
-              '& ::selection': { background: dark ? 'rgba(192,132,252,0.30)' : 'rgba(139,92,246,0.20)' },
+              '& ::selection': { background: dark ? 'rgba(244,114,182,0.30)' : 'rgba(236,72,153,0.20)' },
               '& ::-webkit-scrollbar': { width: 8, height: 8 },
               '& ::-webkit-scrollbar-thumb': {
                 background: p.scrollThumb, borderRadius: 8,
@@ -258,7 +257,7 @@ export function buildTheme(mode: ThemeMode) {
                 boxShadow: `0 0 0 3.5px ${p.focusRing}`,
               },
               '& fieldset': { borderColor: p.divider },
-              '&:hover fieldset': { borderColor: dark ? 'rgba(192,132,252,0.45)' : 'rgba(139,92,246,0.40)' },
+              '&:hover fieldset': { borderColor: dark ? 'rgba(244,114,182,0.45)' : 'rgba(236,72,153,0.40)' },
               '&.Mui-focused fieldset': { borderColor: dark ? BRAND.tealLight : BRAND.teal, borderWidth: 1 },
             },
             input: { fontSize: '0.85rem' },
@@ -290,7 +289,7 @@ export function buildTheme(mode: ThemeMode) {
             head: {
               fontWeight: 650,
               fontSize: '0.70rem',
-              background: dark ? 'rgba(192,132,252,0.06)' : 'rgba(139,92,246,0.045)',
+              background: dark ? 'rgba(244,114,182,0.06)' : 'rgba(236,72,153,0.045)',
               color: dark ? BRAND.mint : BRAND.tealDark,
               whiteSpace: 'nowrap',
               borderBottomWidth: 1.5,
@@ -323,7 +322,7 @@ export function buildTheme(mode: ThemeMode) {
               paddingBlock: 6,
               transition: 'all .18s ease',
               '&.Mui-selected': {
-                background: `linear-gradient(120deg, ${dark ? 'rgba(192,132,252,0.16)' : 'rgba(139,92,246,0.11)'}, ${dark ? 'rgba(244,114,182,0.10)' : 'rgba(236,72,153,0.08)'})`,
+                background: `linear-gradient(120deg, ${dark ? 'rgba(244,114,182,0.16)' : 'rgba(236,72,153,0.11)'}, ${dark ? 'rgba(168,85,247,0.10)' : 'rgba(147,51,234,0.08)'})`,
                 borderInlineStart: '3px solid',
                 borderImageSlice: 1,
                 borderImageSource: grad,

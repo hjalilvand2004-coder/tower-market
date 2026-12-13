@@ -52,7 +52,7 @@ interface PublicStats {
 }
 
 const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.8.0/TowerMarket-Mobile-1.8.0.apk'
-const APP_VERSION = 'v1.15.0'
+const APP_VERSION = 'v1.16.1'
 
 const FEATURES = [
   { icon: <VerifiedUserRounded />, tint: '#8b5cf6', title: 'فقط ساکنان تأییدشده', text: 'عضویت با کد اختصاصی برج و تأیید مدیر ساختمان؛ هیچ غریبه‌ای راه ندارد. خرید و فروش در جمع امن همسایه‌ها انجام می‌شود.' },
@@ -102,97 +102,83 @@ const FAQS = [
   { q: 'امنیت و حریم خصوصی چقدر تضمین می‌شود؟', a: 'ورود فقط با OTP موبایل؛ دسترسی‌ها بر اساس نقش کنترل می‌شود؛ اطلاعات تماس خریدار فقط بعد از پرداخت برای انجام تحویل نمایان می‌شود و کد تحویل فقط خودِ خریدار می‌بیند. مشاهدهٔ اطلاعات حساس توسط مدیریت، بدون ثبت دلیل عملیاتی ممکن نیست و در لاگ ممیزی می‌ماند. بازخوردها فقط با نام مستعار منتشر می‌شوند.' },
 ]
 
-/** ویژوال هیرو: ترکیب کارت‌های شیشه‌ای شناور (موبایل/فروشگاه/کد تحویل/کمپین) */
-function HeroVisual({ brand, mode }: { brand: ReturnType<typeof useThemeMode>['brand']; mode: string }) {
+/** ماکت داشبورد زنده — مطابق کارت مرجع (هدر گرادیانی، دو کاشی آمار، نمودار میله‌ای صورتی-بنفش) */
+function DashboardMock({ brand, s }: {
+  brand: ReturnType<typeof useThemeMode>['brand']
+  s?: { users?: number; active_offers?: number }
+}) {
   const float = (delay: number) => ({ animation: `heroFloat 6s ease-in-out ${delay}s infinite` })
+  const bars = [46, 62, 88, 52, 76, 60, 82]
   return (
     <Box sx={{
-      position: 'relative', height: { xs: 300, md: 430 }, width: '100%', maxWidth: 460, mx: 'auto',
+      position: 'relative', height: { xs: 360, md: 440 }, width: '100%', maxWidth: 470, mx: 'auto',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       '@keyframes heroFloat': { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px)' } },
     }}>
-      {/* هالهٔ مرکزی */}
-      <Box sx={{
-        position: 'absolute', width: 340, height: 340, borderRadius: '50%',
-        background: mode === 'day'
-          ? 'radial-gradient(circle, rgba(124,58,237,0.18) 0%, transparent 68%)'
-          : 'radial-gradient(circle, rgba(167,139,250,0.25) 0%, transparent 68%)',
-        filter: 'blur(14px)',
-      }} />
-      {/* حلقه‌ها */}
-      <Box sx={{ position: 'absolute', width: 300, height: 300, borderRadius: '50%', border: `1px dashed ${brand.divider}` }} />
-      <Box sx={{ position: 'absolute', width: 400, height: 400, borderRadius: '50%', border: `1px solid ${brand.divider}`, opacity: 0.6 }} />
+      {/* حلقه‌های نقطه‌چین و نقاط رنگی تزئینی — مطابق مرجع */}
+      <Box sx={{ position: 'absolute', width: 360, height: 360, borderRadius: '50%', border: `1px dashed ${brand.divider}` }} />
+      <Box sx={{ position: 'absolute', width: 460, height: 460, borderRadius: '50%', border: `1px solid ${brand.divider}`, opacity: 0.55 }} />
+      <Box sx={{ position: 'absolute', width: 12, height: 12, borderRadius: '50%', bgcolor: '#2dd4bf', top: '18%', insetInlineStart: '2%', boxShadow: '0 0 14px #2dd4bf', ...float(0.5) }} />
+      <Box sx={{ position: 'absolute', width: 10, height: 10, borderRadius: '50%', bgcolor: '#ec4899', bottom: '16%', insetInlineEnd: '6%', boxShadow: '0 0 12px #ec4899', ...float(1.4) }} />
+      <Box sx={{ position: 'absolute', width: 9, height: 9, borderRadius: '50%', bgcolor: '#a78bfa', top: '58%', insetInlineEnd: '-2%', boxShadow: '0 0 10px #a78bfa', ...float(2.2) }} />
 
-      {/* کارت فروشگاه */}
-      <Card sx={{ position: 'absolute', top: { xs: 10, md: 26 }, insetInlineStart: { xs: 0, md: 24 }, width: 190, ...float(0) }}>
-        <CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}>
-          <Stack direction="row" alignItems="center" spacing={1}>
-            <Box sx={{ width: 30, height: 30, borderRadius: '9px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: brand.gradientPrimary, '& svg': { color: '#fff', fontSize: 16 } }}>
-              <StorefrontRounded />
+      <Card sx={{ width: '100%', maxWidth: 380, ...float(0), borderRadius: '22px', overflow: 'hidden' }}>
+        <CardContent sx={{ p: { xs: 2.2, md: 2.8 } }}>
+          <Stack direction="row" alignItems="center" spacing={1.3}>
+            <Box sx={{
+              width: 40, height: 40, borderRadius: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'linear-gradient(135deg, #60a5fa 0%, #ec4899 100%)',
+              boxShadow: '0 8px 22px rgba(236,72,153,0.35)', '& svg': { color: '#fff', fontSize: 21 },
+            }}>
+              <SpeedRounded />
             </Box>
-            <Typography sx={{ fontWeight: 800, fontSize: '0.8rem' }}>فروشگاه برج</Typography>
+            <Box sx={{ flex: 1 }}>
+              <Typography sx={{ fontWeight: 800, fontSize: '0.92rem' }}>داشبورد زنده</Typography>
+              <Typography variant="caption" sx={{ color: brand.inkSecondary, fontSize: '0.66rem' }}>
+                بر اساس آمار واقعی سامانه
+              </Typography>
+            </Box>
+            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'success.main', boxShadow: '0 0 0 4px rgba(52,211,153,0.15)' }} />
           </Stack>
-          <Box sx={{ mt: 1.2, display: 'flex', gap: 0.8 }}>
-            {['#8b5cf6', '#0ea5e9', '#f59e0b', '#14b8a6'].map((c) => (
-              <Box key={c} sx={{ flex: 1, height: 46, borderRadius: '10px', background: `linear-gradient(160deg, ${c}55, ${c}22)`, border: `1px solid ${c}66` }} />
+
+          {/* دو کاشی آمار */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.3, mt: 2 }}>
+            {[{ v: s?.users, l: 'ساکنان عضو' }, { v: s?.active_offers, l: 'عرضه‌های فعال' }].map((t) => (
+              <Box key={t.l} sx={{
+                borderRadius: '14px', p: 1.6, textAlign: 'center',
+                bgcolor: brand.softSurface, border: `1px solid ${brand.border}`,
+              }}>
+                <Typography sx={{
+                  fontSize: '1.5rem', fontWeight: 900, lineHeight: 1.15,
+                  background: 'linear-gradient(135deg, #f472b6, #c084fc)',
+                  WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
+                  fontFeatureSettings: '"tnum"',
+                }}>
+                  {(t.v ?? '—').toLocaleString('fa-IR')}
+                </Typography>
+                <Typography variant="caption" sx={{ color: brand.inkSecondary, fontWeight: 700, fontSize: '0.66rem' }}>
+                  {t.l}
+                </Typography>
+              </Box>
             ))}
           </Box>
-          <Typography variant="caption" sx={{ color: brand.inkSecondary, mt: 1, display: 'block' }}>
-            دسته‌ها، جستجو و مقایسهٔ قیمت
-          </Typography>
-        </CardContent>
-      </Card>
 
-      {/* کارت کد تحویل */}
-      <Card sx={{ position: 'absolute', bottom: { xs: 6, md: 20 }, insetInlineEnd: { xs: 0, md: 10 }, width: 200, ...float(1.2) }}>
-        <CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}>
-          <Stack direction="row" alignItems="center" spacing={1}>
-            <Box sx={{ width: 30, height: 30, borderRadius: '9px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: brand.gradientAmber, '& svg': { color: '#fff', fontSize: 16 } }}>
-              <KeyRounded />
-            </Box>
-            <Typography sx={{ fontWeight: 800, fontSize: '0.8rem' }}>کد تحویل</Typography>
-          </Stack>
+          {/* نمودار میله‌ای گرادیانی */}
           <Box sx={{
-            mt: 1.1, py: 0.9, textAlign: 'center', borderRadius: '10px', fontWeight: 800, fontSize: '1.15rem', letterSpacing: 4, dir: 'ltr',
-            color: mode === 'day' ? '#5b21b6' : '#c4b5fd',
-            bgcolor: mode === 'day' ? 'rgba(124,58,237,0.07)' : 'rgba(167,139,250,0.10)',
-            border: `1px dashed ${brand.border}`,
-          }}>۴۸۲۹۱۳</Box>
-          <Typography variant="caption" sx={{ color: brand.inkSecondary, mt: 0.8, display: 'block' }}>
-            فقط هنگام دریافت کالا اعلام کنید
-          </Typography>
-        </CardContent>
-      </Card>
-
-      {/* کارت پرداخت موفق */}
-      <Card sx={{ position: 'absolute', top: { xs: 128, md: 210 }, insetInlineStart: { xs: 8, md: -14 }, width: 175, ...float(2.1) }}>
-        <CardContent sx={{ p: 1.6, '&:last-child': { pb: 1.6 } }}>
-          <Stack direction="row" alignItems="center" spacing={0.9}>
-            <Box sx={{ width: 26, height: 26, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'success.main', '& svg': { color: '#fff', fontSize: 15 } }}>
-              <VerifiedUserRounded />
-            </Box>
-            <Typography sx={{ fontWeight: 800, fontSize: '0.76rem' }}>پرداخت موفق</Typography>
-          </Stack>
-          <Typography sx={{ fontWeight: 800, fontSize: '0.95rem', mt: 0.8 }} dir="ltr">
-            ۸۶۵٫۰۰۰ ریال
-          </Typography>
-          <Typography variant="caption" sx={{ color: brand.inkSecondary }}>رسید برای هر فروشنده</Typography>
-        </CardContent>
-      </Card>
-
-      {/* حباب کمپین رفاهی */}
-      <Card sx={{ position: 'absolute', top: { xs: 40, md: 64 }, insetInlineEnd: { xs: 6, md: -6 }, width: 168, ...float(0.6) }}>
-        <CardContent sx={{ p: 1.7, '&:last-child': { pb: 1.7 } }}>
-          <Stack direction="row" alignItems="center" spacing={0.9}>
-            <VolunteerActivismRounded sx={{ fontSize: 18, color: mode === 'day' ? '#db2777' : '#f472b6' }} />
-            <Typography sx={{ fontWeight: 800, fontSize: '0.76rem' }}>کمپین رفاهی</Typography>
-          </Stack>
-          <Box sx={{ mt: 1, height: 6, borderRadius: 3, bgcolor: brand.softSurface, overflow: 'hidden' }}>
-            <Box sx={{ width: '78%', height: '100%', background: brand.gradientPrimary, borderRadius: 3 }} />
+            display: 'flex', alignItems: 'flex-end', gap: 1, height: 120, mt: 2,
+            px: 0.6, pb: 0.6, borderRadius: '12px', bgcolor: brand.softSurface, border: `1px solid ${brand.border}`,
+          }}>
+            {bars.map((h, i) => (
+              <Box key={i} sx={{
+                flex: 1, height: `${h}%`, borderRadius: '8px 8px 4px 4px',
+                background: 'linear-gradient(180deg, #c084fc 0%, #ec4899 100%)',
+                opacity: 0.55 + (i % 3) * 0.15,
+                animation: `barGrow 1s ease ${i * 0.08}s both`,
+                transformOrigin: 'bottom',
+              }} />
+            ))}
           </Box>
-          <Typography variant="caption" sx={{ color: brand.inkSecondary, mt: 0.7, display: 'block' }}>
-            ۷۸٪ حد نصاب — خرید گروهی
-          </Typography>
+          <Box aria-hidden sx={{ '@keyframes barGrow': { from: { transform: 'scaleY(0)' }, to: { transform: 'scaleY(1)' } } }} />
         </CardContent>
       </Card>
     </Box>
@@ -217,12 +203,6 @@ export default function IntroPage() {
     { label: 'فروشندهٔ تأییدشده', value: s?.approved_sellers },
   ]
   const entry = user ? '/market' : '/login'
-
-  const chip = (label: string) => (
-    <Chip size="small" icon={<AutoAwesomeRounded sx={{ fontSize: 14 }} />}
-      sx={{ bgcolor: brand.selectedBg, color: brand.selectedInk, fontWeight: 700, border: `1px solid ${brand.border}`, '& .MuiChip-icon': { color: brand.selectedInk } }}
-      label={label} />
-  )
 
   const sectionTitle = (t: string, sub: string) => (
     <>
@@ -264,6 +244,21 @@ export default function IntroPage() {
           background: 'radial-gradient(circle, rgba(251,191,36,0.16) 0%, rgba(251,191,36,0) 65%)',
           filter: 'blur(76px)', animation: 'auroraFloat 24s ease-in-out infinite reverse',
         }} />
+        {/* ستاره‌های چشمک‌زن پس‌زمینهٔ کیهانی */}
+        {mode === 'night' && [
+          { top: '8%', left: '10%', s: 3, d: '0s' }, { top: '18%', left: '30%', s: 2.5, d: '.6s' },
+          { top: '12%', left: '52%', s: 3.5, d: '1.1s' }, { top: '26%', left: '72%', s: 3, d: '1.7s' },
+          { top: '9%', left: '88%', s: 2.5, d: '2.2s' }, { top: '42%', left: '18%', s: 2.5, d: '2.8s' },
+          { top: '55%', left: '60%', s: 3, d: '3.3s' }, { top: '70%', left: '40%', s: 2.5, d: '3.9s' },
+          { top: '82%', left: '75%', s: 3, d: '4.5s' }, { top: '90%', left: '15%', s: 2.5, d: '5.1s' },
+        ].map((st, i) => (
+          <Box key={`st${i}`} sx={{
+            position: 'absolute', top: st.top, left: st.left, width: st.s, height: st.s,
+            borderRadius: '50%', bgcolor: '#e2e8ff',
+            boxShadow: '0 0 8px rgba(199,210,254,0.9)', animation: `twinkle 3.4s ease-in-out ${st.d} infinite`,
+          }} />
+        ))}
+        <Box aria-hidden sx={{ '@keyframes twinkle': { '0%,100%': { opacity: 0.2, transform: 'scale(0.8)' }, '50%': { opacity: 1, transform: 'scale(1.15)' } } }} />
         {/* بافت نقطه‌ای */}
         <Box sx={{
           position: 'absolute', inset: 0, opacity: mode === 'day' ? 0.7 : 0.5,
@@ -276,23 +271,37 @@ export default function IntroPage() {
         }} />
       </Box>
 
-      {/* هدر شیشه‌ای */}
-      <Box component="header" sx={{
-        position: 'sticky', top: 0, zIndex: 20, bgcolor: brand.paperGlass,
-        backdropFilter: 'blur(20px) saturate(1.4)', WebkitBackdropFilter: 'blur(20px) saturate(1.4)',
+      {/* هدر شیشه‌ای مدل مرجع — قرص‌های ناوبری با قرص فعال صورتی */}
+      <Box component="header" id="top" sx={{
+        position: 'sticky', top: { xs: 0, md: 10 }, zIndex: 20, bgcolor: brand.paperGlass,
+        backdropFilter: 'blur(20px) saturate(1.5)', WebkitBackdropFilter: 'blur(20px) saturate(1.5)',
         borderBottom: `1px solid ${brand.divider}`,
+        borderRadius: { md: '0 0 22px 22px' }, mx: { md: 3 },
+        border: { md: `1px solid ${brand.border}`, }, borderTop: { md: 0 },
       }}>
-        <Container maxWidth="lg" sx={{ display: 'flex', alignItems: 'center', gap: 1.6, py: 1.25 }}>
-          <Box sx={{
-            width: 36, height: 36, borderRadius: '11px', display: 'flex', alignItems: 'center',
-            justifyContent: 'center', background: brand.gradientPrimary,
-            boxShadow: '0 6px 18px rgba(124,58,237,0.35)', '& svg': { color: '#fff', fontSize: 20 },
-          }}>
-            <VerifiedUserRounded />
-          </Box>
-          <Typography sx={{ fontWeight: 800, fontSize: '1rem' }}>بازار برج</Typography>
-          <Box sx={{ px: 0.9, py: 0.25, borderRadius: 8, fontSize: '0.64rem', fontWeight: 800, color: '#ffffff', bgcolor: 'rgba(217,70,239,0.22)', border: '1px solid rgba(240,171,252,0.8)' }}>{APP_VERSION}</Box>
-          <Stack direction="row" spacing={2.4} sx={{ display: { xs: 'none', lg: 'flex' }, mr: 2 }}>
+        <Container maxWidth="lg" sx={{ display: 'flex', alignItems: 'center', gap: 1.4, py: 1.1 }}>
+          <Stack direction="row" alignItems="center" spacing={1.2}>
+            <Box sx={{
+              width: 36, height: 36, borderRadius: '11px', display: 'flex', alignItems: 'center',
+              justifyContent: 'center', background: brand.gradientPrimary,
+              boxShadow: '0 6px 18px rgba(236,72,153,0.40)', '& svg': { color: '#fff', fontSize: 20 },
+            }}>
+              <VerifiedUserRounded />
+            </Box>
+            <Box sx={{ textAlign: 'start' }}>
+              <Typography sx={{ fontWeight: 800, fontSize: '0.88rem', lineHeight: 1.25 }}>بازار برج</Typography>
+              <Typography variant="caption" sx={{ color: brand.inkSecondary, fontSize: '0.60rem', display: 'block', lineHeight: 1.3 }}>
+                سامانهٔ رفاهی ساکنان
+              </Typography>
+            </Box>
+          </Stack>
+          <Stack direction="row" spacing={1.6} alignItems="center" sx={{ display: { xs: 'none', lg: 'flex' }, mr: 2.5 }}>
+            <Button size="small" href="#top" sx={{
+              minWidth: 0, px: 2.2, py: 0.5, borderRadius: 999, fontWeight: 800, fontSize: '0.74rem',
+              color: '#fff', background: brand.gradientPrimary,
+              boxShadow: '0 5px 16px rgba(236,72,153,0.40)',
+              '&:hover': { background: brand.gradientPrimary },
+            }}>خانه</Button>
             {[
               ['#features', 'امکانات'], ['#governance', 'حکمرانی'], ['#welfare', 'مرکز رفاه'],
               ['#roles', 'نقش‌ها'], ['#how', 'نحوهٔ کار'], ['#faq', 'سؤالات'],
@@ -315,7 +324,10 @@ export default function IntroPage() {
             sx={{ color: brand.inkSecondary, fontWeight: 700 }}>
             {mode === 'day' ? 'تم شب' : 'تم روز'}
           </Button>
-          <Button size="small" variant="contained" href={entry}>ورود به سامانه</Button>
+          <Button size="small" href={entry} startIcon={<LockPersonRounded sx={{ fontSize: 16 }} />}
+            sx={{ color: '#fbbf24', fontWeight: 800, minWidth: 0, px: 1.6 }}>
+            ورود
+          </Button>
         </Container>
       </Box>
 
@@ -323,33 +335,52 @@ export default function IntroPage() {
       <Container maxWidth="lg" sx={{ position: 'relative', pt: { xs: 5, md: 8 }, pb: 2 }}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 2, md: 4 }} alignItems="center">
           <Box sx={{ flex: '1 1 54%', textAlign: { xs: 'center', md: 'start' } }}>
-            {chip('سامانهٔ رفاهی و بازار خصوصی ساکنان برج')}
+            {/* بَج نسخهٔ فعال — مطابق مرجع */}
+            <Stack direction="row" justifyContent={{ xs: 'center', md: 'flex-start' }}>
+              <Stack direction="row" alignItems="center" spacing={1} sx={{
+                px: 1.8, py: 0.65, borderRadius: 999, bgcolor: brand.paperGlass,
+                border: `1px solid ${brand.border}`, backdropFilter: 'blur(12px)',
+              }}>
+                <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'success.main', boxShadow: '0 0 10px rgba(52,211,153,0.8)' }} />
+                <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.72rem', color: brand.inkSecondary }}>
+                  نسخهٔ ۱٫۱۶ • اکنون فعال
+                </Typography>
+              </Stack>
+            </Stack>
+            {/* تیتر دومنطقه: سطر نخست روشن، سطر دوم گرادیان صورتی — مطابق مرجع */}
             <Typography sx={{
-              fontSize: { xs: '2rem', md: '3.05rem' }, fontWeight: 800, mt: 2.2, mb: 1.8, lineHeight: 1.35,
-              background: brand.gradientPrimary, backgroundSize: '220% 220%',
-              WebkitBackgroundClip: 'text', backgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              animation: 'heroSheen 9s ease-in-out infinite',
-              '@keyframes heroSheen': { '0%,100%': { backgroundPosition: '0% 50%' }, '50%': { backgroundPosition: '100% 50%' } },
+              fontSize: { xs: '2rem', md: '3.05rem' }, fontWeight: 900, mt: 2.2, mb: 1.8, lineHeight: 1.4,
             }}>
-              بازار برج؛ خرید و فروش امن<br />همین داخل ساختمان خودتان
+              بازار برج؛{' '}
+              <Box component="span" sx={{
+                background: brand.gradientPrimary, WebkitBackgroundClip: 'text', backgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+              }}>
+                خرید و فروش امن همسایگی
+              </Box>
             </Typography>
             <Typography variant="body1" sx={{ color: brand.inkSecondary, maxWidth: 560, mx: { xs: 'auto', md: 'none' }, mb: 3.4, fontSize: { xs: '0.92rem', md: '1.03rem' }, lineHeight: 2 }}>
               فروشندگان خردِ ساکنان، پرداخت آنلاین امن، تحویل با کد یک‌بارمصرف، حکمرانی مستقل برای اختلاف‌ها
               و مرکز رفاه با خرید تجمیعی — همه در یک سامانهٔ شفاف و مدرن.
             </Typography>
             <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap justifyContent={{ xs: 'center', md: 'flex-start' }} sx={{ rowGap: 1.2 }}>
-              <Button variant="contained" size="large" href={entry} sx={{ px: 3.4, fontWeight: 800 }}>
-                {user ? 'رفتن به فروشگاه' : 'ورود به سامانه'}
+              <Button variant="contained" size="large" href={entry} sx={{ px: 3.4, fontWeight: 800, borderRadius: '14px' }}>
+                {user ? 'رفتن به فروشگاه' : 'شروع خرید'}
               </Button>
-              <Button variant="outlined" size="large" href={APK_URL} target="_blank" rel="noopener"
-                startIcon={<DownloadRounded />} sx={{ fontWeight: 800, color: brand.selectedInk, borderColor: brand.border }}>
-                نصب نسخهٔ اندروید
-              </Button>
-              <Button variant="outlined" size="large" href="#how" sx={{ color: brand.inkSecondary, borderColor: brand.border, fontWeight: 700 }}>
-                نحوهٔ کار را ببینید
+              <Button variant="outlined" size="large" href={entry}
+                sx={{ fontWeight: 800, color: brand.ink, borderColor: brand.border, borderRadius: '14px', bgcolor: brand.paperGlass }}>
+                {user ? 'ورود به سامانه' : 'ورود به سامانه'}
               </Button>
             </Stack>
+            <Button variant="outlined" size="large" href="#stats" fullWidth sx={{
+              mt: 1.4, maxWidth: 340, fontWeight: 800, borderRadius: '14px', py: 1.5,
+              color: brand.ink, borderColor: brand.border, bgcolor: brand.paperGlassSoft,
+              display: { xs: 'none', md: 'flex' }, mx: { md: 0 }, ml: { md: 'auto' },
+              textAlign: 'start', justifyContent: 'space-between', px: 2.6,
+            }}>
+              مشاهدهٔ آمار زندهٔ سامانه
+              <DownloadRounded sx={{ transform: 'rotate(180deg)', fontSize: 18 }} />
+            </Button>
             <Stack direction="row" spacing={1.4} flexWrap="wrap" useFlexGap justifyContent={{ xs: 'center', md: 'flex-start' }} sx={{ mt: 3, rowGap: 1 }}>
               {['پرداخت امن', 'تحویل با کد', 'حکمرانی مستقل', 'خرید تجمیعی'].map((t) => (
                 <Stack key={t} direction="row" alignItems="center" spacing={0.7}>
@@ -360,13 +391,13 @@ export default function IntroPage() {
             </Stack>
           </Box>
           <Box sx={{ flex: '1 1 46%', width: '100%' }}>
-            <HeroVisual brand={brand} mode={mode} />
+            <DashboardMock brand={brand} s={s} />
           </Box>
         </Stack>
       </Container>
 
       {/* آمار زنده */}
-      <Container maxWidth="lg" sx={{ position: 'relative', pb: { xs: 5, md: 7 } }}>
+      <Container id="stats" maxWidth="lg" sx={{ position: 'relative', pb: { xs: 5, md: 7 } }}>
         <Stack direction="row" alignItems="center" justifyContent="center" spacing={1} sx={{ mb: 2 }}>
           <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'success.main', boxShadow: '0 0 0 4px rgba(52,211,153,0.18)', animation: 'pulseDot 2s ease infinite' }} />
           <Typography variant="caption" sx={{ color: brand.inkSecondary, fontWeight: 700 }}>آمار زندهٔ سامانه</Typography>
@@ -665,7 +696,7 @@ export default function IntroPage() {
                 background: brand.gradientPrimary, '& svg': { color: '#fff', fontSize: 15 },
               }}><VerifiedUserRounded /></Box>
               <Typography variant="caption" sx={{ color: brand.inkSecondary }}>
-                بازار برج — بازار خصوصی کنترل‌شده و مرکز رفاه ساکنان • نسخهٔ ۱٫۱۴٫۳
+                بازار برج — بازار خصوصی کنترل‌شده و مرکز رفاه ساکنان • نسخهٔ ۱٫۱۶٫۱
               </Typography>
             </Stack>
             <Stack direction="row" spacing={2.4} flexWrap="wrap" useFlexGap justifyContent="center">

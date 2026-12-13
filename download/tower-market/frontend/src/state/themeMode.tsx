@@ -23,7 +23,7 @@ function initialMode(): ThemeMode {
     const v = localStorage.getItem(MODE_KEY)
     if (v === 'night' || v === 'day') return v
   } catch { /* ignore */ }
-  return 'day'
+  return 'night'  // تم کیهانی مرجع — پیش‌فرض باز شدن سایت
 }
 
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
