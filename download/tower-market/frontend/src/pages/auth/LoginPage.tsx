@@ -22,7 +22,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../state/auth'
 
-const APP_VERSION = 'v1.16.1'
+const APP_VERSION = 'v1.16.2'
 const MINT = '#a5b4fc'
 const CTA_GRADIENT = 'linear-gradient(120deg, #7c3aed 0%, #8b5cf6 55%, #a78bfa 100%)'
 const BRAND_GRADIENT = 'linear-gradient(120deg, #2dd4bf 0%, #60a5fa 45%, #a78bfa 100%)'
