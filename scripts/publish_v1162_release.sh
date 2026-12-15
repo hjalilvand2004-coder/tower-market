@@ -8,8 +8,9 @@ AUTH="Authorization: Bearer ${GH_TOKEN}"
 : "${GH_TOKEN:?GH_TOKEN تنظیم نشده — مثال: GH_TOKEN=ghp_xxx bash publish_v1162_release.sh}"
 
 echo "=== push کد و تگ v1.16.2 ==="
-git -C /home/z/my-project/download/tower-market push origin main
-git -C /home/z/my-project/download/tower-market push origin v1.16.2
+PUSH_URL="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+git -C /home/z/my-project/download/tower-market push "$PUSH_URL" main
+git -C /home/z/my-project/download/tower-market push "$PUSH_URL" v1.16.2
 
 echo "=== ساخت ریلیز v1.16.2 ==="
 HTTP=$(curl -s -o /tmp/rel1162.json -w "%{http_code}" \
