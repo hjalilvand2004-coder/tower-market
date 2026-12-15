@@ -1,4 +1,4 @@
-Tower Market — Portable Windows Package (v1.16.2)
+Tower Market — Portable Windows Package (v1.17.0)
 راهنمای اجرا / How to run
 ==================================================
 
@@ -42,5 +42,5 @@ English:
 7) Fallback: the bat auto-uses system Python (py/python) when embedded python is missing;
    then run: py -3 -m pip install -r requirements.txt
 
-نسخهٔ ۱٫۱۶٫۲ — بازار خصوصی ساکنان برج
+نسخهٔ ۱٫۱۷٫۰ — بازار خصوصی ساکنان برج
 https://github.com/hjalilvand2004-coder/tower-market

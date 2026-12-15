@@ -22,11 +22,11 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../state/auth'
 
-const APP_VERSION = 'v1.16.2'
+const APP_VERSION = 'v1.17.0'
 const MINT = '#a5b4fc'
 const CTA_GRADIENT = 'linear-gradient(120deg, #7c3aed 0%, #8b5cf6 55%, #a78bfa 100%)'
 const BRAND_GRADIENT = 'linear-gradient(120deg, #2dd4bf 0%, #60a5fa 45%, #a78bfa 100%)'
-const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.12.0/TowerMarket-Mobile-1.12.0.apk'
+const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.17.0/TowerMarket-Native-1.17.0.apk'
 const TXT_SUB = 'rgba(203,213,255,0.82)'
 
 /* ---------- ورودی کد شش‌خانه‌ای ---------- */
@@ -634,7 +634,7 @@ export default function LoginPage() {
               '&:hover': { borderColor: '#2dd4bf', bgcolor: 'rgba(45,212,191,0.12)', transform: 'translateY(-1px)', boxShadow: '0 8px 22px rgba(45,212,191,0.25)' },
               transition: 'all .2s ease',
             }}>
-            داشبورد نسخهٔ موبایل (اندروید)
+            اپ نیتیو اندروید (v1.17.0)
           </Button>
 
           <Typography variant="caption" component="a" href="/join"

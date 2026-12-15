@@ -1,7 +1,7 @@
 @echo off
 rem ============================================================
 rem Tower Market - Portable Server - Windows x64 - no Python needed
-rem v1.16.2 launcher: goto flow, no parenthesized blocks
+rem v1.17.0 launcher: goto flow, no parenthesized blocks
 rem ============================================================
 chcp 65001 >nul
 title Tower Market - Portable Server
@@ -14,7 +14,7 @@ set UPLOAD_DIR=data/uploads
 if not exist "%ROOT%data" mkdir "%ROOT%data"
 if "%PORT%"=="" set PORT=8074
 echo ==================================================
-echo   Tower Market - Portable Server  -  v1.16.2
+echo   Tower Market - Portable Server  -  v1.17.0
 echo   Folder: %ROOT%
 echo   This server:  http://localhost:%PORT%
 echo   Clients URL:  http://188.212.96.235:%PORT%   (server IP + port)

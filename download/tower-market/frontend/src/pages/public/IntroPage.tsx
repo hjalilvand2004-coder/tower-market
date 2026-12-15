@@ -51,8 +51,8 @@ interface PublicStats {
   approved_sellers: number; users: number
 }
 
-const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.8.0/TowerMarket-Mobile-1.8.0.apk'
-const APP_VERSION = 'v1.16.2'
+const APK_URL = 'https://github.com/hjalilvand2004-coder/tower-market/releases/download/v1.17.0/TowerMarket-Native-1.17.0.apk'
+const APP_VERSION = 'v1.17.0'
 
 const FEATURES = [
   { icon: <VerifiedUserRounded />, tint: '#8b5cf6', title: 'فقط ساکنان تأییدشده', text: 'عضویت با کد اختصاصی برج و تأیید مدیر ساختمان؛ هیچ غریبه‌ای راه ندارد. خرید و فروش در جمع امن همسایه‌ها انجام می‌شود.' },
@@ -619,11 +619,12 @@ export default function IntroPage() {
             </Box>
             <Box sx={{ flex: '1 1 300px' }}>
               <Typography sx={{ fontWeight: 800, fontSize: { xs: '1.15rem', md: '1.35rem' }, mb: 0.6 }}>
-                بازار برج روی گوشی شما — نسخهٔ اندروید v1.8.0 (ویژگی‌های ۱٫۱۰ از سرور می‌آید)
+                اپ نیتیو اندروید بازار برج — v1.17.0 ⚡ کاملاً بومی، بدون WebView
               </Typography>
               <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.88)', lineHeight: 2 }}>
-                اپ رسمی اندروید، مستقیم به همین سامانه وصل می‌شود؛ همهٔ امکانات تازه (حکمرانی، مرکز اختلاف، رفاه)
-                بدون به‌روزرسانی مجدد در دسترس است. پس از نصب، اجازهٔ «نصب از منابع ناشناس» را تأیید کنید.
+                خرید و فروش، سبد و سفارش‌ها، کیف پول و پرداخت، شارژ ساختمان، نظرسنجی، کمپین رفاهی،
+                مرکز اختلاف، پنل فروشنده، نمایندهٔ تحویل و مدیریت برج — همه در یک اپ کیهانیِ سریع با
+                صفحهٔ آغاز ستاره‌باران. پس از نصب، اجازهٔ «نصب از منابع ناشناس» را تأیید کنید.
               </Typography>
             </Box>
             <Button
