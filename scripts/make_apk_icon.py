@@ -8,7 +8,7 @@ RAD = 96
 def rounded_gradient():
     img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     grad = Image.new("RGBA", (W, W))
-    top, bottom = (27, 16, 56, 255), (96, 30, 110, 255)  # #1B1038 -> #601E6E
+    top, bottom = (22, 18, 43, 255), (74, 29, 94, 255)  # #16122B -> #4A1D5E (پالت کیهانی v1.16.2)
     px = grad.load()
     for y in range(W):
         t = y / (W - 1)
@@ -28,11 +28,25 @@ glow = Image.new("RGBA", (W, W), (0, 0, 0, 0))
 gd = ImageDraw.Draw(glow)
 for r in range(200, 0, -4):
     a = int(70 * (1 - r / 200))
-    gd.ellipse([-r + 40, -r + 40, r + 40, r + 40], fill=(194, 73, 155, a))
+    gd.ellipse([-r + 40, -r + 40, r + 40, r + 40], fill=(228, 79, 160, a))
 mask = Image.new("L", (W, W), 0)
 ImageDraw.Draw(mask).rounded_rectangle([0, 0, W - 1, W - 1], RAD, fill=255)
 img.paste(glow, (0, 0), mask)
 d = ImageDraw.Draw(img)
+
+# ستاره‌های ریز کیهانی (چیدمان ثابت) — جلوهٔ شب ستاره‌باران هم‌سو با UI v1.16.2
+import random as _r
+_r.seed(7)
+_placed = 0
+while _placed < 26:
+    x, y = _r.randint(30, W - 30), _r.randint(30, 310)
+    if abs(x - 256) < 95 and y > 120:  # روی برج نیفتد
+        continue
+    rr = _r.choice([1, 1, 2, 2, 3])
+    aa = _r.choice([120, 160, 210, 255])
+    cc = _r.choice([(255, 255, 255), (248, 201, 230), (189, 242, 250)])
+    d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=cc + (aa,))
+    _placed += 1
 
 WHITE = (255, 255, 255, 255)
 CYAN = (55, 220, 242, 255)
